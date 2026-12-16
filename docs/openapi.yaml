@@ -1,0 +1,830 @@
+openapi: 3.1.0
+info:
+  title: GPA E-Commerce RESTful API v1
+  version: 1.0.0
+  description: |
+    Production RESTful API architecture for GPA E-Commerce implementing:
+    - Single Product Master with zero duplication across multiple brands, multi-level categories, and homepage display zones.
+    - Non-destructive MySQL 8 schema (`WITH RECURSIVE` category tree traversal, `EXISTS` join filtering, zero N+1 batch hydration).
+    - Schedule-aware Redis caching (`ioredis` + in-memory fallback) with automatic post-commit invalidation.
+    - Strict input validation (`422 VALIDATION_ERROR`) and RBAC-protected Admin section inspection.
+servers:
+  - url: /api/v1
+    description: Relative API v1 base path (local Express & Vercel Serverless)
+tags:
+  - name: Brands
+    description: Public brand catalog queries
+  - name: Categories
+    description: Multi-level category hierarchy queries
+  - name: Homepage
+    description: Public homepage display sections & merchandising bundles
+  - name: Products
+    description: Unified multi-filter & cursor-paginated product search
+  - name: Admin Merchandising
+    description: RBAC-protected merchandising placement inspection
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: HMAC-SHA256
+      description: Admin Bearer token issued by `/api/admin/auth/login`
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: gpa_admin_session
+      description: HttpOnly Admin session cookie
+  schemas:
+    EntityStatus:
+      type: string
+      enum: [active, inactive]
+    ScheduleStatus:
+      type: string
+      enum: [scheduled, running, expired]
+    SortBy:
+      type: string
+      enum:
+        - id
+        - name
+        - price
+        - sale_price
+        - stock_quantity
+        - created_at
+        - sales_count
+        - rating
+        - position
+    SortOrder:
+      type: string
+      enum: [asc, desc]
+    BrandSummaryDTO:
+      type: object
+      required: [id, name, slug, status]
+      properties:
+        id:
+          type: string
+          example: makita
+        name:
+          type: string
+          example: Makita
+        slug:
+          type: string
+          example: makita
+        logo_url:
+          type: string
+          nullable: true
+        origin:
+          type: string
+          example: Nhật Bản
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+    CategorySummaryDTO:
+      type: object
+      required: [id, parent_id, name, slug, level, status]
+      properties:
+        id:
+          type: string
+          example: may-mai-goc
+        parent_id:
+          type: string
+          nullable: true
+          example: may-mai
+        name:
+          type: string
+          example: Máy mài góc
+        slug:
+          type: string
+          example: may-mai-goc
+        level:
+          type: integer
+          example: 3
+        image_url:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+        is_primary:
+          type: boolean
+          example: true
+    PlacementDTO:
+      type: object
+      required: [section_id, section_code, position, status, schedule_status, start_at, end_at]
+      properties:
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        section_id:
+          type: string
+          example: home-featured
+        section_code:
+          type: string
+          example: featured_products
+        position:
+          type: integer
+          example: 1
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+        schedule_status:
+          $ref: '#/components/schemas/ScheduleStatus'
+        start_at:
+          type: string
+          format: date-time
+          nullable: true
+        end_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+    ProductListDTO:
+      type: object
+      required:
+        - id
+        - sku
+        - name
+        - slug
+        - price
+        - sale_price
+        - image_url
+        - status
+        - stock_quantity
+        - brand
+        - brands
+        - categories
+        - primary_category
+      properties:
+        id:
+          type: string
+          example: makita-ga4030
+        sku:
+          type: string
+          example: GA4030
+        name:
+          type: string
+          example: Máy mài góc Makita GA4030 720W 100mm
+        slug:
+          type: string
+          example: makita-ga4030
+        price:
+          type: number
+          example: 1250000
+        sale_price:
+          type: number
+          nullable: true
+          example: 1090000
+        image_url:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+        stock_quantity:
+          type: integer
+          example: 24
+        sales_count:
+          type: integer
+          example: 142
+        rating:
+          type: number
+          example: 4.9
+        brand:
+          oneOf:
+            - $ref: '#/components/schemas/BrandSummaryDTO'
+            - type: 'null'
+        brands:
+          type: array
+          items:
+            $ref: '#/components/schemas/BrandSummaryDTO'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategorySummaryDTO'
+        primary_category:
+          oneOf:
+            - $ref: '#/components/schemas/CategorySummaryDTO'
+            - type: 'null'
+        placement:
+          $ref: '#/components/schemas/PlacementDTO'
+    HomepageSectionDTO:
+      type: object
+      required: [id, key, code, name, description, scope, mode, status, max_items, sort_order, start_at, end_at]
+      properties:
+        id:
+          type: string
+          example: home-featured
+        key:
+          type: string
+          example: home_featured
+        code:
+          type: string
+          example: featured_products
+        name:
+          type: string
+          example: Sản phẩm nổi bật trang chủ
+        description:
+          type: string
+        scope:
+          type: string
+          example: homepage
+        mode:
+          type: string
+          enum: [manual, auto]
+        status:
+          $ref: '#/components/schemas/EntityStatus'
+        max_items:
+          type: integer
+          example: 12
+        sort_order:
+          type: integer
+          example: 1
+        start_at:
+          type: string
+          format: date-time
+          nullable: true
+        end_at:
+          type: string
+          format: date-time
+          nullable: true
+    HomepageSectionWithProductsDTO:
+      allOf:
+        - $ref: '#/components/schemas/HomepageSectionDTO'
+        - type: object
+          required: [products, total_items]
+          properties:
+            products:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductListDTO'
+            total_items:
+              type: integer
+    V1PaginationMeta:
+      type: object
+      required: [page, limit, total, total_pages, has_next, has_prev]
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 48
+        total_pages:
+          type: integer
+          example: 3
+        has_next:
+          type: boolean
+        has_prev:
+          type: boolean
+        next_cursor:
+          type: string
+          nullable: true
+        cache_hit:
+          type: boolean
+        query_count:
+          type: integer
+    V1ErrorResponse:
+      type: object
+      required: [success, error_code, message]
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error_code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+  responses:
+    ValidationError:
+      description: Unprocessable Entity — invalid parameters or blocked unsafe input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/V1ErrorResponse'
+    NotFoundError:
+      description: Requested brand, category, or homepage section was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/V1ErrorResponse'
+    UnauthorizedError:
+      description: Missing or invalid Admin authentication
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/V1ErrorResponse'
+    ForbiddenError:
+      description: Authenticated user lacks `merchandising:view` RBAC permission
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/V1ErrorResponse'
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 10000
+        default: 1
+    LimitParam:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    MinPriceParam:
+      name: min_price
+      in: query
+      schema:
+        type: number
+        minimum: 0
+    MaxPriceParam:
+      name: max_price
+      in: query
+      schema:
+        type: number
+        minimum: 0
+    InStockParam:
+      name: in_stock
+      in: query
+      schema:
+        type: boolean
+    KeywordParam:
+      name: keyword
+      in: query
+      schema:
+        type: string
+        maxLength: 150
+    SortByParam:
+      name: sort_by
+      in: query
+      schema:
+        $ref: '#/components/schemas/SortBy'
+        default: sales_count
+    SortOrderParam:
+      name: sort_order
+      in: query
+      schema:
+        $ref: '#/components/schemas/SortOrder'
+        default: desc
+
+paths:
+  /brands/{brand_id}/products:
+    get:
+      tags: [Brands]
+      summary: API 1 — List active products by Brand ID or slug
+      parameters:
+        - name: brand_id
+          in: path
+          required: true
+          description: Brand ID or slug (e.g. `makita`, `bosch`)
+          schema:
+            type: string
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: category_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          description: Public API enforces `active` products regardless of client override
+          schema:
+            $ref: '#/components/schemas/EntityStatus'
+        - $ref: '#/components/parameters/MinPriceParam'
+        - $ref: '#/components/parameters/MaxPriceParam'
+        - $ref: '#/components/parameters/InStockParam'
+        - $ref: '#/components/parameters/KeywordParam'
+        - $ref: '#/components/parameters/SortByParam'
+        - $ref: '#/components/parameters/SortOrderParam'
+      responses:
+        '200':
+          description: Brand summary and paginated active product list (zero duplicates)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [brand, products]
+                    properties:
+                      brand:
+                        $ref: '#/components/schemas/BrandSummaryDTO'
+                      products:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ProductListDTO'
+                  meta:
+                    $ref: '#/components/schemas/V1PaginationMeta'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /categories/{category_id}/products:
+    get:
+      tags: [Categories]
+      summary: API 2 — List active products by Category ID or slug
+      description: |
+        When `include_descendants=true` (default), resolves the entire subtree using MySQL 8 `WITH RECURSIVE`
+        and returns deduplicated active products across the category and all its descendants.
+        When `include_descendants=false`, returns only products directly linked to `{category_id}`.
+      parameters:
+        - name: category_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: include_descendants
+          in: query
+          schema:
+            type: boolean
+            default: true
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: brand_id
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/MinPriceParam'
+        - $ref: '#/components/parameters/MaxPriceParam'
+        - $ref: '#/components/parameters/InStockParam'
+        - $ref: '#/components/parameters/KeywordParam'
+        - $ref: '#/components/parameters/SortByParam'
+        - $ref: '#/components/parameters/SortOrderParam'
+      responses:
+        '200':
+          description: Category metadata and paginated active products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [category, products]
+                    properties:
+                      category:
+                        $ref: '#/components/schemas/CategorySummaryDTO'
+                      products:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ProductListDTO'
+                  meta:
+                    allOf:
+                      - $ref: '#/components/schemas/V1PaginationMeta'
+                      - type: object
+                        properties:
+                          include_descendants:
+                            type: boolean
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /homepage-sections/{section_id}/products:
+    get:
+      tags: [Homepage]
+      summary: API 3 — List public active products in a Homepage Section by ID
+      description: |
+        Filters strictly for `section.status = active`, `placement.status = active`, `product.status = active`,
+        and active UTC schedule windows (`start_at <= NOW() <= end_at`). Ordered by `position ASC, id ASC`.
+      parameters:
+        - name: section_id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: home-featured
+        - $ref: '#/components/parameters/PageParam'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+        - name: brand_id
+          in: query
+          schema:
+            type: string
+        - name: category_id
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Section metadata and ordered active products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [section, products]
+                    properties:
+                      section:
+                        $ref: '#/components/schemas/HomepageSectionDTO'
+                      products:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ProductListDTO'
+                  meta:
+                    $ref: '#/components/schemas/V1PaginationMeta'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /homepage-sections/code/{section_code}/products:
+    get:
+      tags: [Homepage]
+      summary: API 4 — List public active products in a Homepage Section by semantic code
+      parameters:
+        - name: section_code
+          in: path
+          required: true
+          schema:
+            type: string
+            example: featured_products
+        - $ref: '#/components/parameters/PageParam'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+        - name: brand_id
+          in: query
+          schema:
+            type: string
+        - name: category_id
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Section metadata and ordered active products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [section, products]
+                    properties:
+                      section:
+                        $ref: '#/components/schemas/HomepageSectionDTO'
+                      products:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ProductListDTO'
+                  meta:
+                    $ref: '#/components/schemas/V1PaginationMeta'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /homepage:
+    get:
+      tags: [Homepage]
+      summary: API 5 — Consolidated Homepage Sections bundle
+      description: Returns all active homepage sections and their ordered active products in a single batch call (zero N+1 queries).
+      parameters:
+        - name: limit
+          in: query
+          description: Optional per-section item limit override (1..50)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: Active homepage sections with nested products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [sections]
+                    properties:
+                      sections:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/HomepageSectionWithProductsDTO'
+                  meta:
+                    type: object
+                    required: [total_sections, cache_hit, query_count]
+                    properties:
+                      total_sections:
+                        type: integer
+                      cache_hit:
+                        type: boolean
+                      query_count:
+                        type: integer
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /products:
+    get:
+      tags: [Products]
+      summary: API 6 — Unified multi-filter & cursor-paginated product search
+      parameters:
+        - name: brand_id
+          in: query
+          schema:
+            type: string
+        - name: category_id
+          in: query
+          schema:
+            type: string
+        - name: include_descendants
+          in: query
+          schema:
+            type: boolean
+            default: true
+        - name: section_id
+          in: query
+          schema:
+            type: string
+        - name: section_code
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/KeywordParam'
+        - $ref: '#/components/parameters/MinPriceParam'
+        - $ref: '#/components/parameters/MaxPriceParam'
+        - $ref: '#/components/parameters/InStockParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: cursor
+          in: query
+          description: Opaque base64url cursor from `meta.next_cursor` for keyset pagination
+          schema:
+            type: string
+        - $ref: '#/components/parameters/SortByParam'
+        - $ref: '#/components/parameters/SortOrderParam'
+      responses:
+        '200':
+          description: Filtered active products with offset and optional cursor pagination metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [products]
+                    properties:
+                      products:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ProductListDTO'
+                  meta:
+                    $ref: '#/components/schemas/V1PaginationMeta'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /admin/homepage-sections/{section_id}/products:
+    get:
+      tags: [Admin Merchandising]
+      summary: API 7 — Admin placement inspection for a Homepage Section (RBAC protected)
+      description: |
+        Requires Admin authentication and `merchandising:view` permission.
+        Unlike public endpoints, returns active & inactive placements, scheduled/running/expired UTC windows,
+        and active/inactive or out-of-stock products for operational auditing.
+      security:
+        - BearerAuth: []
+        - SessionCookie: []
+      parameters:
+        - name: section_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: status
+          in: query
+          description: Filter by placement status
+          schema:
+            $ref: '#/components/schemas/EntityStatus'
+        - name: schedule_status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ScheduleStatus'
+        - name: product_status
+          in: query
+          schema:
+            $ref: '#/components/schemas/EntityStatus'
+        - $ref: '#/components/parameters/KeywordParam'
+        - name: brand_id
+          in: query
+          schema:
+            type: string
+        - name: category_id
+          in: query
+          schema:
+            type: string
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            enum: [position, id, name, price, stock_quantity, updated_at]
+            default: position
+        - $ref: '#/components/parameters/SortOrderParam'
+        - $ref: '#/components/parameters/PageParam'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Placement audit items with product & schedule metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [section, items]
+                    properties:
+                      section:
+                        $ref: '#/components/schemas/HomepageSectionDTO'
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          required: [product, placement]
+                          properties:
+                            product:
+                              $ref: '#/components/schemas/ProductListDTO'
+                            placement:
+                              $ref: '#/components/schemas/PlacementDTO'
+                  meta:
+                    $ref: '#/components/schemas/V1PaginationMeta'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          $ref: '#/components/responses/ValidationError'

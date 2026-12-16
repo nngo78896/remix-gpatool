@@ -1,0 +1,51 @@
+<!--
+ * [FE-39] Purpose: Defines the root HTML document, metadata, and React mount point.
+ * Related: main.tsx, App.tsx, Vite-generated asset bundle.
+ -->
+<!doctype html>
+<html lang="vi">
+  <head>
+    <!-- [FE-39-S01] Document metadata: Define encoding, responsive viewport, title, and social preview. File: index.html; related to frontend discovery and sharing. -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GPA Tools — Máy Khoan Pin, Máy Hàn, Dụng Cụ Kỹ Thuật Chính Hãng</title>
+    <meta
+      name="description"
+      content="GPA (Gia Phúc Ân) Tools phân phối chính hãng máy khoan pin, máy mài, máy hàn, laser, máy rửa xe & đồ nghề Makita, Milwaukee, Bosch, DeWalt. Giao 2h, đổi mới 15 ngày."
+    />
+    <meta
+      name="keywords"
+      content="GPA Tools, Gia Phúc Ân Tools, máy khoan pin chính hãng, máy hàn inverter, máy mài góc, máy rửa xe cao áp, dụng cụ cầm tay"
+    />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <link rel="icon" type="image/png" href="/assets/aistudio/Thi_t_k__ch_a_c__t_n_08ed3828.png" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/Thi_t_k__ch_a_c__t_n_08ed3828.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="canonical" href="https://gpa-tools-ecommerce.vercel.app/" />
+    <meta property="og:site_name" content="GPA Tools (Gia Phúc Ân)" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:title" content="GPA Tools — Máy Khoan Pin, Máy Hàn, Dụng Cụ Kỹ Thuật Chính Hãng" />
+    <meta
+      property="og:description"
+      content="Thiết bị công nghiệp và dụng cụ cầm tay chính hãng tại GPA (Gia Phúc Ân) Tools. Giao nhanh 2 giờ, kiểm tra hàng trước khi thanh toán."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/assets/images/hero_power_tools_workshop_1796048679878.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GPA Tools — Công Cụ & Thiết Bị Kỹ Thuật Chính Hãng" />
+    <meta
+      name="twitter:description"
+      content="GPA (Gia Phúc Ân) Tools — Máy khoan pin, máy hàn, laser, dụng cụ cầm tay chính hãng. Giao 2h, đổi mới 15 ngày."
+    />
+  </head>
+  <body class="bg-[#FAFAFA] text-[#0A0A0A] antialiased selection:bg-[#DC2626]/15 selection:text-[#B91C1C]">
+    <!-- [FE-39-S02] React mount: Provide the root element and load the frontend entry point from src/main.tsx. File: index.html; related to src/main.tsx and App.tsx. -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

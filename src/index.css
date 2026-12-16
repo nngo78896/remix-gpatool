@@ -1,0 +1,201 @@
+/**
+ * [FE-02] Purpose: Defines shared storefront theme, accessibility styles, and visual effects.
+ * Related: Tailwind, Header, FilterToolbar, BrandMarqueeStrip, and src/components.
+ */
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-VariableFont_opsz,wght.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/*
+ * Cấu hình hệ thống phông chữ và biến giao diện cho GPA (Gia Phúc Ân) Tools.
+ * Hỗ trợ chế độ cỡ chữ lớn (easy-read) cho người trung niên và người cao tuổi.
+ */
+:root {
+  --gpa-font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme inline {
+  --font-sans: var(--gpa-font-family);
+  --font-mono: var(--gpa-font-family);
+}
+
+@layer base {
+  html {
+    font-family: var(--gpa-font-family);
+    font-optical-sizing: auto;
+    scroll-behavior: smooth;
+    font-size: 16px;
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: inherit;
+  }
+
+  :where(button, input, select, textarea, optgroup, ::placeholder) {
+    font-family: inherit;
+  }
+
+  /* Chế độ chữ lớn dễ đọc dành cho người trung niên / cao tuổi */
+  html.easy-read {
+    font-size: 18px;
+  }
+
+  /* Đảm bảo trạng thái focus rõ ràng cho bàn phím và hỗ trợ truy cập */
+  :focus-visible {
+    outline: 2px solid #dc2626;
+    outline-offset: 2px;
+  }
+}
+
+/* Tối ưu hiển thị số dạng bảng (tabular-nums) cho giá tiền và thông số kỹ thuật */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ẩn thanh cuộn cho dải thông báo cuộn ngang trên màn hình nhỏ */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hiệu ứng làm nổi bật nhẹ khu vực danh mục khi vừa cuộn mượt từ Mega-menu tới */
+@keyframes categoryArriveHighlight {
+  0% {
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.35);
+    background-color: #FEF2F2;
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+    background-color: #FFFFFF;
+  }
+}
+
+.animate-category-arrive {
+  animation: categoryArriveHighlight 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dải thương hiệu tự động chạy liên tục không ngừng từ phải sang trái */
+@keyframes brandMarqueeRTL {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.brand-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: brandMarqueeRTL 24s linear infinite;
+}
+
+/* Hiệu ứng ánh sáng lướt & viền nhấp nháy thu hút cho các banner ngăn cách giữa các mục */
+@keyframes promoBannerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  55%,
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+@keyframes promoBannerGlow {
+  0%,
+  100% {
+    box-shadow: 0 4px 14px rgba(220, 38, 38, 0.2), 0 0 0 0 rgba(250, 204, 21, 0);
+  }
+  50% {
+    box-shadow: 0 8px 26px rgba(220, 38, 38, 0.38), 0 0 0 3px rgba(253, 224, 71, 0.45);
+  }
+}
+
+@keyframes promoBadgeBlink {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.04);
+    filter: brightness(1.12);
+  }
+}
+
+.promo-banner-animate {
+  position: relative;
+  overflow: hidden;
+  animation: promoBannerGlow 2.8s ease-in-out infinite;
+}
+
+.promo-banner-animate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: promoBannerSweep 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.promo-badge-blink {
+  animation: promoBadgeBlink 1.7s ease-in-out infinite;
+}
+
+/* Giảm chuyển động cho người dùng nhạy cảm với hiệu ứng (giữ nguyên dải logo thương hiệu nhẹ nhàng) */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.brand-marquee-track),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Giao diện Admin GPA: phông chữ Plus Jakarta Sans & JetBrains Mono, số dạng bảng rõ nét */
+.gpa-admin-shell {
+  font-family: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+.gpa-admin-shell .font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.gpa-admin-shell ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.gpa-admin-shell ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gpa-admin-shell ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.gpa-admin-shell ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

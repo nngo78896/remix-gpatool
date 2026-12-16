@@ -1,0 +1,8 @@
+{
+  "name": "Remix gpatoolnew",
+  "description": "Imported from GitHub: nngo78896/gpatoolnew",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
