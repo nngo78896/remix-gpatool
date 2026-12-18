@@ -1,8 +1,8 @@
 import React from 'react';
 import { OrderRecord } from '../../types/store';
-import { formatVND } from '../../utils/formatters';
 import { useLiveCatalog } from '../../data/liveCatalog';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 
 interface OrderDetailPageProps {
   order: OrderRecord;
@@ -83,9 +83,11 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ order }) => {
                   {item.variantLabel} · Hạn bảo hành đến: {getWarrantyExpiry(order.createdAt, item.warrantyMonths)}
                 </p>
               </div>
-              <span className="shrink-0 whitespace-nowrap font-mono text-xs text-[#172033] tabular-nums sm:text-sm">
-                {formatVND(item.unitPrice * item.quantity)}
-              </span>
+              <SplitPrice
+                amount={item.unitPrice * item.quantity}
+                size="xs"
+                className="shrink-0 text-[#172033] sm:text-sm"
+              />
             </li>
           );
         })}
@@ -94,15 +96,15 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({ order }) => {
       <dl className="space-y-2 border-t border-[#E2E8F0] pt-3 text-xs sm:text-sm">
         <div className="flex items-center justify-between gap-3 text-[#64748B]">
           <dt>Tạm tính</dt>
-          <dd className="font-mono text-[#172033] tabular-nums">{formatVND(order.subtotal)}</dd>
+          <dd><SplitPrice amount={order.subtotal} size="xs" className="text-[#172033]" /></dd>
         </div>
         <div className="flex items-center justify-between gap-3 text-[#64748B]">
           <dt>Phí giao hàng</dt>
-          <dd className="font-mono text-[#172033] tabular-nums">{formatVND(order.shippingFee)}</dd>
+          <dd><SplitPrice amount={order.shippingFee} size="xs" className="text-[#172033]" /></dd>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-[#E2E8F0] pt-3 text-sm sm:text-base">
           <dt className="text-[#526178]">Tổng cộng</dt>
-          <dd className="font-mono font-bold text-[#009B70] tabular-nums">{formatVND(order.total)}</dd>
+          <dd><SplitPrice amount={order.total} size="md" className="text-[#009B70]" /></dd>
         </div>
       </dl>
     </section>

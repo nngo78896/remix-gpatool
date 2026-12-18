@@ -61,13 +61,6 @@ export const ADMIN_ROUTES: AdminRouteConfig[] = [
     showInSidebar: true,
   },
   {
-    id: 'customers',
-    path: '/admin/customers',
-    label: 'Khách hàng & Nhân sự',
-    description: 'Hồ sơ khách hàng, tài khoản nhân viên, phân quyền RBAC và nhật ký thao tác',
-    showInSidebar: true,
-  },
-  {
     id: 'settings',
     path: '/admin/settings',
     label: 'Cài đặt',
@@ -121,18 +114,18 @@ export const ADMIN_ROUTES: AdminRouteConfig[] = [
   {
     id: 'employees',
     path: '/admin/employees',
-    label: 'Khách hàng & Nhân sự',
+    label: 'Cài đặt · Nhân viên & Phân quyền',
     description: 'Tài khoản nhân viên và phân quyền RBAC',
     showInSidebar: false,
-    sidebarAliasId: 'customers',
+    sidebarAliasId: 'settings',
   },
   {
     id: 'activity_logs',
     path: '/admin/activity-logs',
-    label: 'Khách hàng & Nhân sự',
+    label: 'Cài đặt · Nhật ký & Sao lưu',
     description: 'Nhật ký thao tác vận hành và bảo mật',
     showInSidebar: false,
-    sidebarAliasId: 'customers',
+    sidebarAliasId: 'settings',
   },
   {
     id: 'seo',

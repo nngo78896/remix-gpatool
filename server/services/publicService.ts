@@ -18,6 +18,7 @@ import { testMysqlConnection } from '../database/connection';
 import { getDb, registerDbCacheInvalidator } from '../repositories/storeRepository';
 import type { ApiRequest, ApiResponse } from '../types/http';
 import { getQueryParams, paginateList, readJsonBody, sendJson } from '../utils/http';
+import { getSoonestFlashSaleEndMs, isFlashSaleProductActive } from './flashSaleService';
 
 interface CatalogSummaryItem {
   id: string;
@@ -552,7 +553,11 @@ function inferFeaturedGroup(
   return undefined;
 }
 
-function mapAdminProductToStorefront(p: AdminProduct, zoneIdsForProduct: string[] = []): Product {
+function mapAdminProductToStorefront(
+  p: AdminProduct,
+  zoneIdsForProduct: string[] = [],
+  nowMs = Date.now()
+): Product {
   const staticMeta = STORE_PRODUCT_BY_ID.get(p.id);
   const effectivePrice =
     p.promoPrice && p.promoPrice > 0 && p.promoPrice < (p.originalPrice ?? p.price)
@@ -648,6 +653,11 @@ function mapAdminProductToStorefront(p: AdminProduct, zoneIdsForProduct: string[
     isCombo: staticMeta?.isCombo,
     isDailyDeal:
       staticMeta?.isDailyDeal ?? Boolean(baseOriginal && baseOriginal > effectivePrice),
+    isFlashSale: Boolean(
+      isFlashSaleProductActive(p, nowMs) || zoneIdsForProduct.includes('home-promo')
+    ),
+    flashSaleStartedAt: p.flashSaleStartedAt,
+    flashSaleEndsAt: p.flashSaleEndsAt,
     showcaseTag: staticMeta?.showcaseTag,
     highlights: staticMeta?.highlights ?? {
       powerOrVoltage: primarySpec,
@@ -710,7 +720,7 @@ export async function handlePublicCatalog(_req: ApiRequest, res: ApiResponse): P
     });
 
   const products = publishedAdminProducts.map((p) =>
-    mapAdminProductToStorefront(p, zoneMembershipByProduct.get(p.id) ?? [])
+    mapAdminProductToStorefront(p, zoneMembershipByProduct.get(p.id) ?? [], nowMs)
   );
 
   const categories = db.categories
@@ -868,7 +878,12 @@ export async function handlePublicCatalog(_req: ApiRequest, res: ApiResponse): P
     settings,
   };
 
-  catalogCache = { expiresAt: nowMs + CACHE_TTL_MS, payload };
+  const soonestFlashSaleEnd = getSoonestFlashSaleEndMs(db, nowMs);
+  const catalogExpiresAt = soonestFlashSaleEnd
+    ? Math.min(nowMs + CACHE_TTL_MS, soonestFlashSaleEnd)
+    : nowMs + CACHE_TTL_MS;
+
+  catalogCache = { expiresAt: catalogExpiresAt, payload };
   sendJson(res, 200, payload, { 'Cache-Control': 'no-store' });
 }
 
@@ -1142,7 +1157,7 @@ export async function handlePublicProducts(req: ApiRequest, res: ApiResponse): P
   const paged = paginateList(filteredAdmin, pageRaw, limitRaw);
   const payload = {
     items: paged.items.map((p) =>
-      mapAdminProductToStorefront(p, zoneMembershipByProduct.get(p.id) ?? [])
+      mapAdminProductToStorefront(p, zoneMembershipByProduct.get(p.id) ?? [], nowMs)
     ),
     pagination: paged.pagination,
     facets: {
@@ -1158,6 +1173,10 @@ export async function handlePublicProducts(req: ApiRequest, res: ApiResponse): P
     const oldestKey = productsQueryCache.keys().next().value;
     if (oldestKey !== undefined) productsQueryCache.delete(oldestKey);
   }
-  productsQueryCache.set(cacheKey, { expiresAt: nowMs + CACHE_TTL_MS, payload });
+  const soonestFlashSaleEnd = getSoonestFlashSaleEndMs(db, nowMs);
+  const queryExpiresAt = soonestFlashSaleEnd
+    ? Math.min(nowMs + CACHE_TTL_MS, soonestFlashSaleEnd)
+    : nowMs + CACHE_TTL_MS;
+  productsQueryCache.set(cacheKey, { expiresAt: queryExpiresAt, payload });
   sendJson(res, 200, payload, { 'Cache-Control': 'no-store' });
 }

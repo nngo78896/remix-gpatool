@@ -13,8 +13,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, CheckCircle2, Compass, PhoneCall, ShieldCheck } from 'lucide-react';
-import { AccountModal } from './components/account/AccountModal';
-import { AccountPage } from './components/account/AccountPage';
 import { TechnicalAdvisorModal } from './components/advisor/TechnicalAdvisorModal';
 import { CartDrawer } from './components/cart/CartDrawer';
 import {
@@ -64,6 +62,7 @@ import {
   resolveCategorySubCategorySlug,
 } from './utils/categoryHierarchy';
 import { formatVND, normalizeVietnameseText } from './utils/formatters';
+import { SplitPrice } from './components/common/SplitPrice';
 import {
   getArticleUrl,
   getBrandUrl,
@@ -107,9 +106,6 @@ export default function App() {
     favoriteIds,
     favoriteProducts,
     toggleFavorite,
-    currentUser,
-    setCurrentUser,
-    resolveProfileByPhone,
     filters,
     setFilters,
     applyQuickFilter,
@@ -129,7 +125,6 @@ export default function App() {
     useState<FeaturedCategoryItem | null>(null);
   const [newsArchiveOpen, setNewsArchiveOpen] = useState(false);
   const [promotionsPageOpen, setPromotionsPageOpen] = useState(false);
-  const [accountPageOpen, setAccountPageOpen] = useState(false);
   const [orderLookupOpen, setOrderLookupOpen] = useState(false);
   const [activeOrderCode, setActiveOrderCode] = useState<string | null>(null);
   const [verifiedOrderCode, setVerifiedOrderCode] = useState<string | null>(null);
@@ -152,7 +147,6 @@ export default function App() {
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [advisorOpen, setAdvisorOpen] = useState(false);
   const [warrantyOpen, setWarrantyOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
   const [promoPopupOpen, setPromoPopupOpen] = useState(false);
   const [mobileCategoryOpen, setMobileCategoryOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -160,8 +154,6 @@ export default function App() {
   const [suppressCategoryHover, setSuppressCategoryHover] = useState(false);
   const productReturnPathRef = useRef<string | null>(null);
   const lastRoutePathRef = useRef(window.location.pathname);
-  const currentUserRef = useRef(currentUser);
-  currentUserRef.current = currentUser;
   const liveProductsRef = useRef(liveProducts);
   liveProductsRef.current = liveProducts;
   const liveCategoriesRef = useRef(liveCategories);
@@ -215,7 +207,6 @@ export default function App() {
     explorerInitialFilters,
     activeArticle,
     promotionsPageOpen,
-    accountPageOpen: accountPageOpen && Boolean(currentUser),
   });
 
   const updatePath = (path: string, replace = false) => {
@@ -259,7 +250,6 @@ export default function App() {
     setActiveArticle(null);
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setAccountPageOpen(false);
     setOrderLookupOpen(false);
     setActiveOrderCode(null);
     document.documentElement.scrollTop = 0;
@@ -320,36 +310,11 @@ export default function App() {
     setActiveFeaturedCategory(null);
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setAccountPageOpen(false);
     setOrderLookupOpen(false);
     setActiveOrderCode(null);
     setVerifiedOrderCode(null);
     setExplorerInitialFilters(undefined);
     setCartOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenAccountPage = () => {
-    setMobileCategoryOpen(false);
-    if (!currentUser) {
-      setAccountOpen(true);
-      return;
-    }
-    productReturnPathRef.current = null;
-    updatePath('/tai-khoan');
-    setCartOpen(false);
-    setSelectedProduct(null);
-    setActiveArticle(null);
-    setActiveBrandPage(null);
-    setActiveBrandCategory(null);
-    setActiveFeaturedCategory(null);
-    setExplorerInitialFilters(undefined);
-    setNewsArchiveOpen(false);
-    setPromotionsPageOpen(false);
-    setOrderLookupOpen(false);
-    setActiveOrderCode(null);
-    setWarrantyOpen(false);
-    setAccountPageOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -365,7 +330,6 @@ export default function App() {
     setActiveFeaturedCategory(null);
     setExplorerInitialFilters(undefined);
     setNewsArchiveOpen(false);
-    setAccountPageOpen(false);
     setOrderLookupOpen(false);
     setActiveOrderCode(null);
     setPromotionsPageOpen(true);
@@ -385,7 +349,6 @@ export default function App() {
     setOrderLookupOpen(false);
     setActiveOrderCode(null);
     setPromotionsPageOpen(false);
-    setAccountPageOpen(false);
     setNewsArchiveOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -401,7 +364,6 @@ export default function App() {
     setExplorerInitialFilters(undefined);
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setAccountPageOpen(false);
     setOrderLookupOpen(false);
     setActiveOrderCode(null);
     setActiveArticle({
@@ -430,7 +392,6 @@ export default function App() {
     setExplorerInitialFilters(undefined);
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setAccountPageOpen(false);
     setOrderLookupOpen(true);
     setActiveOrderCode(null);
     setVerifiedOrderCode(null);
@@ -442,7 +403,6 @@ export default function App() {
   const handleSelectOrder = (order: OrderRecord) => {
     setVerifiedOrderCode(order.orderCode);
     setActiveOrderCode(order.orderCode);
-    setAccountPageOpen(false);
     setOrderLookupOpen(true);
     updatePath(`/tra-cuu-don-hang/${encodeURIComponent(order.orderCode)}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -455,7 +415,6 @@ export default function App() {
     productReturnPathRef.current = null;
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setAccountPageOpen(false);
     setOrderLookupOpen(false);
     setActiveOrderCode(null);
     setActiveBrandPage(null);
@@ -486,7 +445,6 @@ export default function App() {
     productReturnPathRef.current = null;
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setAccountPageOpen(false);
     setOrderLookupOpen(false);
     setActiveOrderCode(null);
     setSelectedProduct(null);
@@ -579,34 +537,13 @@ export default function App() {
         setOrderLookupOpen(false);
         setActiveOrderCode(null);
       }
-      if (firstSegment !== 'tai-khoan') {
-        setAccountPageOpen(false);
-      }
-
       if (firstSegment !== 'mua-sam-theo-thuong-hieu' && firstSegment !== 'brands') {
         setActiveBrandPage(null);
         setActiveBrandCategory(null);
       }
 
       if (firstSegment === 'tai-khoan') {
-        if (!currentUserRef.current) {
-          updatePath('/', true);
-          setAccountPageOpen(false);
-          setAccountOpen(true);
-          return;
-        }
-        productReturnPathRef.current = null;
-        setCartOpen(false);
-        setSelectedProduct(null);
-        setActiveArticle(null);
-        setActiveBrandPage(null);
-        setActiveBrandCategory(null);
-        setActiveFeaturedCategory(null);
-        setExplorerInitialFilters(undefined);
-        setOrderLookupOpen(false);
-        setNewsArchiveOpen(false);
-        setPromotionsPageOpen(false);
-        setAccountPageOpen(true);
+        updatePath('/', true);
         return;
       }
 
@@ -1040,7 +977,6 @@ export default function App() {
     productReturnPathRef.current = null;
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setAccountPageOpen(false);
     setOrderLookupOpen(false);
     setActiveOrderCode(null);
     setSuppressCategoryHover(true);
@@ -1051,7 +987,7 @@ export default function App() {
     setActiveBrandCategory(null);
     setActiveFeaturedCategory(null);
     window.setTimeout(() => {
-      smoothScrollToElement('danh-muc');
+      smoothScrollToElement('kham-pha-danh-muc');
     }, 40);
   };
 
@@ -1065,7 +1001,6 @@ export default function App() {
     productReturnPathRef.current = null;
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setAccountPageOpen(false);
     setOrderLookupOpen(false);
     setActiveOrderCode(null);
     setSuppressCategoryHover(true);
@@ -1077,7 +1012,7 @@ export default function App() {
     setActiveFeaturedCategory(null);
     window.setTimeout(() => {
       if (sectionId === 'danh-muc') {
-        smoothScrollToElement('danh-muc');
+        smoothScrollToElement('kham-pha-danh-muc');
         return;
       }
       if (sectionId === 'thuong-hieu') {
@@ -1089,15 +1024,13 @@ export default function App() {
         return;
       }
       if (sectionId === 'san-pham') {
-        smoothScrollToElement('danh-muc');
+        smoothScrollToElement('kham-pha-danh-muc');
       }
     }, 40);
   };
 
   const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Trang chủ', href: '/' }];
-  if (accountPageOpen && currentUser) {
-    breadcrumbItems.push({ label: 'Tài khoản' });
-  } else if (promotionsPageOpen) {
+  if (promotionsPageOpen) {
     breadcrumbItems.push({ label: 'Ưu đãi nổi bật & Khuyến mãi' });
   } else if (newsArchiveOpen) {
     breadcrumbItems.push({ label: 'Tin tức' });
@@ -1202,7 +1135,6 @@ export default function App() {
         compareCount={compareIds.length}
         favoriteCount={favoriteIds.length}
         searchQuery={filters.searchQuery}
-        currentUser={currentUser}
         onSearchChange={(q) => setFilters((prev) => ({ ...prev, searchQuery: q }))}
         onSearchSubmit={(q) => {
           const trimmed = q.trim();
@@ -1228,7 +1160,6 @@ export default function App() {
         onOpenCart={() => setCartOpen(true)}
         onOpenOrderLookup={handleOpenOrderLookup}
         onGoHome={handleGoHome}
-        onOpenAccount={handleOpenAccountPage}
         onOpenCompare={() => setCompareOpen(true)}
         onOpenFavorites={() => setFavoritesOpen(true)}
         onOpenAdvisor={() => setAdvisorOpen(true)}
@@ -1246,15 +1177,12 @@ export default function App() {
           open={cartOpen}
           items={cartItems}
           subtotal={cartSubtotal}
-          currentUser={currentUser}
-          orders={orders}
           onClose={() => setCartOpen(false)}
           onAddToCart={addToCart}
           onSelectProduct={handleOpenProduct}
           onUpdateQuantity={updateCartQuantity}
           onRemoveItem={removeFromCart}
           onPlaceOrder={placeOrder}
-          onRequestLogin={() => setAccountOpen(true)}
         />
       ) : selectedProduct ? (
         <ProductDetailModal
@@ -1274,25 +1202,7 @@ export default function App() {
         />
       ) : (
       <main className="min-w-0 w-full flex-1">
-        {accountPageOpen && currentUser ? (
-          <AccountPage
-            currentUser={currentUser}
-            orders={orders}
-            favoriteProducts={favoriteProducts}
-            onOpenLoginModal={() => setAccountOpen(true)}
-            onUpdateProfile={(profile) => setCurrentUser(profile)}
-            onLogout={() => {
-              setCurrentUser(null);
-              handleGoHome();
-            }}
-            onViewOrder={handleSelectOrder}
-            onSelectProduct={handleOpenProduct}
-            onAddToCart={(product) => addToCart(product, product.variants[0], 1)}
-            onRemoveFavorite={toggleFavorite}
-            onOpenPromotions={handleOpenPromotionsPage}
-            onGoHome={handleGoHome}
-          />
-        ) : promotionsPageOpen ? (
+        {promotionsPageOpen ? (
           <PromotionsPage
             compareIds={compareIds}
             favoriteIds={favoriteIds}
@@ -1423,8 +1333,8 @@ export default function App() {
                               <div className="truncate text-sm font-bold text-[#0A0A0A]">
                                 {linked.name}
                               </div>
-                              <div className="mt-0.5 font-mono text-sm font-bold text-[#DC2626] tabular-nums">
-                                {formatVND(linked.price)}
+                              <div className="mt-0.5">
+                                <SplitPrice amount={linked.price} size="sm" className="text-[#DC2626]" />
                               </div>
                             </div>
                           </div>
@@ -1534,7 +1444,7 @@ export default function App() {
               }}
             />
 
-            {/* 3. Ảnh 2 (Trên): Deal hời mỗi ngày - Ưu đãi hot hôm nay */}
+            {/* 3. Khung Flash Sale 1 tab (tự hoàn giá sau 24 giờ) */}
             <DailyDealsCarousel
               compareIds={compareIds}
               favoriteIds={favoriteIds}
@@ -1550,16 +1460,13 @@ export default function App() {
               onViewAllDeals={() => handleExploreGroupById('deal-hoi-hom-nay')}
             />
 
-            {/* Chức năng: Banner Đặc quyền thành viên (ảnh 2) đặt ngay trên mục Khám phá Danh mục nổi bật. */}
-            {/* Liên quan: frontend/src/components/catalog/MemberPrivilegeBanner.tsx, FeaturedCategoryGrid, AccountModal (`setAccountOpen`) và nhóm deal. */}
-            {/* Vị trí: frontend/src/App.tsx */}
+            {/* 4. Danh mục kiểu mới dạng hình tròn đặt ngay dưới Flash Sale */}
+            <FeaturedCategoryGrid onSelectFeaturedCategory={handleOpenFeaturedCategory} />
+
+            {/* 5. Banner Đặc quyền thành viên */}
             <MemberPrivilegeBanner
-              onOpenAccount={handleOpenAccountPage}
               onViewDeals={() => handleExploreGroupById('deal-hoi-hom-nay')}
             />
-
-            {/* 4. Ảnh 2 (Giữa): Khám phá Danh mục nổi bật (14 danh mục kèm thumbnails) */}
-            <FeaturedCategoryGrid onSelectFeaturedCategory={handleOpenFeaturedCategory} />
 
             {/* Chức năng: Chuỗi khối sản phẩm nổi bật (banner máy khoan pin ảnh 1 nằm ngay trên mục Máy siết bulong). */}
             {/* Liên quan: frontend/src/components/catalog/ProductShowcaseSections.tsx. */}
@@ -1736,20 +1643,6 @@ export default function App() {
         onClose={() => setWarrantyOpen(false)}
       />
 
-      <AccountModal
-        open={accountOpen}
-        currentUser={currentUser}
-        onClose={() => setAccountOpen(false)}
-        onLogin={(user) => setCurrentUser(user)}
-        onLogout={() => {
-          setCurrentUser(null);
-          if (accountPageOpen) {
-            handleGoHome();
-          }
-        }}
-        resolveProfileByPhone={resolveProfileByPhone}
-      />
-
       {/* Bảng danh mục 2 cột trên giao diện di động khi nhấn tab Danh mục */}
       <MobileCategoryDrawer
         open={mobileCategoryOpen && !cartOpen && !selectedProduct}
@@ -1791,20 +1684,16 @@ export default function App() {
       {/* Thanh công cụ nổi Quick Actions cố định phía dưới màn hình trên điện thoại */}
       {!cartOpen && !selectedProduct && (
         <MobileQuickActions
-          currentUser={currentUser}
           activeTab={
             (mobileCategoryOpen
               ? 'categories'
               : promotionsPageOpen
                 ? 'notifications'
-                : accountPageOpen
-                  ? 'account'
-                  : 'home') as MobileTab
+                : 'home') as MobileTab
           }
           onGoHome={handleGoHome}
           onNavigateToCategories={() => setMobileCategoryOpen((prev) => !prev)}
           onOpenNotifications={handleOpenPromotionsPage}
-          onOpenAccount={handleOpenAccountPage}
         />
       )}
       <PromoPopupModal
@@ -1813,12 +1702,10 @@ export default function App() {
           cartOpen ||
           Boolean(selectedProduct) ||
           promotionsPageOpen ||
-          accountPageOpen ||
           compareOpen ||
           favoritesOpen ||
           advisorOpen ||
-          warrantyOpen ||
-          accountOpen
+          warrantyOpen
         }
         onVisibilityChange={setPromoPopupOpen}
         onExploreDeals={handleOpenPromotionsPage}
@@ -1833,7 +1720,6 @@ export default function App() {
           !favoritesOpen &&
           !advisorOpen &&
           !warrantyOpen &&
-          !accountOpen &&
           !promoPopupOpen
         }
       />

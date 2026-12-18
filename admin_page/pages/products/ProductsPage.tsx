@@ -4,7 +4,7 @@
  * Import CSV (tải file mẫu, xem trước, kiểm tra SKU trùng, xác nhận ghi đè, báo cáo lỗi) và Export CSV.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -14,6 +14,7 @@ import {
   EyeOff,
   FileSpreadsheet,
   Layers,
+  MoreHorizontal,
   Plus,
   Search,
   Trash2,
@@ -21,9 +22,15 @@ import {
   X,
 } from 'lucide-react';
 import {
+  AdminPageHeader,
+  CollapsibleSection,
   ConfirmDialog,
   ErrorBanner,
+  FormField,
   LoadingState,
+  StatusBadge,
+  UnsavedChangesDialog,
+  useBeforeUnloadWarning,
 } from '../../components/common/AdminUi';
 import {
   AdminThumbnail,
@@ -71,18 +78,16 @@ type EditableAdminProduct = Partial<AdminProduct> & {
 };
 
 type ProductModalTab =
-  | 'general'
-  | 'classification'
-  | 'pricing_stock'
-  | 'specs_links'
+  | 'basic'
+  | 'media_specs'
+  | 'variants_links'
   | 'display_seo';
 
 const PRODUCT_MODAL_TABS: { id: ProductModalTab; label: string }[] = [
-  { id: 'general', label: '1. Thông tin chung' },
-  { id: 'classification', label: '2. Phân loại' },
-  { id: 'pricing_stock', label: '3. Giá và kho' },
-  { id: 'specs_links', label: '4. Thông số & Liên kết' },
-  { id: 'display_seo', label: '5. Hiển thị & SEO' },
+  { id: 'basic', label: '1. Cơ bản & Phân loại' },
+  { id: 'media_specs', label: '2. Mô tả, Ảnh & Thông số' },
+  { id: 'variants_links', label: '3. Biến thể & Liên kết' },
+  { id: 'display_seo', label: '4. Hiển thị & SEO' },
 ];
 
 export const ProductsPage: React.FC<{
@@ -108,11 +113,43 @@ export const ProductsPage: React.FC<{
   const [sortBy, setSortBy] = useState<'created_desc' | 'name_asc' | 'price_asc' | 'price_desc' | 'sales_desc'>('created_desc');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  // Modal tạo/sửa sản phẩm (5 tab)
+  // Modal tạo/sửa sản phẩm (4 tab tối ưu + cảnh báo chưa lưu)
   const [editingProduct, setEditingProduct] = useState<EditableAdminProduct | null>(null);
-  const [productModalTab, setProductModalTab] = useState<ProductModalTab>('general');
+  const [initialProductSnapshot, setInitialProductSnapshot] = useState('');
+  const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
+  const [previewProduct, setPreviewProduct] = useState<EditableAdminProduct | null>(null);
+  const [actionMenuId, setActionMenuId] = useState<string | null>(null);
+  const actionMenuRef = useRef<HTMLDivElement | null>(null);
+  const [productModalTab, setProductModalTab] = useState<ProductModalTab>('basic');
   const [linkSearch, setLinkSearch] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const isProductDirty = useMemo(() => {
+    if (!editingProduct || !initialProductSnapshot) return false;
+    return JSON.stringify(editingProduct) !== initialProductSnapshot;
+  }, [editingProduct, initialProductSnapshot]);
+
+  useBeforeUnloadWarning(isProductDirty);
+
+  useEffect(() => {
+    if (!actionMenuId) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target as Node)) {
+        setActionMenuId(null);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [actionMenuId]);
+
+  const requestCloseEditor = useCallback(() => {
+    if (isProductDirty) {
+      setDiscardDialogOpen(true);
+    } else {
+      setEditingProduct(null);
+      setInitialProductSnapshot('');
+    }
+  }, [isProductDirty]);
 
   // Modal Sửa hàng loạt
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
@@ -308,9 +345,9 @@ export const ProductsPage: React.FC<{
 
   const openEditProduct = useCallback(
     (p: AdminProduct) => {
-      setProductModalTab('general');
+      setProductModalTab('basic');
       setLinkSearch('');
-      setEditingProduct({
+      const draft: EditableAdminProduct = {
         ...p,
         brands: Array.from(new Set([p.brand, ...(p.brands ?? [])].filter(Boolean))),
         categoryIds: getProductCategoryIds(p),
@@ -319,7 +356,10 @@ export const ProductsPage: React.FC<{
         relatedProductIds: p.relatedProductIds ?? [],
         suggestedProductIds: p.suggestedProductIds ?? [],
         relatedArticleIds: p.relatedArticleIds ?? [],
-      });
+      };
+      setEditingProduct(draft);
+      setInitialProductSnapshot(JSON.stringify(draft));
+      setDiscardDialogOpen(false);
     },
     [getProductCategoryIds, getProductZoneIds]
   );
@@ -687,19 +727,18 @@ export const ProductsPage: React.FC<{
   }, [query, categoryFilter, brandFilter, statusFilter, stockFilter, sortBy, setPage]);
 
   const openNewModal = () => {
-    const defaultRootId = level1Categories[0]?.id ?? 'dung-cu-dung-pin';
     const defaultBrand = brandsList[0] ?? 'Makita';
-    setProductModalTab('general');
+    setProductModalTab('basic');
     setLinkSearch('');
-    setEditingProduct({
+    const draft: EditableAdminProduct = {
       name: '',
       sku: '',
       barcode: '',
       brand: defaultBrand,
       brands: [defaultBrand],
-      categoryId: defaultRootId,
-      primaryCategoryId: defaultRootId,
-      categoryIds: [defaultRootId],
+      categoryId: '',
+      primaryCategoryId: '',
+      categoryIds: [],
       subCategory: '',
       subCategories: [],
       merchandisingZoneIds: [],
@@ -734,7 +773,10 @@ export const ProductsPage: React.FC<{
           inStock: true,
         },
       ],
-    });
+    };
+    setEditingProduct(draft);
+    setInitialProductSnapshot(JSON.stringify(draft));
+    setDiscardDialogOpen(false);
   };
 
   const openPlacementModal = (p: AdminProduct) => {
@@ -775,11 +817,11 @@ export const ProductsPage: React.FC<{
     }
   };
 
-  const handleSaveProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveProduct = async (forcePublished?: boolean) => {
     if (!editingProduct) return;
     if (!editingProduct.name?.trim() || !editingProduct.sku?.trim()) {
-      onToast('error', 'Vui lòng nhập đầy đủ tên sản phẩm và mã SKU.');
+      setProductModalTab('basic');
+      onToast('error', 'Vui lòng nhập đầy đủ Tên sản phẩm và Mã SKU.');
       return;
     }
 
@@ -790,12 +832,13 @@ export const ProductsPage: React.FC<{
           ? [editingProduct.categoryId]
           : [];
     if (selectedCategoryIds.length === 0) {
-      onToast('error', 'Vui lòng tick chọn ít nhất 1 danh mục cho sản phẩm.');
+      setProductModalTab('basic');
+      onToast('error', 'Vui lòng chọn ít nhất 1 danh mục cho sản phẩm.');
       return;
     }
     const derived = deriveCategoryFields(
       selectedCategoryIds,
-      editingProduct.categoryId || 'dung-cu-dung-pin',
+      editingProduct.categoryId || level1Categories[0]?.id || 'dung-cu-dung-pin',
       editingProduct.subCategory || '',
       editingProduct.primaryCategoryId
     );
@@ -805,12 +848,16 @@ export const ProductsPage: React.FC<{
       new Set([normalizedPrimaryBrand, ...(editingProduct.brands ?? [])].map((b) => b.trim()).filter(Boolean))
     );
     const nextSlug = editingProduct.slug?.trim() || toSlug(editingProduct.name);
+    const nextPublished =
+      forcePublished !== undefined ? forcePublished : (editingProduct.isPublished ?? true);
 
     setSaving(true);
     try {
       const payload = {
         ...editingProduct,
         ...derived,
+        promoPrice: editingProduct.promoPrice ?? null,
+        isPublished: nextPublished,
         brand: normalizedPrimaryBrand,
         brands: normalizedBrands,
         slug: nextSlug,
@@ -853,24 +900,40 @@ export const ProductsPage: React.FC<{
           body: payload,
         });
         setProducts((prev) => prev.map((p) => (p.id === res.item.id ? res.item : p)));
-        onToast('success', `Đã cập nhật sản phẩm ${res.item.sku}.`);
+        onToast(
+          'success',
+          nextPublished
+            ? `Đã lưu & xuất bản sản phẩm ${res.item.sku}.`
+            : `Đã lưu bản nháp cho sản phẩm ${res.item.sku}.`
+        );
       } else {
         const res = await adminFetch<{ item: AdminProduct }>('/products', {
           method: 'POST',
           body: payload,
         });
         setProducts((prev) => [res.item, ...prev]);
-        onToast('success', `Đã thêm sản phẩm mới ${res.item.sku}.`);
+        onToast(
+          'success',
+          nextPublished
+            ? `Đã tạo & xuất bản sản phẩm ${res.item.sku}.`
+            : `Đã lưu nháp sản phẩm ${res.item.sku}.`
+        );
       }
       adminFetch<{ items: MerchandisingZone[] }>('/merchandising')
         .then((zr) => setMerchandisingZones(zr.items))
         .catch(() => undefined);
       setEditingProduct(null);
+      setInitialProductSnapshot('');
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : 'Không thể lưu sản phẩm.');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveProduct(true);
   };
 
   const handleTogglePublished = async (product: AdminProduct) => {
@@ -1181,7 +1244,7 @@ export const ProductsPage: React.FC<{
   const columns: DataTableColumn<AdminProduct>[] = [
     {
       key: 'image',
-      header: 'Hình ảnh',
+      header: 'Ảnh',
       render: (p) => <AdminThumbnail src={p.imageUrl} alt={p.name} size="md" />,
     },
     {
@@ -1190,10 +1253,10 @@ export const ProductsPage: React.FC<{
       render: (p) => {
         const allBrands = Array.from(new Set([p.brand, ...(p.brands ?? [])].filter(Boolean)));
         return (
-          <div className="max-w-[200px] sm:max-w-[280px]">
-            <div className="truncate font-semibold text-[#0A0A0A]">{p.name}</div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#71717A]">
-              <span className="font-mono font-medium text-[#0A0A0A]">{p.sku}</span>
+          <div className="max-w-[220px] sm:max-w-[280px]">
+            <div className="truncate font-semibold text-[#0F172A]">{p.name}</div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#64748B]">
+              <span className="font-mono font-medium text-[#0F172A]">{p.sku}</span>
               <span>·</span>
               <span>{allBrands.join(', ')}</span>
             </div>
@@ -1203,30 +1266,31 @@ export const ProductsPage: React.FC<{
     },
     {
       key: 'category',
-      header: 'Phân loại & Vị trí',
+      header: 'Danh mục',
       render: (p) => {
         const ids = getProductCategoryIds(p);
         const primaryId = p.primaryCategoryId || ids[0];
-        const sortedIds = primaryId
-          ? [primaryId, ...ids.filter((id) => id !== primaryId)]
-          : ids;
-        const primaryLabel = primaryId ? (categoryById.get(primaryId)?.name ?? primaryId) : 'Chưa phân loại';
-        const secondaryLabels = sortedIds
-          .filter((id) => id !== primaryId)
-          .map((id) => categoryById.get(id)?.name ?? id);
-        const zoneCount = getProductZoneIds(p.id).length;
+        const primaryLabel = primaryId ? getCategoryBreadcrumb(primaryId) : 'Chưa phân loại';
+        const idSet = new Set(ids);
+        const extraEndpoints = ids.filter((id) => {
+          if (id === primaryId) return false;
+          // Chỉ liệt kê các nhánh khác hoặc danh mục không có cấp con được chọn trong nhánh này
+          const hasSelectedChild = categories.some(
+            (c) => c.parentId === id && idSet.has(c.id)
+          );
+          return !hasSelectedChild;
+        });
         return (
-          <div className="max-w-[180px] sm:max-w-[240px] space-y-1 text-xs">
-            <div className="truncate font-semibold text-[#0F172A]">{primaryLabel}</div>
-            {secondaryLabels.length > 0 && (
-              <div className="truncate text-[11px] text-[#64748B]" title={secondaryLabels.join(' · ')}>
-                Phụ: {secondaryLabels.slice(0, 2).join(' · ')}
-                {secondaryLabels.length > 2 ? ` (+${secondaryLabels.length - 2})` : ''}
-              </div>
-            )}
-            {zoneCount > 0 && (
-              <div className="text-[11px] font-medium text-[#DC2626] tabular-nums">
-                {zoneCount} vị trí trưng bày
+          <div className="max-w-[220px] sm:max-w-[260px] space-y-0.5 text-xs">
+            <div className="truncate font-medium text-[#0F172A]" title={primaryLabel}>
+              {primaryLabel}
+            </div>
+            {extraEndpoints.length > 0 && (
+              <div
+                className="truncate text-[11px] text-[#64748B]"
+                title={extraEndpoints.map((id) => getCategoryBreadcrumb(id)).join(' | ')}
+              >
+                + {extraEndpoints.map((id) => categoryById.get(id)?.name ?? id).join(', ')}
               </div>
             )}
           </div>
@@ -1235,15 +1299,29 @@ export const ProductsPage: React.FC<{
     },
     {
       key: 'price',
-      header: 'Giá nhập / Giá bán',
+      header: 'Giá bán',
       align: 'right',
       render: (p) => (
         <div className="text-xs tabular-nums">
           <div className="font-semibold text-[#DC2626]">{formatCurrencyVND(p.price)}</div>
-          <div className="text-[#71717A]">
-            Vốn: {p.costPrice !== null ? formatCurrencyVND(p.costPrice) : 'Chưa nhập'}
-          </div>
+          {p.originalPrice && p.originalPrice > p.price && (
+            <div className="text-[11px] text-[#94A3B8] line-through">
+              {formatCurrencyVND(p.originalPrice)}
+            </div>
+          )}
         </div>
+      ),
+    },
+    {
+      key: 'costPrice',
+      header: 'Giá nhập (Vốn)',
+      align: 'right',
+      optional: true,
+      defaultHidden: true,
+      render: (p) => (
+        <span className="text-xs text-[#475569] tabular-nums">
+          {p.costPrice !== null ? formatCurrencyVND(p.costPrice) : 'Chưa nhập'}
+        </span>
       ),
     },
     {
@@ -1251,44 +1329,45 @@ export const ProductsPage: React.FC<{
       header: 'Tồn kho',
       align: 'center',
       render: (p) => (
-        <span
-          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${
+        <StatusBadge
+          tone={
             p.stockQuantity <= 0
-              ? 'border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]'
+              ? 'out_of_stock'
               : p.stockQuantity <= p.minStockThreshold
-                ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
-                : 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
-          }`}
-        >
-          {p.stockQuantity}
-        </span>
+                ? 'low_stock'
+                : 'active'
+          }
+          label={
+            p.stockQuantity <= 0
+              ? 'Hết hàng (0)'
+              : p.stockQuantity <= p.minStockThreshold
+                ? `Sắp hết (${p.stockQuantity})`
+                : String(p.stockQuantity)
+          }
+        />
       ),
     },
     {
       key: 'sales',
       header: 'Lượt bán',
       align: 'right',
+      optional: true,
       render: (p) => (
         <div className="text-xs tabular-nums">
-          <div className="font-semibold text-[#0A0A0A]">{p.salesCount}</div>
-          <div className="text-[#71717A]">{formatDateVN(p.createdAt)}</div>
+          <div className="font-semibold text-[#0F172A]">{p.salesCount}</div>
+          <div className="text-[11px] text-[#64748B]">{formatDateVN(p.createdAt)}</div>
         </div>
       ),
     },
     {
       key: 'status',
-      header: 'Hiển thị',
+      header: 'Trạng thái',
       align: 'center',
       render: (p) => (
-        <span
-          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${
-            p.isPublished
-              ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
-              : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]'
-          }`}
-        >
-          {p.isPublished ? 'Đang bán' : 'Đang ẩn'}
-        </span>
+        <StatusBadge
+          tone={p.isPublished ? 'published' : 'draft'}
+          label={p.isPublished ? 'Đang hoạt động' : 'Bản nháp'}
+        />
       ),
     },
     {
@@ -1296,56 +1375,101 @@ export const ProductsPage: React.FC<{
       header: 'Thao tác',
       align: 'right',
       render: (p) => (
-        <div className="inline-flex items-center justify-end gap-1">
-          {can('products', 'edit') && (
-            <button
-              type="button"
-              onClick={() => handleTogglePublished(p)}
-              title={p.isPublished ? 'Ẩn sản phẩm' : 'Hiển thị sản phẩm'}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] text-[#52525B] hover:border-[#0A0A0A] hover:text-[#0A0A0A] cursor-pointer"
-            >
-              {p.isPublished ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            </button>
-          )}
-          {can('products', 'create') && (
-            <button
-              type="button"
-              onClick={() => handleDuplicate(p)}
-              title="Nhân bản sản phẩm"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] text-[#52525B] hover:border-[#0A0A0A] hover:text-[#0A0A0A] cursor-pointer"
-            >
-              <Copy className="h-3.5 w-3.5" />
-            </button>
-          )}
-          {can('products', 'edit') && (
-            <button
-              type="button"
-              onClick={() => openPlacementModal(p)}
-              title="Quản lý vị trí hiển thị"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] text-[#52525B] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer"
-            >
-              <Layers className="h-3.5 w-3.5" />
-            </button>
-          )}
+        <div className="inline-flex items-center justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPreviewProduct(p)}
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#0F172A] hover:border-[#0F172A] cursor-pointer whitespace-nowrap"
+          >
+            <Eye className="h-3.5 w-3.5 text-[#64748B]" />
+            <span>Xem</span>
+          </button>
           {can('products', 'edit') && (
             <button
               type="button"
               onClick={() => openEditProduct(p)}
-              title="Chỉnh sửa sản phẩm"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] text-[#0A0A0A] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#0F172A] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer whitespace-nowrap"
             >
               <Edit3 className="h-3.5 w-3.5" />
+              <span>Sửa</span>
             </button>
           )}
           {can('products', 'delete') && (
             <button
               type="button"
               onClick={() => setDeleteTarget(p)}
-              title="Xóa sản phẩm"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer whitespace-nowrap"
             >
               <Trash2 className="h-3.5 w-3.5" />
+              <span>Xóa</span>
             </button>
+          )}
+          {(can('products', 'edit') || can('products', 'create')) && (
+            <div
+              className="relative"
+              ref={actionMenuId === p.id ? actionMenuRef : undefined}
+            >
+              <button
+                type="button"
+                aria-label="Thao tác khác"
+                onClick={() => setActionMenuId((prev) => (prev === p.id ? null : p.id))}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+              {actionMenuId === p.id && (
+                <div className="absolute right-0 top-[calc(100%+4px)] z-30 w-44 rounded-xl border border-[#E2E8F0] bg-white p-1.5 text-left text-xs shadow-md">
+                  {can('products', 'edit') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActionMenuId(null);
+                        void handleTogglePublished(p);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+                    >
+                      {p.isPublished ? (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5 text-[#64748B]" />
+                          <span>Chuyển về nháp</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3.5 w-3.5 text-[#15803D]" />
+                          <span>Xuất bản ngay</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                  {can('products', 'edit') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActionMenuId(null);
+                        openPlacementModal(p);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+                    >
+                      <Layers className="h-3.5 w-3.5 text-[#DC2626]" />
+                      <span>Vị trí trưng bày</span>
+                    </button>
+                  )}
+                  {can('products', 'create') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActionMenuId(null);
+                        void handleDuplicate(p);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+                    >
+                      <Copy className="h-3.5 w-3.5 text-[#64748B]" />
+                      <span>Nhân bản sản phẩm</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </div>
       ),
@@ -1354,71 +1478,68 @@ export const ProductsPage: React.FC<{
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg sm:text-xl font-bold text-[#0A0A0A]">Quản lý sản phẩm</h1>
-          <p className="mt-0.5 text-xs text-[#71717A]">
-            Tổng cộng <strong className="text-[#0A0A0A]">{products.length}</strong> sản phẩm (bao gồm danh mục thực tế GPA Tools).
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {can('products', 'export') && (
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D8] bg-white px-3.5 py-2 text-xs font-medium text-[#0A0A0A] hover:bg-[#F4F4F5] cursor-pointer"
-            >
-              <Download className="h-4 w-4" />
-              <span>Xuất CSV / Excel</span>
-            </button>
-          )}
-          {can('products', 'create') && (
-            <button
-              type="button"
-              onClick={() => {
-                setImportRows([]);
-                setImportCategoryIds([]);
-                setImportCategoryMode('merge');
-                setEditingImportRowIdx(null);
-                setImportReport(null);
-                setImportOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D8] bg-white px-3.5 py-2 text-xs font-medium text-[#0A0A0A] hover:bg-[#F4F4F5] cursor-pointer"
-            >
-              <Upload className="h-4 w-4" />
-              <span>Nhập hàng loạt</span>
-            </button>
-          )}
-          {can('products', 'create') && (
-            <button
-              type="button"
-              onClick={openNewModal}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-4 py-2 text-xs font-medium text-white hover:bg-[#B91C1C] cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Thêm sản phẩm</span>
-            </button>
-          )}
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Quản lý sản phẩm"
+        subtitle={`Tổng cộng ${products.length} sản phẩm đồng bộ trực tiếp với trang bán hàng GPA Tools.`}
+        actions={
+          <>
+            {can('products', 'export') && (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer whitespace-nowrap"
+              >
+                <Download className="h-4 w-4" />
+                <span>Xuất CSV / Excel</span>
+              </button>
+            )}
+            {can('products', 'create') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setImportRows([]);
+                  setImportCategoryIds([]);
+                  setImportCategoryMode('merge');
+                  setEditingImportRowIdx(null);
+                  setImportReport(null);
+                  setImportOpen(true);
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-xs font-medium text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer whitespace-nowrap"
+              >
+                <Upload className="h-4 w-4" />
+                <span>Nhập hàng loạt</span>
+              </button>
+            )}
+            {can('products', 'create') && (
+              <button
+                type="button"
+                onClick={openNewModal}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#DC2626] px-4 text-xs font-semibold text-white hover:bg-[#B91C1C] cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Thêm sản phẩm</span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Bộ lọc */}
-      <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-[#E4E4E7] bg-white p-3 sm:p-4 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:grid-cols-2 lg:grid-cols-6">
         <div className="relative lg:col-span-2">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm theo tên, SKU, mã vạch..."
-            className="h-9 w-full rounded-lg border border-[#D4D4D8] pr-3 pl-9 text-xs focus:border-[#DC2626] focus:outline-none"
+            className="h-9 w-full rounded-lg border border-[#CBD5E1] pr-3 pl-9 text-xs text-[#0F172A] focus:border-[#DC2626] focus:outline-none"
           />
         </div>
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="h-9 w-full rounded-lg border border-[#D4D4D8] px-2.5 text-xs"
+          className="h-9 w-full rounded-lg border border-[#CBD5E1] px-2.5 text-xs text-[#0F172A]"
         >
           <option value="all">Tất cả danh mục</option>
           {orderedFilterCategories.map((c) => (
@@ -1430,7 +1551,7 @@ export const ProductsPage: React.FC<{
         <select
           value={brandFilter}
           onChange={(e) => setBrandFilter(e.target.value)}
-          className="h-9 w-full rounded-lg border border-[#D4D4D8] px-2.5 text-xs"
+          className="h-9 w-full rounded-lg border border-[#CBD5E1] px-2.5 text-xs text-[#0F172A]"
         >
           <option value="all">Tất cả thương hiệu</option>
           {brandsList.map((b) => (
@@ -1442,7 +1563,7 @@ export const ProductsPage: React.FC<{
         <select
           value={stockFilter}
           onChange={(e) => setStockFilter(e.target.value as typeof stockFilter)}
-          className="h-9 w-full rounded-lg border border-[#D4D4D8] px-2.5 text-xs"
+          className="h-9 w-full rounded-lg border border-[#CBD5E1] px-2.5 text-xs text-[#0F172A]"
         >
           <option value="all">Mọi tồn kho</option>
           <option value="in_stock">Còn hàng đủ</option>
@@ -1453,16 +1574,16 @@ export const ProductsPage: React.FC<{
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-            className="h-9 w-full min-[380px]:flex-1 rounded-lg border border-[#D4D4D8] px-2 text-xs"
+            className="h-9 w-full min-[380px]:flex-1 rounded-lg border border-[#CBD5E1] px-2 text-xs text-[#0F172A]"
           >
-            <option value="all">Tất cả TT</option>
-            <option value="published">Đang bán</option>
-            <option value="hidden">Đang ẩn</option>
+            <option value="all">Mọi trạng thái</option>
+            <option value="published">Đang hoạt động</option>
+            <option value="hidden">Bản nháp</option>
           </select>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="h-9 w-full min-[380px]:flex-1 rounded-lg border border-[#D4D4D8] px-2 text-xs"
+            className="h-9 w-full min-[380px]:flex-1 rounded-lg border border-[#CBD5E1] px-2 text-xs text-[#0F172A]"
           >
             <option value="created_desc">Mới nhất</option>
             <option value="name_asc">Tên A-Z</option>
@@ -1476,7 +1597,7 @@ export const ProductsPage: React.FC<{
       {/* Thanh thao tác hàng loạt */}
       {selectedIds.length > 0 && can('products', 'edit') && (
         <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 sm:px-4 sm:py-2.5 text-xs">
-          <span className="font-semibold text-[#B91C1C]">
+          <span className="font-semibold text-[#B91C1C] tabular-nums">
             Đang chọn {selectedIds.length} sản phẩm
           </span>
           <div className="flex flex-wrap items-center gap-2">
@@ -1493,7 +1614,7 @@ export const ProductsPage: React.FC<{
                 });
                 setBulkEditOpen(true);
               }}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#DC2626] px-3 py-1.5 font-semibold text-white hover:bg-[#B91C1C] cursor-pointer"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#DC2626] px-3 font-semibold text-white hover:bg-[#B91C1C] cursor-pointer"
             >
               <Edit3 className="h-3.5 w-3.5" />
               <span>Sửa hàng loạt</span>
@@ -1501,21 +1622,21 @@ export const ProductsPage: React.FC<{
             <button
               type="button"
               onClick={() => handleBulkToggle(true)}
-              className="rounded-lg bg-[#15803D] px-3 py-1.5 font-medium text-white hover:opacity-90 cursor-pointer"
+              className="h-8 rounded-lg bg-[#15803D] px-3 font-medium text-white hover:opacity-90 cursor-pointer"
             >
-              Hiển thị hàng loạt
+              Xuất bản hàng loạt
             </button>
             <button
               type="button"
               onClick={() => handleBulkToggle(false)}
-              className="rounded-lg bg-[#0A0A0A] px-3 py-1.5 font-medium text-white hover:bg-[#27272A] cursor-pointer"
+              className="h-8 rounded-lg bg-[#0F172A] px-3 font-medium text-white hover:bg-[#1E293B] cursor-pointer"
             >
-              Ẩn hàng loạt
+              Chuyển về nháp
             </button>
             <button
               type="button"
               onClick={() => setSelectedIds([])}
-              className="rounded-lg border border-[#D4D4D8] bg-white px-3 py-1.5 font-medium text-[#0A0A0A] cursor-pointer"
+              className="h-8 rounded-lg border border-[#CBD5E1] bg-white px-3 font-medium text-[#0F172A] cursor-pointer"
             >
               Bỏ chọn
             </button>
@@ -1528,12 +1649,19 @@ export const ProductsPage: React.FC<{
         <LoadingState />
       ) : (
         <DataTable
+          tableId="products"
           rows={pagedProducts}
           columns={columns}
           page={page}
           pageSize={pageSize}
           totalItems={filteredProducts.length}
           onPageChange={setPage}
+          unitLabel="sản phẩm"
+          toolbarLeft={
+            <span>
+              Tìm thấy <strong className="text-[#0F172A] tabular-nums">{filteredProducts.length}</strong> sản phẩm
+            </span>
+          }
           selectedIds={selectedIds}
           onToggleSelect={(id) =>
             setSelectedIds((prev) =>
@@ -1549,43 +1677,111 @@ export const ProductsPage: React.FC<{
                 : Array.from(new Set([...prev, ...pageIds]))
             );
           }}
+          mobileCardRender={(p, isSelected, toggleSelect) => (
+            <div className="p-3.5 space-y-2.5 text-xs">
+              <div className="flex items-start gap-2.5">
+                {toggleSelect && (
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={toggleSelect}
+                    className="mt-1 h-4 w-4 rounded border-[#CBD5E1] accent-[#DC2626]"
+                  />
+                )}
+                <AdminThumbnail src={p.imageUrl} alt={p.name} size="md" />
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-[#0F172A] line-clamp-2">{p.name}</div>
+                  <div className="mt-0.5 font-mono text-[11px] text-[#64748B]">
+                    {p.sku} · {p.brand}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <span className="font-bold text-[#DC2626] tabular-nums">
+                      {formatCurrencyVND(p.price)}
+                    </span>
+                    <StatusBadge
+                      tone={p.isPublished ? 'published' : 'draft'}
+                      label={p.isPublished ? 'Đang hoạt động' : 'Bản nháp'}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2">
+                <span className="text-[11px] text-[#64748B] truncate max-w-[160px]">
+                  {getCategoryBreadcrumb(p.primaryCategoryId || p.categoryId)}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewProduct(p)}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 font-medium text-[#0F172A]"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>Xem</span>
+                  </button>
+                  {can('products', 'edit') && (
+                    <button
+                      type="button"
+                      onClick={() => openEditProduct(p)}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 font-medium text-[#0F172A]"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      <span>Sửa</span>
+                    </button>
+                  )}
+                  {can('products', 'delete') && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(p)}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 font-medium text-[#DC2626]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Xóa</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         />
       )}
 
-      {/* Modal Thêm / Sửa sản phẩm (5 Tab tinh gọn chuẩn Product Master) */}
+      {/* Modal Thêm / Sửa sản phẩm (4 Tab gọn nhẹ, ưu tiên trường thường dùng trước) */}
       {editingProduct && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2.5 sm:p-6"
-          onClick={() => setEditingProduct(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-2.5 sm:p-6"
+          onClick={requestCloseEditor}
         >
           <form
             onSubmit={handleSaveProduct}
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-2xl"
+            className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-md"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-[#E4E4E7] px-4 py-3 sm:px-6 sm:py-4">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-4 py-3.5 sm:px-6">
               <div className="min-w-0">
-                <h2 className="truncate text-sm sm:text-base font-bold text-[#0A0A0A]">
-                  {editingProduct.id ? `Chỉnh sửa: ${editingProduct.name || editingProduct.sku}` : 'Thêm sản phẩm mới'}
+                <h2 className="truncate text-base font-bold text-[#0F172A]">
+                  {editingProduct.id
+                    ? `Chỉnh sửa: ${editingProduct.name || editingProduct.sku}`
+                    : 'Thêm sản phẩm mới'}
                 </h2>
-                <p className="text-[11px] text-[#71717A] tabular-nums">
+                <p className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
                   {editingProduct.sku ? `SKU: ${editingProduct.sku} · ` : ''}
-                  Single Source of Truth — Cập nhật giá, ảnh và trạng thái sẽ đồng bộ mọi vị trí liên kết.
+                  Các trường có dấu <span className="text-[#DC2626] font-semibold">*</span> là bắt buộc.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setEditingProduct(null)}
-                className="shrink-0 rounded-lg p-1.5 text-[#71717A] hover:bg-[#F4F4F5] cursor-pointer"
+                onClick={requestCloseEditor}
+                aria-label="Đóng biểu mẫu"
+                className="shrink-0 rounded-lg p-1.5 text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* 5 Tabs điều hướng */}
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-[#E4E4E7] bg-[#FAFAFA] px-4 py-2 sm:px-6 text-xs">
+            {/* 4 Tabs điều hướng */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 sm:px-6 text-xs">
               {PRODUCT_MODAL_TABS.map((t) => (
                 <button
                   key={t.id}
@@ -1594,7 +1790,7 @@ export const ProductsPage: React.FC<{
                   className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
                     productModalTab === t.id
                       ? 'bg-[#0F172A] text-white'
-                      : 'text-[#52525B] hover:bg-white hover:text-[#0A0A0A]'
+                      : 'text-[#64748B] hover:bg-white hover:text-[#0F172A]'
                   }`}
                 >
                   {t.label}
@@ -1602,106 +1798,67 @@ export const ProductsPage: React.FC<{
               ))}
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-4 text-xs">
-              {/* TAB 1: THÔNG TIN CHUNG */}
-              {productModalTab === 'general' && (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <label className="block sm:col-span-2">
-                    <span className="mb-1 block font-medium text-[#0A0A0A]">Tên sản phẩm *</span>
-                    <input
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 text-xs">
+              {/* TAB 1: CƠ BẢN & PHÂN LOẠI (Tạo nhanh 1 màn hình) */}
+              {productModalTab === 'basic' && (
+                <div className="space-y-5">
+                  {/* Nhóm 1: Thông tin định danh */}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <FormField label="Tên sản phẩm" required className="sm:col-span-2">
+                      <input
+                        required
+                        value={editingProduct.name ?? ''}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, name: e.target.value })
+                        }
+                        placeholder="Ví dụ: Máy khoan động lực dùng pin 18V Makita DHP484"
+                        className="h-9 w-full rounded-lg border border-[#CBD5E1] px-3 text-sm text-[#0F172A] focus:border-[#DC2626] focus:outline-none"
+                      />
+                    </FormField>
+
+                    <FormField
+                      label="Mã SKU"
                       required
-                      value={editingProduct.name ?? ''}
-                      onChange={(e) =>
-                        setEditingProduct({ ...editingProduct, name: e.target.value })
-                      }
-                      className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3 text-sm"
-                    />
-                  </label>
+                      helperText="Mã duy nhất dùng để quản lý tồn kho, nhập CSV và đối chiếu đơn hàng."
+                    >
+                      <input
+                        required
+                        value={editingProduct.sku ?? ''}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, sku: e.target.value })
+                        }
+                        placeholder="VD: GPA-MAK-DHP484"
+                        className="h-9 w-full rounded-lg border border-[#CBD5E1] px-3 font-mono text-[#0F172A] focus:border-[#DC2626] focus:outline-none"
+                      />
+                    </FormField>
 
-                  <label className="block">
-                    <span className="mb-1 block font-medium text-[#0A0A0A]">Mã SKU *</span>
-                    <input
-                      required
-                      value={editingProduct.sku ?? ''}
-                      onChange={(e) =>
-                        setEditingProduct({ ...editingProduct, sku: e.target.value })
-                      }
-                      className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3 font-mono"
-                    />
-                  </label>
-
-                  <label className="block">
-                    <span className="mb-1 block font-medium text-[#0A0A0A]">Mã vạch (Barcode)</span>
-                    <input
-                      value={editingProduct.barcode ?? ''}
-                      onChange={(e) =>
-                        setEditingProduct({ ...editingProduct, barcode: e.target.value })
-                      }
-                      className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3 font-mono"
-                    />
-                  </label>
-
-                  <label className="block sm:col-span-2">
-                    <span className="mb-1 block font-medium text-[#0A0A0A]">Mô tả ngắn</span>
-                    <input
-                      value={editingProduct.shortSummary ?? ''}
-                      onChange={(e) =>
-                        setEditingProduct({ ...editingProduct, shortSummary: e.target.value })
-                      }
-                      placeholder="Tóm tắt tính năng nổi bật hiển thị đầu trang sản phẩm..."
-                      className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3"
-                    />
-                  </label>
-
-                  <label className="block sm:col-span-2">
-                    <span className="mb-1 block font-medium text-[#0A0A0A]">Mô tả chi tiết</span>
-                    <textarea
-                      rows={4}
-                      value={editingProduct.description ?? ''}
-                      onChange={(e) =>
-                        setEditingProduct({ ...editingProduct, description: e.target.value })
-                      }
-                      className="w-full rounded-lg border border-[#D4D4D8] p-3 leading-relaxed"
-                    />
-                  </label>
-
-                  <div className="sm:col-span-2 space-y-4">
-                    <ImageInputField
-                      label="Ảnh đại diện sản phẩm"
-                      value={editingProduct.imageUrl ?? ''}
-                      onChange={(url) =>
-                        setEditingProduct({ ...editingProduct, imageUrl: url })
-                      }
-                      onErrorToast={(msg) => onToast('error', msg)}
-                    />
-                    <GalleryImagesField
-                      values={editingProduct.galleryImages ?? []}
-                      onChange={(galleryImages) =>
-                        setEditingProduct({ ...editingProduct, galleryImages })
-                      }
-                      onErrorToast={(msg) => onToast('error', msg)}
-                    />
+                    <FormField label="Thương hiệu chính" required>
+                      <input
+                        list="gpa-brands-datalist"
+                        value={editingProduct.brand ?? ''}
+                        onChange={(e) => {
+                          const nextPrimary = e.target.value;
+                          const currBrands = editingProduct.brands ?? [];
+                          const nextBrands = nextPrimary.trim()
+                            ? Array.from(new Set([nextPrimary.trim(), ...currBrands]))
+                            : currBrands;
+                          setEditingProduct({
+                            ...editingProduct,
+                            brand: nextPrimary,
+                            brands: nextBrands,
+                          });
+                        }}
+                        className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-[#0F172A] focus:border-[#DC2626] focus:outline-none"
+                      />
+                      <datalist id="gpa-brands-datalist">
+                        {brandsList.map((b) => (
+                          <option key={b} value={b} />
+                        ))}
+                      </datalist>
+                    </FormField>
                   </div>
 
-                  <label className="block sm:col-span-2">
-                    <span className="mb-1 block font-medium text-[#0A0A0A]">
-                      Đường dẫn Video sản phẩm (tùy chọn)
-                    </span>
-                    <input
-                      value={editingProduct.videoUrl ?? ''}
-                      onChange={(e) =>
-                        setEditingProduct({ ...editingProduct, videoUrl: e.target.value })
-                      }
-                      placeholder="https://youtube.com/... hoặc đường dẫn video MP4"
-                      className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3"
-                    />
-                  </label>
-                </div>
-              )}
-
-              {/* TAB 2: PHÂN LOẠI */}
-              {productModalTab === 'classification' && (
-                <div className="space-y-4">
+                  {/* Nhóm 2: Chọn danh mục tối ưu (tự liên kết cấp cha + chọn chính 1 chạm) */}
                   <MultiCategorySelector
                     categories={categories}
                     productCounts={categoryProductCounts}
@@ -1712,99 +1869,253 @@ export const ProductsPage: React.FC<{
                           ? [editingProduct.categoryId]
                           : []
                     }
-                    onChange={(nextIds) => {
-                      const derived = deriveCategoryFields(
-                        nextIds,
-                        editingProduct.categoryId || 'dung-cu-dung-pin',
-                        '',
-                        editingProduct.primaryCategoryId
-                      );
-                      setEditingProduct({
-                        ...editingProduct,
-                        ...derived,
+                    primaryCategoryId={
+                      editingProduct.primaryCategoryId || editingProduct.categoryId || ''
+                    }
+                    onSelectionChange={(nextIds, nextPrimary) => {
+                      setEditingProduct((prev) => {
+                        if (!prev) return prev;
+                        if (nextIds.length === 0) {
+                          return {
+                            ...prev,
+                            categoryId: '',
+                            primaryCategoryId: '',
+                            categoryIds: [],
+                            subCategory: '',
+                            subCategories: [],
+                          };
+                        }
+                        const resolvedPrimary =
+                          nextPrimary && nextIds.includes(nextPrimary)
+                            ? nextPrimary
+                            : nextIds[0];
+                        const derived = deriveCategoryFields(
+                          nextIds,
+                          prev.categoryId || level1Categories[0]?.id || 'dung-cu-dung-pin',
+                          '',
+                          resolvedPrimary
+                        );
+                        return {
+                          ...prev,
+                          ...derived,
+                        };
                       });
                     }}
+                    onPrimaryChange={(nextPrimary) => {
+                      setEditingProduct((prev) => {
+                        if (!prev) return prev;
+                        const currIds = prev.categoryIds ?? [];
+                        const mergedIds = nextPrimary
+                          ? Array.from(new Set([...currIds, nextPrimary]))
+                          : currIds;
+                        const derived = deriveCategoryFields(
+                          mergedIds,
+                          prev.categoryId || level1Categories[0]?.id || 'dung-cu-dung-pin',
+                          '',
+                          nextPrimary
+                        );
+                        return {
+                          ...prev,
+                          ...derived,
+                        };
+                      });
+                    }}
+                    onChange={(nextIds) => {
+                      setEditingProduct((prev) => {
+                        if (!prev) return prev;
+                        if (nextIds.length === 0) {
+                          return {
+                            ...prev,
+                            categoryId: '',
+                            primaryCategoryId: '',
+                            categoryIds: [],
+                            subCategory: '',
+                            subCategories: [],
+                          };
+                        }
+                        const currentPrimary = prev.primaryCategoryId;
+                        const preferredPrimary =
+                          currentPrimary && nextIds.includes(currentPrimary)
+                            ? currentPrimary
+                            : nextIds
+                                .map((id) => categoryById.get(id))
+                                .filter((c): c is AdminCategory => Boolean(c))
+                                .sort((a, b) => b.level - a.level)[0]?.id || nextIds[0];
+                        const derived = deriveCategoryFields(
+                          nextIds,
+                          prev.categoryId || level1Categories[0]?.id || 'dung-cu-dung-pin',
+                          '',
+                          preferredPrimary
+                        );
+                        return {
+                          ...prev,
+                          ...derived,
+                        };
+                      });
+                    }}
+                    canonicalUrlPreview={
+                      editingProduct.categoryId
+                        ? `/${toSlug(editingProduct.categoryId)}/${toSlug(
+                            editingProduct.subCategory || 'thiet-bi'
+                          )}/${editingProduct.slug?.trim() || toSlug(editingProduct.name || 'san-pham')}`
+                        : undefined
+                    }
                     onQuickCreateCategory={handleQuickCreateCategory}
                   />
 
-                  <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E4E4E7] bg-white p-3.5 sm:grid-cols-2">
-                    <label className="block">
-                      <span className="mb-1 block font-semibold text-[#0A0A0A]">
-                        Danh mục chính (Breadcrumb & SEO Canonical)
-                      </span>
-                      <select
-                        value={editingProduct.primaryCategoryId || editingProduct.categoryId || ''}
-                        onChange={(e) => {
-                          const nextPrimary = e.target.value;
-                          const currIds = editingProduct.categoryIds ?? [];
-                          const mergedIds = nextPrimary
-                            ? Array.from(new Set([nextPrimary, ...currIds]))
-                            : currIds;
-                          const derived = deriveCategoryFields(
-                            mergedIds,
-                            editingProduct.categoryId || 'dung-cu-dung-pin',
-                            '',
-                            nextPrimary
-                          );
+                  {/* Nhóm 3: Giá bán, Flash Sale 24h & Tồn kho cơ bản */}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <FormField label="Giá bán (VNĐ)" required>
+                      <input
+                        type="number"
+                        min={0}
+                        required
+                        value={editingProduct.price ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, price: Number(e.target.value) })
+                        }
+                        className="h-9 w-full rounded-lg border border-[#CBD5E1] px-3 tabular-nums text-[#0F172A] focus:border-[#DC2626] focus:outline-none"
+                      />
+                    </FormField>
+
+                    <FormField
+                      label="Giá gốc trước giảm"
+                      helperText="Nhập cao hơn giá bán để hiển thị nhãn % giảm giá."
+                    >
+                      <input
+                        type="number"
+                        min={0}
+                        value={editingProduct.originalPrice ?? ''}
+                        placeholder="Không bắt buộc"
+                        onChange={(e) =>
                           setEditingProduct({
                             ...editingProduct,
-                            ...derived,
-                          });
-                        }}
-                        className="h-9 w-full rounded-lg border border-[#D4D4D8] px-2.5"
-                      >
-                        {(editingProduct.categoryIds ?? [editingProduct.categoryId || '']).map((id) => (
-                          <option key={id} value={id}>
-                            {getCategoryBreadcrumb(id)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                            originalPrice:
+                              e.target.value === '' ? undefined : Number(e.target.value),
+                          })
+                        }
+                        className="h-9 w-full rounded-lg border border-[#CBD5E1] px-3 tabular-nums text-[#0F172A] focus:border-[#DC2626] focus:outline-none"
+                      />
+                    </FormField>
 
-                    <div className="flex flex-col justify-end">
-                      <span className="mb-1 block font-medium text-[#52525B]">
-                        URL chuẩn duy nhất (Canonical URL)
-                      </span>
-                      <div className="flex h-9 items-center truncate rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 font-mono text-[11px] text-[#0A0A0A]">
-                        /{toSlug(editingProduct.categoryId || 'dung-cu-dung-pin')}/
-                        {toSlug(editingProduct.subCategory || 'thiet-bi')}/
-                        {editingProduct.slug?.trim() || toSlug(editingProduct.name || 'san-pham')}
-                      </div>
-                    </div>
+                    <FormField
+                      label="Giá Flash Sale 24h (VNĐ)"
+                      helperText={
+                        editingProduct.flashSaleActive && editingProduct.flashSaleEndsAt
+                          ? `Đang Flash Sale · tự hoàn về giá cũ lúc ${new Date(
+                              editingProduct.flashSaleEndsAt
+                            ).toLocaleString('vi-VN')}`
+                          : 'Tự động cài đặt chạy 24 giờ rồi hoàn về giá cũ.'
+                      }
+                    >
+                      <input
+                        type="number"
+                        min={0}
+                        value={editingProduct.promoPrice ?? ''}
+                        placeholder="VD: nhập giá Flash Sale"
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            promoPrice:
+                              e.target.value === '' ? undefined : Number(e.target.value),
+                          })
+                        }
+                        className="h-9 w-full rounded-lg border border-[#CBD5E1] px-3 tabular-nums text-[#0F172A] focus:border-[#DC2626] focus:outline-none"
+                      />
+                    </FormField>
+
+                    <FormField label="Tồn kho hiện tại">
+                      <input
+                        type="number"
+                        min={0}
+                        value={editingProduct.stockQuantity ?? 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            stockQuantity: Number(e.target.value),
+                          })
+                        }
+                        className="h-9 w-full rounded-lg border border-[#CBD5E1] px-3 tabular-nums text-[#0F172A] focus:border-[#DC2626] focus:outline-none"
+                      />
+                    </FormField>
                   </div>
 
-                  <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 space-y-3">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <label className="block">
-                        <span className="mb-1 block font-semibold text-[#0A0A0A]">
-                          Thương hiệu chính *
-                        </span>
+                  {/* Nhóm 4: Ảnh đại diện & Mô tả ngắn */}
+                  <ImageInputField
+                    label="Ảnh đại diện sản phẩm"
+                    value={editingProduct.imageUrl ?? ''}
+                    onChange={(url) =>
+                      setEditingProduct({ ...editingProduct, imageUrl: url })
+                    }
+                    onErrorToast={(msg) => onToast('error', msg)}
+                  />
+
+                  <FormField
+                    label="Mô tả ngắn nổi bật"
+                    helperText="Hiển thị ở đầu trang chi tiết sản phẩm (1–2 câu ngắn gọn)."
+                  >
+                    <input
+                      value={editingProduct.shortSummary ?? ''}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, shortSummary: e.target.value })
+                      }
+                      placeholder="VD: Động cơ không chổi than, lực siết 54Nm, kèm 2 pin 5.0Ah và sạc nhanh."
+                      className="h-9 w-full rounded-lg border border-[#CBD5E1] px-3 text-[#0F172A] focus:border-[#DC2626] focus:outline-none"
+                    />
+                  </FormField>
+
+                  {/* Khối thu gọn: Trường nâng cao ít dùng hơn */}
+                  <CollapsibleSection
+                    title="Tùy chọn nâng cao (Giá nhập, Mã vạch, Nguồn năng lượng, Thương hiệu phụ)"
+                    subtitle="Chỉ mở khi cần nhập giá vốn tính lợi nhuận, barcode hoặc gán thêm thương hiệu"
+                  >
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <FormField
+                        label="Giá nhập (Vốn - VNĐ)"
+                        helperText="Dùng để tính lợi nhuận gộp trong báo cáo tài chính."
+                      >
                         <input
-                          list="gpa-brands-datalist"
-                          value={editingProduct.brand ?? ''}
-                          onChange={(e) => {
-                            const nextPrimary = e.target.value;
-                            const currBrands = editingProduct.brands ?? [];
-                            const nextBrands = nextPrimary.trim()
-                              ? Array.from(new Set([nextPrimary.trim(), ...currBrands]))
-                              : currBrands;
+                          type="number"
+                          min={0}
+                          value={editingProduct.costPrice ?? ''}
+                          placeholder="Để trống nếu chưa có"
+                          onChange={(e) =>
                             setEditingProduct({
                               ...editingProduct,
-                              brand: nextPrimary,
-                              brands: nextBrands,
-                            });
-                          }}
-                          className="h-9 w-full rounded-lg border border-[#D4D4D8] bg-white px-3"
+                              costPrice: e.target.value === '' ? null : Number(e.target.value),
+                            })
+                          }
+                          className="h-9 w-full rounded-lg border border-[#CBD5E1] px-3 tabular-nums"
                         />
-                        <datalist id="gpa-brands-datalist">
-                          {brandsList.map((b) => (
-                            <option key={b} value={b} />
-                          ))}
-                        </datalist>
-                      </label>
+                      </FormField>
 
-                      <label className="block">
-                        <span className="mb-1 block font-semibold text-[#0A0A0A]">Nguồn năng lượng</span>
+                      <FormField label="Ngưỡng cảnh báo sắp hết hàng">
+                        <input
+                          type="number"
+                          min={0}
+                          value={editingProduct.minStockThreshold ?? 5}
+                          onChange={(e) =>
+                            setEditingProduct({
+                              ...editingProduct,
+                              minStockThreshold: Number(e.target.value),
+                            })
+                          }
+                          className="h-9 w-full rounded-lg border border-[#CBD5E1] px-3 tabular-nums"
+                        />
+                      </FormField>
+
+                      <FormField label="Mã vạch (Barcode)">
+                        <input
+                          value={editingProduct.barcode ?? ''}
+                          onChange={(e) =>
+                            setEditingProduct({ ...editingProduct, barcode: e.target.value })
+                          }
+                          placeholder="VD: 8936012345678"
+                          className="h-9 w-full rounded-lg border border-[#CBD5E1] px-3 font-mono"
+                        />
+                      </FormField>
+
+                      <FormField label="Nguồn năng lượng">
                         <select
                           value={editingProduct.powerSource ?? 'pin'}
                           onChange={(e) =>
@@ -1813,21 +2124,21 @@ export const ProductsPage: React.FC<{
                               powerSource: e.target.value as AdminProduct['powerSource'],
                             })
                           }
-                          className="h-9 w-full rounded-lg border border-[#D4D4D8] bg-white px-2.5"
+                          className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5"
                         >
                           <option value="pin">Dùng pin</option>
                           <option value="dien">Dùng điện</option>
                           <option value="khinen">Khí nén</option>
                           <option value="thucong">Thủ công / Không dùng điện</option>
                         </select>
-                      </label>
+                      </FormField>
                     </div>
 
-                    <div className="block">
-                      <span className="mb-1.5 block font-medium text-[#0A0A0A]">
+                    <div>
+                      <span className="mb-1.5 block font-semibold text-[#0F172A]">
                         Liên kết thêm thương hiệu khác (tùy chọn)
                       </span>
-                      <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-[#E4E4E7] bg-white p-2.5">
+                      <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
                         {brandsList.map((bName) => {
                           const currentBrands = Array.from(
                             new Set(
@@ -1840,10 +2151,10 @@ export const ProductsPage: React.FC<{
                           return (
                             <label
                               key={bName}
-                              className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] cursor-pointer ${
+                              className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] cursor-pointer ${
                                 checked
                                   ? 'border-[#FECACA] bg-[#FEF2F2] font-semibold text-[#B91C1C]'
-                                  : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#3F3F46]'
+                                  : 'border-[#E2E8F0] bg-white text-[#334155]'
                               }`}
                             >
                               <input
@@ -1859,7 +2170,7 @@ export const ProductsPage: React.FC<{
                                     brands: nextList,
                                   });
                                 }}
-                                className="h-3 w-3 accent-[#DC2626]"
+                                className="h-3.5 w-3.5 accent-[#DC2626]"
                               />
                               <span>{bName}</span>
                             </label>
@@ -1867,100 +2178,165 @@ export const ProductsPage: React.FC<{
                         })}
                       </div>
                     </div>
+                  </CollapsibleSection>
+                </div>
+              )}
+
+              {/* TAB 2: MÔ TẢ, ẢNH & THÔNG SỐ */}
+              {productModalTab === 'media_specs' && (
+                <div className="space-y-5">
+                  <FormField label="Mô tả chi tiết sản phẩm">
+                    <textarea
+                      rows={5}
+                      value={editingProduct.description ?? ''}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, description: e.target.value })
+                      }
+                      placeholder="Nhập bài giới thiệu chi tiết, công dụng, ưu điểm kỹ thuật..."
+                      className="w-full rounded-lg border border-[#CBD5E1] p-3 leading-relaxed focus:border-[#DC2626] focus:outline-none"
+                    />
+                  </FormField>
+
+                  <GalleryImagesField
+                    values={editingProduct.galleryImages ?? []}
+                    onChange={(galleryImages) =>
+                      setEditingProduct({ ...editingProduct, galleryImages })
+                    }
+                    onErrorToast={(msg) => onToast('error', msg)}
+                  />
+
+                  <FormField
+                    label="Đường dẫn Video sản phẩm (tùy chọn)"
+                    helperText="Dán link YouTube hoặc file MP4 review thực tế."
+                  >
+                    <input
+                      value={editingProduct.videoUrl ?? ''}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, videoUrl: e.target.value })
+                      }
+                      placeholder="https://youtube.com/... hoặc đường dẫn video MP4"
+                      className="h-9 w-full rounded-lg border border-[#CBD5E1] px-3"
+                    />
+                  </FormField>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <FormField label="Xuất xứ & Bảo hành (tháng)">
+                      <div className="flex gap-2">
+                        <input
+                          value={editingProduct.origin ?? ''}
+                          onChange={(e) =>
+                            setEditingProduct({ ...editingProduct, origin: e.target.value })
+                          }
+                          placeholder="Xuất xứ"
+                          className="h-9 min-w-0 flex-1 rounded-lg border border-[#CBD5E1] px-3"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          value={editingProduct.warrantyMonths ?? 12}
+                          onChange={(e) =>
+                            setEditingProduct({
+                              ...editingProduct,
+                              warrantyMonths: Number(e.target.value),
+                            })
+                          }
+                          className="h-9 w-20 shrink-0 rounded-lg border border-[#CBD5E1] px-2 tabular-nums"
+                        />
+                      </div>
+                    </FormField>
+
+                    <FormField label="Trọng lượng (kg) & Kích thước">
+                      <div className="flex gap-2">
+                        <input
+                          type="number"
+                          step="0.1"
+                          min={0}
+                          value={editingProduct.weightKg ?? 1.5}
+                          onChange={(e) =>
+                            setEditingProduct({
+                              ...editingProduct,
+                              weightKg: Number(e.target.value),
+                            })
+                          }
+                          className="h-9 w-24 shrink-0 rounded-lg border border-[#CBD5E1] px-2 tabular-nums"
+                        />
+                        <input
+                          value={editingProduct.dimensionsCm ?? ''}
+                          onChange={(e) =>
+                            setEditingProduct({ ...editingProduct, dimensionsCm: e.target.value })
+                          }
+                          placeholder="30 x 20 x 10 cm"
+                          className="h-9 min-w-0 flex-1 rounded-lg border border-[#CBD5E1] px-3"
+                        />
+                      </div>
+                    </FormField>
+                  </div>
+
+                  {/* Thông số kỹ thuật */}
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-[#0F172A]">Bảng thông số kỹ thuật</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            specs: [...(editingProduct.specs ?? []), { label: '', value: '' }],
+                          })
+                        }
+                        className="rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0F172A] hover:border-[#0F172A] cursor-pointer"
+                      >
+                        + Thêm dòng thông số
+                      </button>
+                    </div>
+                    {(editingProduct.specs ?? []).map((sp, idx) => (
+                      <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                        <input
+                          value={sp.label}
+                          placeholder="Tên thông số (VD: Công suất)"
+                          onChange={(e) => {
+                            const nextSpecs = [...(editingProduct.specs ?? [])];
+                            nextSpecs[idx] = { ...sp, label: e.target.value };
+                            setEditingProduct({ ...editingProduct, specs: nextSpecs });
+                          }}
+                          className="h-8 rounded-lg border border-[#CBD5E1] bg-white px-2.5 sm:col-span-5"
+                        />
+                        <input
+                          value={sp.value}
+                          placeholder="Giá trị (VD: 720W)"
+                          onChange={(e) => {
+                            const nextSpecs = [...(editingProduct.specs ?? [])];
+                            nextSpecs[idx] = { ...sp, value: e.target.value };
+                            setEditingProduct({ ...editingProduct, specs: nextSpecs });
+                          }}
+                          className="h-8 rounded-lg border border-[#CBD5E1] bg-white px-2.5 sm:col-span-6"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingProduct({
+                              ...editingProduct,
+                              specs: (editingProduct.specs ?? []).filter((_, i) => i !== idx),
+                            })
+                          }
+                          aria-label="Xóa thông số"
+                          className="inline-flex h-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#DC2626] hover:bg-[#FEF2F2] sm:col-span-1 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
 
-              {/* TAB 3: GIÁ VÀ KHO */}
-              {productModalTab === 'pricing_stock' && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <label className="block">
-                      <span className="mb-1 block font-medium text-[#0A0A0A]">Giá nhập (Vốn - VNĐ)</span>
-                      <input
-                        type="number"
-                        min={0}
-                        value={editingProduct.costPrice ?? ''}
-                        placeholder="Để trống nếu chưa có giá vốn"
-                        onChange={(e) =>
-                          setEditingProduct({
-                            ...editingProduct,
-                            costPrice: e.target.value === '' ? null : Number(e.target.value),
-                          })
-                        }
-                        className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3 tabular-nums"
-                      />
-                    </label>
-
-                    <label className="block">
-                      <span className="mb-1 block font-medium text-[#0A0A0A]">Giá bán (VNĐ) *</span>
-                      <input
-                        type="number"
-                        min={0}
-                        required
-                        value={editingProduct.price ?? 0}
-                        onChange={(e) =>
-                          setEditingProduct({ ...editingProduct, price: Number(e.target.value) })
-                        }
-                        className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3 tabular-nums"
-                      />
-                    </label>
-
-                    <label className="block">
-                      <span className="mb-1 block font-medium text-[#0A0A0A]">Giá gốc trước giảm</span>
-                      <input
-                        type="number"
-                        min={0}
-                        value={editingProduct.originalPrice ?? ''}
-                        onChange={(e) =>
-                          setEditingProduct({
-                            ...editingProduct,
-                            originalPrice: e.target.value === '' ? undefined : Number(e.target.value),
-                          })
-                        }
-                        className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3 tabular-nums"
-                      />
-                    </label>
-
-                    <label className="block">
-                      <span className="mb-1 block font-medium text-[#0A0A0A]">Tồn kho hiện tại</span>
-                      <input
-                        type="number"
-                        min={0}
-                        value={editingProduct.stockQuantity ?? 0}
-                        onChange={(e) =>
-                          setEditingProduct({
-                            ...editingProduct,
-                            stockQuantity: Number(e.target.value),
-                          })
-                        }
-                        className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3 tabular-nums"
-                      />
-                    </label>
-
-                    <label className="block">
-                      <span className="mb-1 block font-medium text-[#0A0A0A]">
-                        Ngưỡng cảnh báo sắp hết
-                      </span>
-                      <input
-                        type="number"
-                        min={0}
-                        value={editingProduct.minStockThreshold ?? 5}
-                        onChange={(e) =>
-                          setEditingProduct({
-                            ...editingProduct,
-                            minStockThreshold: Number(e.target.value),
-                          })
-                        }
-                        className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3 tabular-nums"
-                      />
-                    </label>
-                  </div>
-
+              {/* TAB 3: BIẾN THỂ & LIÊN KẾT */}
+              {productModalTab === 'variants_links' && (
+                <div className="space-y-5">
                   {/* Biến thể */}
-                  <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 space-y-2.5">
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#0A0A0A]">
+                      <span className="font-semibold text-[#0F172A]">
                         Biến thể (Model / Màu sắc / Công suất / Phiên bản)
                       </span>
                       <button
@@ -1980,7 +2356,7 @@ export const ProductsPage: React.FC<{
                             variants: [...(editingProduct.variants ?? []), next],
                           });
                         }}
-                        className="rounded-md bg-[#0A0A0A] px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer"
+                        className="rounded-lg bg-[#0F172A] px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer"
                       >
                         + Thêm biến thể
                       </button>
@@ -1988,7 +2364,7 @@ export const ProductsPage: React.FC<{
                     {(editingProduct.variants ?? []).map((v, idx) => (
                       <div
                         key={v.id}
-                        className="grid grid-cols-1 gap-2 rounded-lg border border-[#E4E4E7] bg-white p-2.5 sm:grid-cols-5"
+                        className="grid grid-cols-1 gap-2 rounded-lg border border-[#E2E8F0] bg-white p-2.5 sm:grid-cols-5"
                       >
                         <input
                           value={v.label}
@@ -1998,7 +2374,7 @@ export const ProductsPage: React.FC<{
                             list[idx] = { ...v, label: e.target.value };
                             setEditingProduct({ ...editingProduct, variants: list });
                           }}
-                          className="h-8 rounded border border-[#D4D4D8] px-2 sm:col-span-2"
+                          className="h-8 rounded border border-[#CBD5E1] px-2 sm:col-span-2"
                         />
                         <input
                           value={v.sku}
@@ -2008,7 +2384,7 @@ export const ProductsPage: React.FC<{
                             list[idx] = { ...v, sku: e.target.value };
                             setEditingProduct({ ...editingProduct, variants: list });
                           }}
-                          className="h-8 rounded border border-[#D4D4D8] px-2 font-mono"
+                          className="h-8 rounded border border-[#CBD5E1] px-2 font-mono"
                         />
                         <input
                           type="number"
@@ -2019,7 +2395,7 @@ export const ProductsPage: React.FC<{
                             list[idx] = { ...v, price: Number(e.target.value) };
                             setEditingProduct({ ...editingProduct, variants: list });
                           }}
-                          className="h-8 rounded border border-[#D4D4D8] px-2 tabular-nums"
+                          className="h-8 rounded border border-[#CBD5E1] px-2 tabular-nums"
                         />
                         <div className="flex items-center gap-1">
                           <input
@@ -2030,7 +2406,7 @@ export const ProductsPage: React.FC<{
                               list[idx] = { ...v, colorName: e.target.value };
                               setEditingProduct({ ...editingProduct, variants: list });
                             }}
-                            className="h-8 w-full rounded border border-[#D4D4D8] px-2"
+                            className="h-8 w-full rounded border border-[#CBD5E1] px-2"
                           />
                           {(editingProduct.variants?.length ?? 0) > 1 && (
                             <button
@@ -2048,135 +2424,14 @@ export const ProductsPage: React.FC<{
                       </div>
                     ))}
                   </div>
-                </div>
-              )}
-
-              {/* TAB 4: THÔNG SỐ & LIÊN KẾT */}
-              {productModalTab === 'specs_links' && (
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <label className="block">
-                      <span className="mb-1 block font-medium text-[#0A0A0A]">
-                        Xuất xứ & Bảo hành (tháng)
-                      </span>
-                      <div className="flex gap-2">
-                        <input
-                          value={editingProduct.origin ?? ''}
-                          onChange={(e) =>
-                            setEditingProduct({ ...editingProduct, origin: e.target.value })
-                          }
-                          placeholder="Xuất xứ"
-                          className="h-9 min-w-0 flex-1 rounded-lg border border-[#D4D4D8] px-3"
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          value={editingProduct.warrantyMonths ?? 12}
-                          onChange={(e) =>
-                            setEditingProduct({
-                              ...editingProduct,
-                              warrantyMonths: Number(e.target.value),
-                            })
-                          }
-                          className="h-9 w-20 shrink-0 rounded-lg border border-[#D4D4D8] px-2 tabular-nums"
-                        />
-                      </div>
-                    </label>
-
-                    <label className="block">
-                      <span className="mb-1 block font-medium text-[#0A0A0A]">
-                        Trọng lượng (kg) & Kích thước
-                      </span>
-                      <div className="flex gap-2">
-                        <input
-                          type="number"
-                          step="0.1"
-                          min={0}
-                          value={editingProduct.weightKg ?? 1.5}
-                          onChange={(e) =>
-                            setEditingProduct({
-                              ...editingProduct,
-                              weightKg: Number(e.target.value),
-                            })
-                          }
-                          className="h-9 w-20 sm:w-24 shrink-0 rounded-lg border border-[#D4D4D8] px-2 tabular-nums"
-                        />
-                        <input
-                          value={editingProduct.dimensionsCm ?? ''}
-                          onChange={(e) =>
-                            setEditingProduct({ ...editingProduct, dimensionsCm: e.target.value })
-                          }
-                          placeholder="30 x 20 x 10 cm"
-                          className="h-9 min-w-0 flex-1 rounded-lg border border-[#D4D4D8] px-3"
-                        />
-                      </div>
-                    </label>
-                  </div>
-
-                  {/* Thông số kỹ thuật */}
-                  <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#0A0A0A]">Thông số kỹ thuật</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEditingProduct({
-                            ...editingProduct,
-                            specs: [...(editingProduct.specs ?? []), { label: '', value: '' }],
-                          })
-                        }
-                        className="rounded-md border border-[#D4D4D8] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0A0A0A] hover:bg-[#F4F4F5] cursor-pointer"
-                      >
-                        + Thêm thông số
-                      </button>
-                    </div>
-                    {(editingProduct.specs ?? []).map((sp, idx) => (
-                      <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                        <input
-                          value={sp.label}
-                          placeholder="Tên thông số (VD: Công suất)"
-                          onChange={(e) => {
-                            const nextSpecs = [...(editingProduct.specs ?? [])];
-                            nextSpecs[idx] = { ...sp, label: e.target.value };
-                            setEditingProduct({ ...editingProduct, specs: nextSpecs });
-                          }}
-                          className="h-8 rounded border border-[#D4D4D8] bg-white px-2.5 sm:col-span-5"
-                        />
-                        <input
-                          value={sp.value}
-                          placeholder="Giá trị (VD: 720W)"
-                          onChange={(e) => {
-                            const nextSpecs = [...(editingProduct.specs ?? [])];
-                            nextSpecs[idx] = { ...sp, value: e.target.value };
-                            setEditingProduct({ ...editingProduct, specs: nextSpecs });
-                          }}
-                          className="h-8 rounded border border-[#D4D4D8] bg-white px-2.5 sm:col-span-6"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setEditingProduct({
-                              ...editingProduct,
-                              specs: (editingProduct.specs ?? []).filter((_, i) => i !== idx),
-                            })
-                          }
-                          className="inline-flex h-8 items-center justify-center rounded border border-[#E4E4E7] bg-white text-[#DC2626] hover:bg-[#FEF2F2] sm:col-span-1 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
 
                   {/* Liên kết bài viết hướng dẫn / review */}
-                  <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#0A0A0A]">
-                        Bài viết cẩm nang & tin tức liên kết ({(editingProduct.relatedArticleIds ?? []).length})
-                      </span>
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-2.5">
+                    <div className="font-semibold text-[#0F172A]">
+                      Bài viết cẩm nang & tin tức liên kết ({(editingProduct.relatedArticleIds ?? []).length})
                     </div>
                     {articles.length === 0 ? (
-                      <p className="text-[#71717A]">Chưa có bài viết nào trong hệ thống.</p>
+                      <p className="text-[#64748B]">Chưa có bài viết nào trong hệ thống.</p>
                     ) : (
                       <div className="grid max-h-40 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
                         {articles.map((art) => {
@@ -2191,8 +2446,8 @@ export const ProductsPage: React.FC<{
                               key={art.id}
                               className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 cursor-pointer ${
                                 checked
-                                  ? 'border-[#FECACA] bg-[#FEF2F2]/70 font-semibold text-[#0A0A0A]'
-                                  : 'border-[#E4E4E7] bg-white text-[#52525B]'
+                                  ? 'border-[#FECACA] bg-[#FEF2F2]/70 font-semibold text-[#0F172A]'
+                                  : 'border-[#E2E8F0] bg-white text-[#475569]'
                               }`}
                             >
                               <input
@@ -2212,7 +2467,7 @@ export const ProductsPage: React.FC<{
                               />
                               <div className="min-w-0 flex-1">
                                 <div className="truncate">{art.title}</div>
-                                <div className="text-[10px] font-normal text-[#71717A]">
+                                <div className="text-[10px] font-normal text-[#64748B]">
                                   {art.isPublished ? 'Đã xuất bản' : 'Bản nháp'}
                                   {linkedViaArticle ? ' · Đã gắn từ bài viết' : ''}
                                 </div>
@@ -2225,9 +2480,9 @@ export const ProductsPage: React.FC<{
                   </div>
 
                   {/* Liên kết sản phẩm liên quan & gợi ý mua kèm */}
-                  <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 space-y-3">
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-[#0A0A0A]">
+                      <span className="font-semibold text-[#0F172A]">
                         Sản phẩm liên quan & Gợi ý mua kèm
                       </span>
                       <input
@@ -2235,11 +2490,11 @@ export const ProductsPage: React.FC<{
                         value={linkSearch}
                         onChange={(e) => setLinkSearch(e.target.value)}
                         placeholder="Lọc sản phẩm theo tên / SKU..."
-                        className="h-8 w-full sm:w-56 rounded-lg border border-[#D4D4D8] bg-white px-2.5 text-xs"
+                        className="h-8 w-full sm:w-56 rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs"
                       />
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5 rounded-lg border border-[#E4E4E7] bg-white p-2.5">
+                      <div className="space-y-1.5 rounded-lg border border-[#E2E8F0] bg-white p-2.5">
                         <div className="font-semibold text-[#0F172A]">
                           Sản phẩm liên quan ({(editingProduct.relatedProductIds ?? []).length})
                         </div>
@@ -2276,7 +2531,7 @@ export const ProductsPage: React.FC<{
                         </div>
                       </div>
 
-                      <div className="space-y-1.5 rounded-lg border border-[#E4E4E7] bg-white p-2.5">
+                      <div className="space-y-1.5 rounded-lg border border-[#E2E8F0] bg-white p-2.5">
                         <div className="font-semibold text-[#0F172A]">
                           Phụ kiện / Gợi ý mua kèm ({(editingProduct.suggestedProductIds ?? []).length})
                         </div>
@@ -2317,7 +2572,7 @@ export const ProductsPage: React.FC<{
                 </div>
               )}
 
-              {/* TAB 5: HIỂN THỊ VÀ SEO */}
+              {/* TAB 4: HIỂN THỊ & SEO */}
               {productModalTab === 'display_seo' && (() => {
                 const isPublished = editingProduct.isPublished !== false;
                 const assignedBrands = Array.from(
@@ -2348,6 +2603,7 @@ export const ProductsPage: React.FC<{
                     onJump: onNavigate
                       ? () => {
                           setEditingProduct(null);
+                          setInitialProductSnapshot('');
                           onNavigate('/admin/brands', {
                             tab: 'brands',
                             itemId: brandIdByName.get(toSlug(bName)),
@@ -2363,6 +2619,7 @@ export const ProductsPage: React.FC<{
                     onJump: onNavigate
                       ? () => {
                           setEditingProduct(null);
+                          setInitialProductSnapshot('');
                           onNavigate('/admin/categories', { tab: 'categories', itemId: row.id });
                         }
                       : undefined,
@@ -2379,6 +2636,7 @@ export const ProductsPage: React.FC<{
                     onJump: onNavigate
                       ? () => {
                           setEditingProduct(null);
+                          setInitialProductSnapshot('');
                           onNavigate('/admin/content', { tab: 'layout', itemId: zone.id });
                         }
                       : undefined,
@@ -2391,6 +2649,7 @@ export const ProductsPage: React.FC<{
                     onJump: onNavigate
                       ? () => {
                           setEditingProduct(null);
+                          setInitialProductSnapshot('');
                           onNavigate('/admin/content', { tab: 'articles', itemId: art.id });
                         }
                       : undefined,
@@ -2399,8 +2658,8 @@ export const ProductsPage: React.FC<{
 
                 return (
                   <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E4E4E7] bg-white p-3.5">
-                      <label className="flex items-center gap-2.5 font-semibold text-[#0A0A0A] cursor-pointer">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white p-3.5">
+                      <label className="flex items-center gap-2.5 font-semibold text-[#0F172A] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={isPublished}
@@ -2409,26 +2668,21 @@ export const ProductsPage: React.FC<{
                           }
                           className="h-4 w-4 accent-[#DC2626]"
                         />
-                        <span>Hiển thị sản phẩm công khai trên website (Published)</span>
+                        <span>Hiển thị sản phẩm công khai trên website</span>
                       </label>
-                      <span
-                        className={`text-[11px] font-semibold ${
-                          isPublished ? 'text-[#15803D]' : 'text-[#DC2626]'
-                        }`}
-                      >
-                        {isPublished
-                          ? 'Đang hiển thị đồng bộ'
-                          : 'Đang ẩn — Sẽ tự động ẩn ở mọi danh mục, thương hiệu, khối trang chủ & bài viết'}
-                      </span>
+                      <StatusBadge
+                        tone={isPublished ? 'published' : 'draft'}
+                        label={isPublished ? 'Đang hoạt động' : 'Bản nháp'}
+                      />
                     </div>
 
                     <WhereDisplayedPanel
                       sourceGroup="Sản phẩm (Product Master)"
                       isActive={isPublished}
-                      statusText={isPublished ? 'Đang hiển thị công khai' : 'Đang ẩn trên toàn website'}
+                      statusText={isPublished ? 'Đang hiển thị công khai' : 'Đang lưu nháp (ẩn)'}
                       warningText={
                         !isPublished
-                          ? 'Sản phẩm này đang tắt hiển thị nên mọi liên kết bên dưới đều được tự động ẩn khỏi khách hàng.'
+                          ? 'Sản phẩm đang ở trạng thái nháp/ẩn nên chưa hiển thị ngoài storefront.'
                           : displayLocations.length === 0
                             ? 'Sản phẩm chưa gắn khu vực hiển thị nào ngoài catalog chung.'
                             : undefined
@@ -2437,8 +2691,8 @@ export const ProductsPage: React.FC<{
                     />
 
                     {/* Ghim thủ công vào các khu vực trưng bày */}
-                    <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 space-y-2.5">
-                      <div className="font-semibold text-[#0A0A0A]">
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-2.5">
+                      <div className="font-semibold text-[#0F172A]">
                         Ghim thủ công vào khối trang chủ / khu vực trưng bày ({(editingProduct.merchandisingZoneIds ?? []).length} đã ghim)
                       </div>
                       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -2447,8 +2701,8 @@ export const ProductsPage: React.FC<{
                             key={zone.id}
                             className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 cursor-pointer transition-colors ${
                               isManualPinned
-                                ? 'border-[#FECACA] bg-[#FEF2F2]/70 font-semibold text-[#0A0A0A]'
-                                : 'border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#D4D4D8]'
+                                ? 'border-[#FECACA] bg-[#FEF2F2]/70 font-semibold text-[#0F172A]'
+                                : 'border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1]'
                             }`}
                           >
                             <input
@@ -2467,7 +2721,7 @@ export const ProductsPage: React.FC<{
                             />
                             <div className="min-w-0 flex-1">
                               <div className="truncate">{zone.title}</div>
-                              <div className="text-[10px] font-normal text-[#71717A]">
+                              <div className="text-[10px] font-normal text-[#64748B]">
                                 {!zoneActive
                                   ? 'Khu vực đang tắt / ngoài lịch'
                                   : isAutoMatched && !isManualPinned
@@ -2482,12 +2736,13 @@ export const ProductsPage: React.FC<{
                       </div>
                     </div>
 
-                    {/* Thông tin SEO */}
-                    <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-4 space-y-2.5">
-                      <div className="font-semibold text-[#0A0A0A]">Thông tin SEO sản phẩm</div>
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <label className="block sm:col-span-2">
-                          <span className="mb-1 block font-medium text-[#52525B]">SEO Title</span>
+                    {/* Cấu hình SEO (Thu gọn mặc định) */}
+                    <CollapsibleSection
+                      title="Cấu hình SEO & Đường dẫn URL"
+                      subtitle="Tùy chỉnh tiêu đề tìm kiếm, Meta Description, Slug và từ khóa (tự động điền nếu bỏ trống)"
+                    >
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <FormField label="SEO Title" className="sm:col-span-2">
                           <input
                             value={editingProduct.seo?.seoTitle ?? ''}
                             placeholder={`${editingProduct.name || 'Tên sản phẩm'} | GPA Tools`}
@@ -2500,11 +2755,10 @@ export const ProductsPage: React.FC<{
                                 },
                               })
                             }
-                            className="h-8 w-full rounded-lg border border-[#D4D4D8] bg-white px-2.5"
+                            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-3"
                           />
-                        </label>
-                        <label className="block sm:col-span-2">
-                          <span className="mb-1 block font-medium text-[#52525B]">Meta Description</span>
+                        </FormField>
+                        <FormField label="Meta Description" className="sm:col-span-2">
                           <textarea
                             rows={2}
                             value={editingProduct.seo?.metaDescription ?? ''}
@@ -2517,24 +2771,26 @@ export const ProductsPage: React.FC<{
                                 },
                               })
                             }
-                            className="w-full rounded-lg border border-[#D4D4D8] bg-white p-2"
+                            className="w-full rounded-lg border border-[#CBD5E1] bg-white p-2.5"
                           />
-                        </label>
-                        <label className="block">
-                          <span className="mb-1 block font-medium text-[#52525B]">Đường dẫn Slug</span>
+                        </FormField>
+                        <FormField
+                          label="Đường dẫn Slug"
+                          helperText="Tự động tạo từ tên sản phẩm nếu để trống."
+                        >
                           <input
                             value={editingProduct.slug ?? ''}
-                            placeholder="Tự động tạo theo tên nếu để trống"
+                            placeholder="tu-dong-tao-neu-de-trong"
                             onChange={(e) =>
                               setEditingProduct({ ...editingProduct, slug: e.target.value })
                             }
-                            className="h-8 w-full rounded-lg border border-[#D4D4D8] bg-white px-2.5 font-mono"
+                            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 font-mono"
                           />
-                        </label>
-                        <label className="block">
-                          <span className="mb-1 block font-medium text-[#52525B]">
-                            Focus Keywords (phân cách dấu phẩy)
-                          </span>
+                        </FormField>
+                        <FormField
+                          label="Focus Keywords"
+                          helperText="Các từ khóa chính, phân tách bằng dấu phẩy."
+                        >
                           <input
                             value={(editingProduct.seo?.focusKeywords ?? []).join(', ')}
                             onChange={(e) =>
@@ -2549,34 +2805,54 @@ export const ProductsPage: React.FC<{
                                 },
                               })
                             }
-                            className="h-8 w-full rounded-lg border border-[#D4D4D8] bg-white px-2.5"
+                            className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white px-3"
                           />
-                        </label>
+                        </FormField>
                       </div>
-                    </div>
+                    </CollapsibleSection>
                   </div>
                 );
               })()}
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-[#E4E4E7] bg-[#FAFAFA] px-4 py-3 sm:px-6 sm:py-3.5">
-              <div className="text-[11px] text-[#71717A] hidden sm:block">
-                Tab hiện tại: {PRODUCT_MODAL_TABS.find((t) => t.id === productModalTab)?.label}
-              </div>
-              <div className="flex items-center gap-2 ml-auto">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:px-6">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setEditingProduct(null)}
-                  className="rounded-lg border border-[#D4D4D8] bg-white px-4 py-2 text-xs font-medium text-[#0A0A0A] cursor-pointer"
+                  onClick={() => setPreviewProduct(editingProduct)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-medium text-[#0F172A] hover:border-[#0F172A] cursor-pointer"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Xem trước</span>
+                </button>
+                {isProductDirty && (
+                  <span className="hidden sm:inline text-[11px] font-medium text-[#B45309]">
+                    Có thay đổi chưa lưu
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 ml-auto">
+                <button
+                  type="button"
+                  onClick={requestCloseEditor}
+                  className="h-9 rounded-lg border border-[#CBD5E1] bg-white px-4 text-xs font-medium text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void saveProduct(false)}
+                  className="h-9 rounded-lg border border-[#CBD5E1] bg-white px-4 text-xs font-semibold text-[#0F172A] hover:border-[#0F172A] disabled:opacity-60 cursor-pointer"
+                >
+                  Lưu nháp
+                </button>
+                <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-[#DC2626] px-5 py-2 text-xs font-medium text-white hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer"
+                  className="h-9 rounded-lg bg-[#DC2626] px-5 text-xs font-semibold text-white hover:bg-[#B91C1C] disabled:opacity-60 cursor-pointer"
                 >
-                  {saving ? 'Đang lưu...' : 'Lưu sản phẩm'}
+                  {saving ? 'Đang lưu...' : 'Lưu & Xuất bản'}
                 </button>
               </div>
             </div>
@@ -2584,18 +2860,116 @@ export const ProductsPage: React.FC<{
         </div>
       )}
 
+      {/* Modal Xem trước sản phẩm */}
+      {previewProduct && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0F172A]/45 p-3 sm:p-4"
+          onClick={() => setPreviewProduct(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-md text-xs"
+          >
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-3.5">
+              <div>
+                <h3 className="text-sm font-bold text-[#0F172A]">Xem trước sản phẩm trên website</h3>
+                <p className="text-[11px] text-[#64748B]">
+                  {getCategoryBreadcrumb(previewProduct.primaryCategoryId || previewProduct.categoryId || '')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewProduct(null)}
+                className="rounded-lg p-1 text-[#64748B] hover:bg-[#F8FAFC] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              <div className="flex flex-col gap-4 sm:flex-row">
+                <AdminThumbnail src={previewProduct.imageUrl} alt={previewProduct.name || 'Sản phẩm'} size="lg" className="!h-28 !w-28" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge
+                      tone={previewProduct.isPublished !== false ? 'published' : 'draft'}
+                      label={previewProduct.isPublished !== false ? 'Đang hoạt động' : 'Bản nháp'}
+                    />
+                    <span className="font-mono text-[11px] text-[#64748B]">
+                      SKU: {previewProduct.sku || '—'} · {previewProduct.brand || 'GPA Tools'}
+                    </span>
+                  </div>
+                  <h4 className="text-base font-bold text-[#0F172A]">
+                    {previewProduct.name || 'Chưa đặt tên sản phẩm'}
+                  </h4>
+                  <div className="flex items-baseline gap-2.5 tabular-nums">
+                    <span className="text-lg font-bold text-[#DC2626]">
+                      {formatCurrencyVND(previewProduct.price ?? 0)}
+                    </span>
+                    {previewProduct.originalPrice && previewProduct.originalPrice > (previewProduct.price ?? 0) && (
+                      <span className="text-xs text-[#94A3B8] line-through">
+                        {formatCurrencyVND(previewProduct.originalPrice)}
+                      </span>
+                    )}
+                  </div>
+                  {previewProduct.shortSummary && (
+                    <p className="text-xs leading-relaxed text-[#475569]">
+                      {previewProduct.shortSummary}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {previewProduct.description && (
+                <div className="border-t border-[#F1F5F9] pt-3">
+                  <div className="mb-1 font-semibold text-[#0F172A]">Mô tả chi tiết</div>
+                  <p className="whitespace-pre-line leading-relaxed text-[#334155]">
+                    {previewProduct.description}
+                  </p>
+                </div>
+              )}
+              {(previewProduct.specs ?? []).filter((s) => s.label && s.value).length > 0 && (
+                <div className="border-t border-[#F1F5F9] pt-3">
+                  <div className="mb-2 font-semibold text-[#0F172A]">Thông số kỹ thuật</div>
+                  <div className="divide-y divide-[#F1F5F9] rounded-lg border border-[#E2E8F0]">
+                    {(previewProduct.specs ?? [])
+                      .filter((s) => s.label && s.value)
+                      .map((s, idx) => (
+                        <div key={idx} className="flex justify-between gap-3 px-3 py-2">
+                          <span className="text-[#64748B]">{s.label}</span>
+                          <span className="font-medium text-[#0F172A]">{s.value}</span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <UnsavedChangesDialog
+        open={discardDialogOpen}
+        onDiscard={() => {
+          setDiscardDialogOpen(false);
+          setEditingProduct(null);
+          setInitialProductSnapshot('');
+        }}
+        onStay={() => setDiscardDialogOpen(false)}
+      />
+
       {/* Modal Sửa hàng loạt sản phẩm */}
       {bulkEditOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2.5 sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-2.5 sm:p-4"
           onClick={() => setBulkEditOpen(false)}
         >
           <form
             onSubmit={handleBulkUpdateSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-2xl text-xs"
+            className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-md text-xs"
           >
             <div className="flex items-center justify-between border-b border-[#E4E4E7] px-4 py-3 sm:px-6 sm:py-4">
               <div>
@@ -2768,12 +3142,12 @@ export const ProductsPage: React.FC<{
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2.5 sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-2.5 sm:p-4"
           onClick={() => setImportOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-2xl"
+            className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-md"
           >
             <div className="flex items-center justify-between gap-2 border-b border-[#E4E4E7] px-4 py-3 sm:px-6 sm:py-4">
               <div className="flex items-center gap-2 min-w-0">
@@ -3029,7 +3403,7 @@ export const ProductsPage: React.FC<{
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2.5 sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-2.5 sm:p-4"
           onClick={() => {
             setPlacementTarget(null);
             setPlacementDraft(null);
@@ -3038,7 +3412,7 @@ export const ProductsPage: React.FC<{
           <form
             onSubmit={handleSavePlacement}
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#E4E4E7] bg-white shadow-2xl text-xs"
+            className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-md text-xs"
           >
             <div className="flex items-center justify-between gap-2 border-b border-[#E4E4E7] px-4 py-3 sm:px-6 sm:py-4">
               <div className="min-w-0">
@@ -3198,47 +3572,50 @@ export const ProductsPage: React.FC<{
                 <MultiCategorySelector
                   categories={categories}
                   selectedIds={placementDraft.categoryIds}
+                  primaryCategoryId={placementDraft.primaryCategoryId}
+                  onSelectionChange={(nextIds, nextPrimary) =>
+                    setPlacementDraft((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            categoryIds: nextIds,
+                            primaryCategoryId: nextPrimary,
+                          }
+                        : prev
+                    )
+                  }
+                  onPrimaryChange={(nextPrimary) =>
+                    setPlacementDraft((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            primaryCategoryId: nextPrimary,
+                            categoryIds: Array.from(new Set([...prev.categoryIds, nextPrimary])),
+                          }
+                        : prev
+                    )
+                  }
                   onChange={(nextIds) => {
-                    const nextPrimary = nextIds.includes(placementDraft.primaryCategoryId)
-                      ? placementDraft.primaryCategoryId
-                      : nextIds[0] || placementDraft.primaryCategoryId;
-                    setPlacementDraft({
-                      ...placementDraft,
-                      categoryIds: nextIds,
-                      primaryCategoryId: nextPrimary,
+                    setPlacementDraft((prev) => {
+                      if (!prev) return prev;
+                      const deepestSelected = nextIds
+                        .map((id) => categoryById.get(id))
+                        .filter((c): c is AdminCategory => Boolean(c))
+                        .sort((a, b) => b.level - a.level)[0]?.id;
+                      const nextPrimary = nextIds.includes(prev.primaryCategoryId)
+                        ? prev.primaryCategoryId
+                        : deepestSelected || nextIds[0] || '';
+                      return {
+                        ...prev,
+                        categoryIds: nextIds,
+                        primaryCategoryId: nextPrimary,
+                      };
                     });
                   }}
                   onQuickCreateCategory={handleQuickCreateCategory}
                   label="Danh mục gán cho sản phẩm"
-                  helperText=""
                   maxHeightClass="max-h-44"
                 />
-
-                <label className="block">
-                  <span className="mb-1 block font-medium text-[#52525B]">
-                    Danh mục chính (Breadcrumb & URL chuẩn)
-                  </span>
-                  <select
-                    value={placementDraft.primaryCategoryId}
-                    onChange={(e) => {
-                      const nextPrimary = e.target.value;
-                      setPlacementDraft({
-                        ...placementDraft,
-                        primaryCategoryId: nextPrimary,
-                        categoryIds: Array.from(
-                          new Set([nextPrimary, ...placementDraft.categoryIds])
-                        ),
-                      });
-                    }}
-                    className="h-9 w-full rounded-lg border border-[#D4D4D8] px-2.5"
-                  >
-                    {placementDraft.categoryIds.map((cid) => (
-                      <option key={cid} value={cid}>
-                        {getCategoryBreadcrumb(cid)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
               </div>
 
               {/* Điều chỉnh ghim khu vực trưng bày */}

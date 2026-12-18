@@ -98,12 +98,12 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0F172A]/60 p-3 sm:p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0F172A]/40 p-3 sm:p-4"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl text-xs"
+        className="flex max-h-[88dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-md text-xs"
       >
         <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-4 py-3 sm:px-6 sm:py-4">
           <div>

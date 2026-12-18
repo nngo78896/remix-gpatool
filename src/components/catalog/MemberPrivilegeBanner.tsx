@@ -6,26 +6,14 @@
  */
 
 import React, { useState } from 'react';
-import { Award, CheckCircle2, Crown, ShieldCheck, Sparkles, Tag, UserCheck, X } from 'lucide-react';
+import { Award, CheckCircle2, Crown, ShieldCheck, Sparkles, Tag, X } from 'lucide-react';
 import { PUBLIC_IMAGES } from '../../data/imageAssets';
 
-/**
- * Chức năng: Khai báo props cho banner Đặc quyền thành viên để kết nối tới modal tài khoản và trang deal ưu đãi.
- * Liên quan: `setAccountOpen` và `handleExploreGroupById('deal-hoi-hom-nay')` trong frontend/src/App.tsx.
- * Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx
- */
 interface MemberPrivilegeBannerProps {
-  onOpenAccount: () => void;
   onViewDeals: () => void;
 }
 
-/**
- * Chức năng: Component hiển thị dải banner ngang "ĐẶC QUYỀN THÀNH VIÊN" màu đỏ thương hiệu GPA Tools và hộp thoại quyền lợi khi nhấp vào.
- * Liên quan: frontend/src/App.tsx, frontend/src/components/catalog/DailyDealsCarousel.tsx, frontend/src/components/account/AccountModal.tsx.
- * Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx
- */
 export const MemberPrivilegeBanner: React.FC<MemberPrivilegeBannerProps> = ({
-  onOpenAccount,
   onViewDeals,
 }) => {
   // Chức năng: Quản lý trạng thái đóng/mở hộp thoại chi tiết đặc quyền thành viên khi người dùng bấm vào banner hoặc nút "XEM NGAY".
@@ -247,28 +235,14 @@ export const MemberPrivilegeBanner: React.FC<MemberPrivilegeBannerProps> = ({
                 </li>
               </ul>
 
-              {/* Chức năng: Hai nút hành động mở hộp thoại đăng nhập thành viên hoặc chuyển thẳng tới danh sách Deal hời. */}
-              {/* Liên quan: `AccountModal.tsx` và `CategoryExplorerPage.tsx` qua frontend/src/App.tsx. */}
-              {/* Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx */}
               <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDetailOpen(false);
-                    onOpenAccount();
-                  }}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#DC2626] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#B91C1C] transition-colors cursor-pointer"
-                >
-                  <UserCheck className="h-4 w-4" aria-hidden="true" />
-                  <span>Đăng ký / Đăng nhập Thành viên</span>
-                </button>
                 <button
                   type="button"
                   onClick={() => {
                     setDetailOpen(false);
                     onViewDeals();
                   }}
-                  className="inline-flex flex-1 items-center justify-center rounded-lg border border-[#D4D4D8] bg-white px-4 py-2.5 text-xs font-bold text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors cursor-pointer"
+                  className="inline-flex flex-1 items-center justify-center rounded-lg bg-[#DC2626] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#B91C1C] transition-colors cursor-pointer"
                 >
                   Xem Deal hời hôm nay
                 </button>

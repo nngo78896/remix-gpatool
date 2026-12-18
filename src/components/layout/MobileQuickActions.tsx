@@ -4,26 +4,22 @@
  */
 
 import React, { useState } from 'react';
-import { Bell, CircleUserRound, Home, LayoutGrid } from 'lucide-react';
+import { Bell, Home, LayoutGrid } from 'lucide-react';
 
-export type MobileTab = 'home' | 'categories' | 'notifications' | 'account';
+export type MobileTab = 'home' | 'categories' | 'notifications';
 
 interface MobileQuickActionsProps {
-  currentUser?: { name: string; phone: string } | null;
   activeTab?: MobileTab;
   onGoHome: () => void;
   onNavigateToCategories: () => void;
   onOpenNotifications: () => void;
-  onOpenAccount: () => void;
 }
 
 export const MobileQuickActions: React.FC<MobileQuickActionsProps> = ({
-  currentUser,
   activeTab: controlledActiveTab,
   onGoHome,
   onNavigateToCategories,
   onOpenNotifications,
-  onOpenAccount,
 }) => {
   const [localActiveTab, setLocalActiveTab] = useState<MobileTab>('home');
   const activeTab = controlledActiveTab ?? localActiveTab;
@@ -42,12 +38,6 @@ export const MobileQuickActions: React.FC<MobileQuickActionsProps> = ({
       Icon: Bell,
       onClick: onOpenNotifications,
     },
-    {
-      id: 'account',
-      label: currentUser ? currentUser.name : 'Tài khoản',
-      Icon: CircleUserRound,
-      onClick: onOpenAccount,
-    },
   ];
 
   return (
@@ -55,7 +45,7 @@ export const MobileQuickActions: React.FC<MobileQuickActionsProps> = ({
       aria-label="Điều hướng trên điện thoại"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-[#E4E4E7] bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_rgba(10,10,10,0.08)] backdrop-blur-md md:hidden"
     >
-      <div className="grid grid-cols-4 items-stretch">
+      <div className="grid grid-cols-3 items-stretch">
         {tabs.map(({ id, label, Icon, onClick }) => {
           const selected = activeTab === id;
           return (

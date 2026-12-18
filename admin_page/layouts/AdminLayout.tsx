@@ -1,6 +1,7 @@
 /**
  * @file admin_page/layouts/AdminLayout.tsx
- * @description Khung giao diện quản trị GPA tinh gọn với đúng 8 nhóm menu chính, tìm kiếm nhanh Ctrl+K và thông báo vận hành.
+ * @description Khung giao diện quản trị GPA nền sáng tối giản với đúng 8 nhóm menu chính,
+ * breadcrumb, tìm kiếm nhanh Ctrl+K, thông báo vận hành và phản hồi responsive.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -105,7 +106,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       ADMIN_ROUTES.filter((route) => {
         if (!route.showInSidebar) return false;
         if (route.id === 'dashboard') {
-          return canView('dashboard') || canView('finance') || canView('reports') || canView('analytics');
+          return (
+            canView('dashboard') ||
+            canView('finance') ||
+            canView('reports') ||
+            canView('analytics')
+          );
         }
         if (route.id === 'categories') {
           return canView('categories') || canView('brands');
@@ -118,9 +124,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             canView('articles') ||
             canView('video_reviews')
           );
-        }
-        if (route.id === 'customers') {
-          return canView('customers') || canView('employees') || canView('activity_logs');
         }
         if (route.id === 'settings') {
           return canView('settings') || canView('seo') || canView('promotions');
@@ -144,10 +147,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     );
   }, [quickQuery, searchableRoutes]);
 
+  const parentSidebarRoute = useMemo(() => {
+    if (!currentRoute.sidebarAliasId) return null;
+    return ADMIN_ROUTES.find((r) => r.id === currentRoute.sidebarAliasId) ?? null;
+  }, [currentRoute]);
+
   const renderSidebarContent = (isMobile = false) => (
-    <div className="flex h-full flex-col bg-[#0F172A] text-[#E2E8F0]">
+    <div className="flex h-full flex-col bg-white text-[#0F172A]">
       {/* Thương hiệu GPA Admin */}
-      <div className="flex h-14 sm:h-16 items-center justify-between border-b border-[#1E293B] px-3.5 sm:px-4">
+      <div className="flex h-16 items-center justify-between border-b border-[#E2E8F0] px-3.5 sm:px-4">
         <button
           type="button"
           onClick={() => {
@@ -161,15 +169,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             alt="Logo GPA Tools"
             width={1964}
             height={1964}
-            className="h-9 w-9 shrink-0 rounded-lg bg-white/5 p-0.5 object-contain"
+            className="h-9 w-9 shrink-0 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 object-contain"
           />
           {(!collapsed || isMobile) && (
             <div className="min-w-0">
-              <div className="truncate text-sm font-bold tracking-tight text-white">
-                GPA ADMIN
+              <div className="truncate text-sm font-bold tracking-tight text-[#0F172A]">
+                GPA <span className="text-[#DC2626]">ADMIN</span>
               </div>
-              <div className="truncate text-[11px] text-[#94A3B8]">
-                Quản trị tinh gọn
+              <div className="truncate text-[11px] text-[#64748B]">
+                Hệ thống quản trị
               </div>
             </div>
           )}
@@ -179,27 +187,31 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Mở rộng menu bên' : 'Thu gọn menu bên'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#94A3B8] hover:bg-white/10 hover:text-white cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
           >
-            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" />
+            )}
           </button>
         ) : (
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
             aria-label="Đóng menu"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#94A3B8] hover:bg-white/10 hover:text-white cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         )}
       </div>
 
-      {/* Đúng 8 nhóm quản trị chính, phẳng và trực quan */}
+      {/* Đúng 8 nhóm quản trị chính, nền sáng, gọn gàng */}
       <nav aria-label="Điều hướng quản trị" className="flex-1 overflow-y-auto px-2.5 py-4">
         {(!collapsed || isMobile) && (
-          <div className="mb-2 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-            Quản trị GPA Tools
+          <div className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+            Danh mục quản trị
           </div>
         )}
         <div className="space-y-1">
@@ -215,19 +227,13 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                   onNavigate(item.path);
                   if (isMobile) setMobileOpen(false);
                 }}
-                className={`relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#1E293B] text-white'
-                    : 'text-[#CBD5E1] hover:bg-white/5 hover:text-white'
-                } ${collapsed && !isMobile ? 'justify-center' : ''}`}
+                    ? 'bg-[#FEF2F2] font-semibold text-[#DC2626]'
+                    : 'font-medium text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                } ${collapsed && !isMobile ? 'justify-center px-2' : ''}`}
               >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2 bottom-2 left-0 w-0.5 rounded-r bg-[#DC2626]"
-                  />
-                )}
-                <span className={active ? 'text-[#F87171]' : 'text-[#94A3B8]'}>
+                <span className={active ? 'text-[#DC2626]' : 'text-[#64748B]'}>
                   {MODULE_ICONS[item.id]}
                 </span>
                 {(!collapsed || isMobile) && (
@@ -240,17 +246,19 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       </nav>
 
       {/* Chân sidebar: Quay về trang bán hàng */}
-      <div className="border-t border-[#1E293B] p-3">
+      <div className="border-t border-[#E2E8F0] p-3">
         <button
           type="button"
           onClick={onOpenStorefront}
-          className={`flex w-full items-center gap-2 rounded-lg border border-[#334155] bg-[#1E293B]/60 px-3 py-2 text-xs font-medium text-[#E2E8F0] hover:border-[#DC2626] hover:text-white cursor-pointer ${
+          className={`flex w-full items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer ${
             collapsed && !isMobile ? 'justify-center px-2' : ''
           }`}
           title="Mở website bán hàng GPA Tools"
         >
-          <ExternalLink className="h-4 w-4 shrink-0 text-[#F87171]" aria-hidden="true" />
-          {(!collapsed || isMobile) && <span>Xem website bán hàng</span>}
+          <ExternalLink className="h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
+          {(!collapsed || isMobile) && (
+            <span className="whitespace-nowrap">Xem website bán hàng</span>
+          )}
         </button>
       </div>
     </div>
@@ -258,10 +266,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
   return (
     <div className="gpa-admin-shell min-h-screen flex bg-[#F8FAFC] text-[#0F172A]">
-      {/* Sidebar Desktop */}
+      {/* Sidebar Desktop cố định */}
       <aside
-        className={`hidden lg:block shrink-0 border-r border-[#1E293B] transition-[width] duration-200 ${
-          collapsed ? 'w-[72px]' : 'w-[252px]'
+        className={`hidden lg:block shrink-0 border-r border-[#E2E8F0] bg-white transition-[width] duration-200 ${
+          collapsed ? 'w-[72px]' : 'w-[248px]'
         }`}
       >
         <div className="sticky top-0 h-screen">{renderSidebarContent(false)}</div>
@@ -270,9 +278,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       {/* Sidebar Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-[252px] max-w-[82vw] shrink-0 shadow-2xl">{renderSidebarContent(true)}</div>
+          <div className="w-[252px] max-w-[82vw] shrink-0 border-r border-[#E2E8F0] bg-white shadow-md">
+            {renderSidebarContent(true)}
+          </div>
           <div
-            className="flex-1 bg-[#0F172A]/60"
+            className="flex-1 bg-[#0F172A]/40"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
@@ -282,28 +292,43 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       {/* Cột nội dung chính */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-sm">
-          <div className="flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white">
+          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Mở menu quản trị"
-                className="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] lg:hidden cursor-pointer"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] lg:hidden cursor-pointer"
               >
-                <Menu className="h-4 w-4 sm:h-5 sm:w-5" />
+                <Menu className="h-4 w-4" />
               </button>
 
-              {/* Breadcrumb */}
+              {/* Breadcrumb & Tiêu đề trang hiện tại */}
               <div className="min-w-0">
-                <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-xs sm:text-sm">
+                <nav
+                  aria-label="Breadcrumb"
+                  className="flex min-w-0 items-center gap-1.5 text-xs text-[#64748B]"
+                >
                   <button
                     type="button"
                     onClick={() => onNavigate('/admin')}
-                    className="font-medium text-[#64748B] hover:text-[#DC2626] cursor-pointer"
+                    className="font-medium hover:text-[#DC2626] cursor-pointer whitespace-nowrap"
                   >
                     GPA Admin
                   </button>
+                  {parentSidebarRoute && (
+                    <>
+                      <span className="text-[#CBD5E1]">/</span>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(parentSidebarRoute.path)}
+                        className="truncate font-medium hover:text-[#DC2626] cursor-pointer"
+                      >
+                        {parentSidebarRoute.label}
+                      </button>
+                    </>
+                  )}
                   <span className="text-[#CBD5E1]">/</span>
                   <span className="truncate font-semibold text-[#0F172A]">
                     {currentRoute.label}
@@ -317,7 +342,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
             {/* Tìm kiếm nhanh module + Thông báo + Tài khoản */}
             <div className="flex items-center gap-2 sm:gap-2.5">
-              <div className="relative hidden md:block w-72">
+              <div className="relative hidden md:block w-64 lg:w-72">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#64748B]"
                   aria-hidden="true"
@@ -327,11 +352,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                   type="search"
                   value={quickQuery}
                   onChange={(e) => setQuickQuery(e.target.value)}
-                  placeholder="Đi nhanh tới phân hệ... (Ctrl+K)"
+                  placeholder="Tìm nhanh mục quản trị... (Ctrl+K)"
                   className="h-9 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] pr-3 pl-9 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#DC2626] focus:bg-white focus:outline-none"
                 />
                 {quickSearchMatches.length > 0 && (
-                  <div className="absolute right-0 left-0 top-[calc(100%+6px)] z-40 rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-lg">
+                  <div className="absolute right-0 left-0 top-[calc(100%+6px)] z-40 rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-md">
                     {quickSearchMatches.slice(0, 6).map((m) => (
                       <button
                         key={m.id}
@@ -372,7 +397,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                   )}
                 </button>
                 {showNotif && (
-                  <div className="fixed inset-x-3 top-15 z-40 rounded-xl border border-[#E2E8F0] bg-white p-3 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-80">
+                  <div className="fixed inset-x-3 top-16 z-40 rounded-xl border border-[#E2E8F0] bg-white p-3 shadow-md sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-80">
                     <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-2">
                       <span className="text-xs font-semibold text-[#0F172A]">
                         Cảnh báo vận hành ({alerts.length})
@@ -421,7 +446,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                   }}
                   className="flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-left hover:bg-[#F8FAFC] cursor-pointer"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0F172A] text-xs font-bold text-white">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#DC2626] text-xs font-bold text-white">
                     {user?.name?.charAt(0).toUpperCase() ?? 'A'}
                   </span>
                   <div className="hidden sm:block max-w-[140px]">
@@ -435,7 +460,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 </button>
 
                 {showProfile && (
-                  <div className="fixed inset-x-3 top-15 z-40 rounded-xl border border-[#E2E8F0] bg-white p-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-60">
+                  <div className="fixed inset-x-3 top-16 z-40 rounded-xl border border-[#E2E8F0] bg-white p-2 shadow-md sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-60">
                     <div className="border-b border-[#F1F5F9] px-3 py-2">
                       <div className="text-xs font-semibold text-[#0F172A]">{user?.name}</div>
                       <div className="text-[11px] text-[#64748B]">{user?.email}</div>
@@ -462,8 +487,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         </header>
 
         {/* Nội dung từng phân hệ */}
-        <main className="flex-1 p-3 sm:p-5 lg:p-6">
-          <div className="mx-auto max-w-[1440px] space-y-4 sm:space-y-6">{children}</div>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto max-w-[1440px] space-y-5 sm:space-y-6">{children}</div>
         </main>
       </div>
     </div>

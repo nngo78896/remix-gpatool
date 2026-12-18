@@ -9,6 +9,10 @@ import { Request, Response, Router } from 'express';
 import fs from 'fs/promises';
 import path from 'path';
 import {
+  activateProductFlashSale,
+  deactivateProductFlashSaleAndRevert,
+} from '../../server/services/flashSaleService';
+import {
   AdminArticleItem,
   AdminBannerItem,
   AdminBrand,
@@ -204,6 +208,20 @@ function resolveProductCategoryAssignments(
     addId('dung-cu-dung-pin');
   }
 
+  // Tự động liên kết danh mục con & danh mục cha khi chọn danh mục cháu/con
+  for (const id of [...resolvedIds]) {
+    let curr = catMap.get(id);
+    const visited = new Set<string>([id]);
+    while (curr?.parentId) {
+      if (visited.has(curr.parentId)) break;
+      visited.add(curr.parentId);
+      if (catMap.has(curr.parentId)) {
+        addId(curr.parentId);
+      }
+      curr = catMap.get(curr.parentId);
+    }
+  }
+
   // Determine primary root (level 1) categoryId — prefer ancestor of chosen primaryCategoryId
   let rootCategoryId = explicitPrimaryNode
     ? explicitPrimaryNode.level === 1
@@ -320,7 +338,9 @@ function syncProductZones(
 ): void {
   if (!Array.isArray(db.merchandisingZones)) return;
   const selectedSet = new Set(zoneIdsOrKeys.map((z) => z.trim()).filter(Boolean));
-  const now = new Date().toISOString();
+  const nowMs = Date.now();
+  const now = new Date(nowMs).toISOString();
+  const product = db.products.find((p) => p.id === productId);
 
   for (const zone of db.merchandisingZones) {
     const shouldInclude = selectedSet.has(zone.id) || selectedSet.has(zone.key);
@@ -331,12 +351,18 @@ function syncProductZones(
         sortOrder: zone.items.length + 1,
         isEnabled: true,
       });
+      if (zone.key === 'home-promo' && product) {
+        activateProductFlashSale(product, { nowMs, syncPromoZone: zone });
+      }
       zone.updatedAt = now;
     } else if (!shouldInclude && existingIdx !== -1) {
       zone.items.splice(existingIdx, 1);
       zone.items.forEach((item, idx) => {
         item.sortOrder = idx + 1;
       });
+      if (zone.key === 'home-promo' && product && product.flashSaleActive) {
+        deactivateProductFlashSaleAndRevert(product, zone, nowMs);
+      }
       zone.updatedAt = now;
     }
   }
@@ -1133,6 +1159,18 @@ export function createAdminRouter(): Router {
           if (Array.isArray(body.merchandisingZoneIds)) {
             syncProductZones(db, newProduct.id, body.merchandisingZoneIds);
           }
+          const promoZone = (db.merchandisingZones ?? []).find((z) => z.key === 'home-promo');
+          const hasPromoPrice =
+            typeof newProduct.promoPrice === 'number' &&
+            newProduct.promoPrice > 0 &&
+            newProduct.promoPrice < (newProduct.originalPrice ?? newProduct.price);
+          if (hasPromoPrice || newProduct.flashSaleActive) {
+            activateProductFlashSale(newProduct, {
+              flashSalePrice: hasPromoPrice ? newProduct.promoPrice : undefined,
+              resetWindow: true,
+              syncPromoZone: promoZone,
+            });
+          }
           appendActivityLog(db, {
             actorId: req.adminUser!.id,
             actorName: req.adminUser!.name,
@@ -1228,6 +1266,30 @@ export function createAdminRouter(): Router {
             updatedAt: new Date().toISOString(),
           };
           db.products[idx] = nextProduct;
+          const promoZone = (db.merchandisingZones ?? []).find((z) => z.key === 'home-promo');
+          const promoExplicitlyCleared =
+            (body as { promoPrice?: number | null }).promoPrice === null ||
+            body.promoPrice === 0;
+          const hasPromoInput =
+            typeof body.promoPrice === 'number' &&
+            body.promoPrice > 0 &&
+            body.promoPrice < (nextProduct.originalPrice ?? nextProduct.price);
+          const promoChanged =
+            typeof body.promoPrice === 'number' && body.promoPrice !== prev.promoPrice;
+
+          if ((body.flashSaleActive === false || promoExplicitlyCleared) && prev.flashSaleActive) {
+            deactivateProductFlashSaleAndRevert(nextProduct, promoZone);
+          } else if (
+            (hasPromoInput && (promoChanged || !nextProduct.flashSaleActive)) ||
+            (body.flashSaleActive === true && !prev.flashSaleActive)
+          ) {
+            activateProductFlashSale(nextProduct, {
+              flashSalePrice: hasPromoInput ? nextProduct.promoPrice : undefined,
+              resetWindow: promoChanged || body.flashSaleActive === true,
+              syncPromoZone: promoZone,
+            });
+          }
+
           if (Array.isArray(nextZoneIds)) {
             syncProductZones(db, nextProduct.id, nextZoneIds);
           }
@@ -4672,6 +4734,26 @@ export function createAdminRouter(): Router {
 
           zones[idx] = next;
           db.merchandisingZones = zones;
+          if (next.key === 'home-promo') {
+            const nowMs = Date.now();
+            const nextIds = new Set(next.items.filter((i) => i.isEnabled).map((i) => i.productId));
+            const prevIds = new Set(prev.items.filter((i) => i.isEnabled).map((i) => i.productId));
+            const productById = new Map(db.products.map((p) => [p.id, p]));
+            for (const pid of nextIds) {
+              const prod = productById.get(pid);
+              if (prod && (!prevIds.has(pid) || !prod.flashSaleActive)) {
+                activateProductFlashSale(prod, { nowMs, syncPromoZone: next });
+              }
+            }
+            for (const pid of prevIds) {
+              if (!nextIds.has(pid)) {
+                const prod = productById.get(pid);
+                if (prod && prod.flashSaleActive) {
+                  deactivateProductFlashSaleAndRevert(prod, next, nowMs);
+                }
+              }
+            }
+          }
           appendActivityLog(db, {
             actorId: req.adminUser!.id,
             actorName: req.adminUser!.name,

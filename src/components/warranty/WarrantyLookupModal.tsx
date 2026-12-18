@@ -9,7 +9,7 @@
 import React, { useEffect, useState } from 'react';
 import { Search, ShieldCheck, X } from 'lucide-react';
 import { OrderRecord } from '../../types/store';
-import { formatVND } from '../../utils/formatters';
+import { SplitPrice } from '../common/SplitPrice';
 
 /**
  * [FE-28-S01] Purpose: Defines the props contract for warranty lookup modal.
@@ -166,8 +166,8 @@ export const WarrantyLookupModal: React.FC<WarrantyLookupModalProps> = ({
                             <strong className="text-[#15803D]">{item.warrantyMonths} tháng</strong>
                           </div>
                         </div>
-                        <div className="font-mono font-bold text-[#DC2626] tabular-nums">
-                          {formatVND(item.unitPrice * item.quantity)}
+                        <div>
+                          <SplitPrice amount={item.unitPrice * item.quantity} size="sm" className="text-[#DC2626]" />
                         </div>
                       </li>
                     ))}

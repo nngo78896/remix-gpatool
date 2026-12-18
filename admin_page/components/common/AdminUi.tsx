@@ -1,20 +1,32 @@
 /**
  * @file frontend/admin_page/components/common/AdminUi.tsx
- * @description Bộ component dùng chung cho Admin GPA: AdminPageHeader, StatCard, ConfirmDialog, DemoDataNotice, EmptyState, ToastBanner.
+ * @description Bộ component dùng chung cho Admin GPA: AdminPageHeader, StatCard, StatusBadge,
+ * CollapsibleSection, FormField, ConfirmDialog, UnsavedChangesDialog, DemoDataNotice, EmptyState, ToastBanner.
  */
 
-import React from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Info,
+  Loader2,
+  X,
+} from 'lucide-react';
 
 export const AdminPageHeader: React.FC<{
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;
 }> = ({ title, subtitle, actions }) => (
-  <div className="flex flex-col gap-2.5 sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div className="min-w-0">
-      <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#0F172A]">{title}</h1>
-      {subtitle && <p className="mt-0.5 sm:mt-1 text-xs leading-relaxed text-[#64748B]">{subtitle}</p>}
+      <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A]">{title}</h1>
+      {subtitle && (
+        <p className="mt-1 text-xs sm:text-[13px] leading-relaxed text-[#64748B]">{subtitle}</p>
+      )}
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
   </div>
@@ -28,7 +40,7 @@ export const StatCard: React.FC<{
   icon?: React.ReactNode;
 }> = ({ label, value, subText, tone = 'default', icon }) => {
   const iconBgMap = {
-    default: 'bg-[#F1F5F9] text-[#475569]',
+    default: 'bg-[#F8FAFC] text-[#475569]',
     red: 'bg-[#FEF2F2] text-[#DC2626]',
     green: 'bg-[#F0FDF4] text-[#15803D]',
     amber: 'bg-[#FFFBEB] text-[#B45309]',
@@ -43,24 +55,127 @@ export const StatCard: React.FC<{
   };
 
   return (
-    <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-3 sm:p-4 transition-colors hover:border-[#CBD5E1]">
+    <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-3.5 sm:p-4">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[11px] sm:text-xs font-medium text-[#64748B]">{label}</span>
+        <span className="text-xs font-medium text-[#64748B]">{label}</span>
         {icon && (
           <span
-            className={`inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg ${iconBgMap[tone]}`}
+            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${iconBgMap[tone]}`}
           >
             {icon}
           </span>
         )}
       </div>
-      <div className={`mt-1.5 sm:mt-2 text-lg sm:text-2xl font-bold tracking-tight break-words tabular-nums ${valueColorMap[tone]}`}>
+      <div
+        className={`mt-2 text-lg sm:text-2xl font-bold tracking-tight break-words tabular-nums ${valueColorMap[tone]}`}
+      >
         {value}
       </div>
       {subText && <p className="mt-1 text-[11px] leading-snug text-[#64748B]">{subText}</p>}
     </div>
   );
 };
+
+export type AdminStatusTone =
+  | 'active'
+  | 'published'
+  | 'draft'
+  | 'hidden'
+  | 'low_stock'
+  | 'out_of_stock'
+  | 'error'
+  | 'info';
+
+const STATUS_STYLE_MAP: Record<AdminStatusTone, string> = {
+  active: 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]',
+  published: 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]',
+  draft: 'border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]',
+  hidden: 'border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]',
+  low_stock: 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]',
+  out_of_stock: 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]',
+  error: 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]',
+  info: 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]',
+};
+
+export const StatusBadge: React.FC<{
+  tone: AdminStatusTone;
+  label: string;
+  className?: string;
+}> = ({ tone, label, className = '' }) => (
+  <span
+    className={`inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold ${STATUS_STYLE_MAP[tone]} ${className}`}
+  >
+    {label}
+  </span>
+);
+
+export const FormField: React.FC<{
+  label: string;
+  required?: boolean;
+  helperText?: string;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ label, required = false, helperText, className = '', children }) => (
+  <label className={`block ${className}`}>
+    <span className="mb-1.5 block text-xs font-semibold text-[#0F172A]">
+      {label}
+      {required && <span className="ml-0.5 text-[#DC2626]">*</span>}
+    </span>
+    {children}
+    {helperText && (
+      <span className="mt-1 block text-[11px] leading-snug text-[#64748B]">{helperText}</span>
+    )}
+  </label>
+);
+
+export const CollapsibleSection: React.FC<{
+  title: string;
+  subtitle?: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}> = ({ title, subtitle, defaultOpen = false, children }) => {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="rounded-xl border border-[#E2E8F0] bg-white">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#F8FAFC] rounded-xl cursor-pointer"
+      >
+        <div className="min-w-0">
+          <div className="text-xs font-semibold text-[#0F172A]">{title}</div>
+          {subtitle && (
+            <div className="mt-0.5 text-[11px] text-[#64748B] truncate">{subtitle}</div>
+          )}
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#64748B]">
+          <span>{open ? 'Thu gọn' : 'Mở rộng'}</span>
+          {open ? (
+            <ChevronDown className="h-4 w-4 text-[#64748B]" />
+          ) : (
+            <ChevronRight className="h-4 w-4 text-[#64748B]" />
+          )}
+        </span>
+      </button>
+      {open && (
+        <div className="border-t border-[#E2E8F0] px-4 py-3.5 space-y-3">{children}</div>
+      )}
+    </div>
+  );
+};
+
+export function useBeforeUnloadWarning(isDirty: boolean) {
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
+}
 
 export const DemoDataNotice: React.FC<{
   title?: string;
@@ -118,7 +233,7 @@ export const ToastBanner: React.FC<{
   return (
     <div
       role="status"
-      className={`fixed inset-x-3 bottom-3 sm:inset-x-auto sm:right-5 sm:bottom-5 z-50 flex sm:max-w-md items-center gap-2 sm:gap-2.5 rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm font-medium shadow-lg ${
+      className={`fixed inset-x-3 bottom-3 sm:inset-x-auto sm:right-5 sm:bottom-5 z-[60] flex sm:max-w-md items-center gap-2 sm:gap-2.5 rounded-xl border px-3.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm font-medium shadow-md ${
         isSuccess
           ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
           : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
@@ -147,6 +262,7 @@ export const ConfirmDialog: React.FC<{
   title: string;
   description: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   danger?: boolean;
   loading?: boolean;
   onConfirm: () => void;
@@ -156,6 +272,7 @@ export const ConfirmDialog: React.FC<{
   title,
   description,
   confirmLabel = 'Xác nhận',
+  cancelLabel = 'Hủy bỏ',
   danger = true,
   loading = false,
   onConfirm,
@@ -166,11 +283,11 @@ export const ConfirmDialog: React.FC<{
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-3 sm:p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0F172A]/40 p-3 sm:p-4"
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-6 shadow-xl"
+        className="w-full max-w-md rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-6 shadow-md"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3">
@@ -193,7 +310,7 @@ export const ConfirmDialog: React.FC<{
             onClick={onCancel}
             className="rounded-lg border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-medium text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
           >
-            Hủy bỏ
+            {cancelLabel}
           </button>
           <button
             type="button"
@@ -211,11 +328,28 @@ export const ConfirmDialog: React.FC<{
   );
 };
 
+export const UnsavedChangesDialog: React.FC<{
+  open: boolean;
+  onDiscard: () => void;
+  onStay: () => void;
+}> = ({ open, onDiscard, onStay }) => (
+  <ConfirmDialog
+    open={open}
+    danger={false}
+    title="Bạn có thay đổi chưa được lưu"
+    description="Nếu đóng biểu mẫu lúc này, các thông tin bạn vừa chỉnh sửa sẽ bị mất."
+    confirmLabel="Rời đi và bỏ thay đổi"
+    cancelLabel="Ở lại tiếp tục sửa"
+    onConfirm={onDiscard}
+    onCancel={onStay}
+  />
+);
+
 export const EmptyState: React.FC<{ title: string; subtitle?: string }> = ({
   title,
   subtitle,
 }) => (
-  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-6 py-12 text-center">
+  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-white px-6 py-12 text-center">
     <p className="text-sm font-semibold text-[#0F172A]">{title}</p>
     {subtitle && <p className="mt-1 max-w-md text-xs text-[#64748B]">{subtitle}</p>}
   </div>

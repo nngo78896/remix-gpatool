@@ -19,7 +19,6 @@ import {
   Minus,
   Plus,
   ShoppingCart,
-  Star,
 } from 'lucide-react';
 import { TRENDING_VIEW_THRESHOLD } from '../../data/products';
 import { Product } from '../../types/store';
@@ -27,6 +26,7 @@ import { calcDiscountPercent, formatVND } from '../../utils/formatters';
 import { getProductUrl } from '../../utils/seoUrls';
 import { BrandLogoMark } from '../common/BrandThumb';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 
 /**
  * [FE-17-S01] Purpose: Defines the props contract for product card.
@@ -129,6 +129,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <span>Đang hot</span>
           </span>
         )}
+
+        {/* Logo thương hiệu (chỉ logo, không kèm chữ) ở góc trên cùng bên phải */}
+        <span
+          title={product.brand}
+          className="pointer-events-none absolute top-2 right-2 z-10 inline-flex items-center justify-center rounded-md bg-white/95 p-0.5 shadow-sm ring-1 ring-black/5"
+        >
+          <BrandLogoMark brand={product.brand} size="sm" />
+        </span>
       </div>
 
       {/* Vùng thông tin giữa */}
@@ -138,20 +146,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         }`}
       >
         <div className={`min-w-0 space-y-1.5 ${isList ? 'flex-1' : ''}`}>
-          {/* Dòng metadata gọn nhẹ kèm thumbnail thương hiệu */}
-          <div className="flex items-center justify-between gap-1.5 text-[11px] text-[#52525B] sm:gap-2 sm:text-xs">
-            <span className="inline-flex min-w-0 items-center gap-1 font-semibold uppercase tracking-wider text-[#27272A] sm:gap-1.5">
-              <BrandLogoMark brand={product.brand} size="xs" />
-              <span className="truncate">
-                {product.brand} · {product.subCategory}
-              </span>
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-0.5 font-mono tabular-nums text-[#0A0A0A] sm:gap-1">
-              <Star className="h-3 w-3 fill-[#F59E0B] text-[#F59E0B] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-              {product.rating.toFixed(1)}
-            </span>
-          </div>
-
           {/* Tên sản phẩm */}
           <h3
             className={`text-[13px] font-semibold leading-snug text-[#0A0A0A] sm:text-[14.5px] ${
@@ -169,10 +163,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               {product.name}
             </a>
           </h3>
-
-          <p className="truncate font-mono text-[11.5px] text-[#27272A] tabular-nums max-[380px]:hidden">
-            {product.highlights.powerOrVoltage} · {product.highlights.performance}
-          </p>
 
           {isList && (
             <p className="text-xs text-[#52525B]">
@@ -192,8 +182,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         >
           {/* Giá bán + Số lượt xem + Bảo hành */}
           <div className="min-w-0 text-center">
-            <div className="font-mono text-base font-black text-[#DC2626] tabular-nums max-[380px]:text-[15px] sm:text-xl">
-              {formatVND(product.price)}
+            <div className="flex justify-center">
+              <SplitPrice amount={product.price} size="lg" className="text-[#DC2626]" />
             </div>
             <div className="mt-0.5 flex min-h-4 flex-wrap items-center justify-center gap-x-2 text-[11px] tabular-nums">
               {product.originalPrice && product.originalPrice > product.price ? (

@@ -4,6 +4,7 @@ import { useLiveCatalog } from '../../data/liveCatalog';
 import { Product } from '../../types/store';
 import { formatVND, normalizeVietnameseText } from '../../utils/formatters';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 
 interface CompareSelectionBarProps {
   products: Product[];
@@ -122,9 +123,9 @@ export const CompareSelectionBar: React.FC<CompareSelectionBarProps> = ({
                       <p className="line-clamp-2 text-[10.5px] font-medium leading-snug text-[#27272A] sm:text-[11px]">
                         {product.name}
                       </p>
-                      <p className="mt-0.5 truncate font-mono text-[10.5px] font-bold text-[#DC2626] sm:mt-1 sm:text-[11px]">
-                        {formatVND(product.price)}
-                      </p>
+                      <div className="mt-0.5 sm:mt-1">
+                        <SplitPrice amount={product.price} size="xs" className="text-[#DC2626]" />
+                      </div>
                     </div>
                     <button
                       type="button"
@@ -223,9 +224,7 @@ export const CompareSelectionBar: React.FC<CompareSelectionBarProps> = ({
                           {product.name}
                         </p>
                         <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-                          <span className="font-mono text-sm font-bold text-[#DC2626]">
-                            {formatVND(product.price)}
-                          </span>
+                          <SplitPrice amount={product.price} size="sm" className="text-[#DC2626]" />
                           {product.originalPrice && product.originalPrice > product.price && (
                             <span className="font-mono text-[10px] text-[#A1A1AA] line-through">
                               {formatVND(product.originalPrice)}

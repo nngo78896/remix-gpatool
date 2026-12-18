@@ -232,6 +232,70 @@ export const BrandLogoMark: React.FC<{
 };
 
 /**
+ * Logo thương hiệu cỡ lớn dùng trong các ô vuông lớn tại trang danh mục.
+ */
+export const BrandTileGraphic: React.FC<{ brand: string }> = ({ brand }) => {
+  const { brands: liveBrands } = useLiveCatalog();
+  const liveBrand = findLiveBrand(brand, liveBrands);
+  const meta = getBrandMeta(brand);
+
+  if (liveBrand?.logoUrl) {
+    return (
+      <img
+        src={liveBrand.logoUrl}
+        alt=""
+        loading="lazy"
+        className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105"
+      />
+    );
+  }
+
+  const isYellowBadge = brand === 'DeWalt' || brand === 'Stanley';
+  const upperBrand = brand.toUpperCase();
+
+  return (
+    <div
+      aria-hidden="true"
+      className="flex h-full w-full items-center justify-center px-1.5 transition-transform duration-200 group-hover:scale-105 select-none"
+    >
+      {isYellowBadge ? (
+        <span
+          className="inline-flex max-w-full items-center justify-center rounded px-2.5 py-1.5 font-sans text-sm font-black tracking-wider uppercase shadow-2xs sm:px-3.5 sm:py-2 sm:text-lg"
+          style={{ backgroundColor: meta.bgHex, color: '#0A0A0A' }}
+        >
+          {upperBrand}
+        </span>
+      ) : (
+        <div className="flex max-w-full flex-col items-center">
+          <span
+            className={`block max-w-full truncate font-sans font-black leading-none tracking-tight ${
+              brand === 'Milwaukee'
+                ? 'text-lg italic sm:text-[22px]'
+                : upperBrand.length > 7
+                  ? 'text-sm uppercase sm:text-lg'
+                  : 'text-base uppercase sm:text-[21px]'
+            }`}
+            style={{ color: meta.bgHex }}
+          >
+            {brand === 'Milwaukee' ? 'Milwaukee' : upperBrand}
+          </span>
+          {brand === 'Milwaukee' ? (
+            <svg viewBox="0 0 120 12" className="mt-1 h-2.5 w-20 sm:w-24" fill="none">
+              <path d="M2 9L52 2L47 6.5L116 3L64 10L68 6L2 9Z" fill={meta.bgHex} />
+            </svg>
+          ) : (
+            <span
+              className="mt-1.5 h-1 w-12 rounded-full sm:w-16"
+              style={{ backgroundColor: meta.accentHex === '#FFFFFF' ? meta.bgHex : meta.accentHex }}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/**
  * Thẻ ảnh logo thương hiệu nổi bật theo mẫu Brand Card (nền màu đặc trưng + wordmark sắc nét + hình khối dụng cụ).
  */
 export const BrandShowcaseCard: React.FC<BrandShowcaseCardProps> = ({ brand, onClick }) => {

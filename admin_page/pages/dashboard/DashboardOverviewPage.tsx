@@ -11,7 +11,6 @@ import {
   Calendar,
   CheckCircle2,
   FileClock,
-  FileWarning,
   Package,
   Plus,
   RefreshCw,
@@ -256,10 +255,10 @@ export const DashboardOverviewPage: React.FC<{
 
           {data && (
             <>
-              {/* 5 Chỉ số vận hành cốt lõi */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {/* 4 Chỉ số vận hành cốt lõi */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard
-                  label="Đơn hàng mới / chờ xử lý"
+                  label="Đơn hàng chờ xử lý"
                   value={formatNumberVN(data.summary.pendingOrdersCount)}
                   subText={`Tổng kỳ: ${formatNumberVN(data.summary.ordersCount)} đơn`}
                   tone={data.summary.pendingOrdersCount > 0 ? 'amber' : 'default'}
@@ -280,17 +279,16 @@ export const DashboardOverviewPage: React.FC<{
                   icon={<Boxes className="h-4 w-4" />}
                 />
                 <StatCard
-                  label="Sản phẩm cần cập nhật"
-                  value={formatNumberVN(data.productsNeedingUpdateCount ?? 0)}
-                  subText="Thiếu ảnh, giá vốn hoặc mô tả"
-                  tone={(data.productsNeedingUpdateCount ?? 0) > 0 ? 'amber' : 'default'}
-                  icon={<FileWarning className="h-4 w-4" />}
-                />
-                <StatCard
-                  label="Nội dung chờ xuất bản"
-                  value={formatNumberVN(data.pendingContentCount ?? 0)}
-                  subText="Nháp, hẹn đăng hoặc đang ẩn"
-                  tone="blue"
+                  label="Cần hoàn thiện"
+                  value={formatNumberVN(
+                    (data.productsNeedingUpdateCount ?? 0) + (data.pendingContentCount ?? 0)
+                  )}
+                  subText={`${formatNumberVN(data.productsNeedingUpdateCount ?? 0)} SP · ${formatNumberVN(data.pendingContentCount ?? 0)} nội dung nháp`}
+                  tone={
+                    (data.productsNeedingUpdateCount ?? 0) + (data.pendingContentCount ?? 0) > 0
+                      ? 'blue'
+                      : 'default'
+                  }
                   icon={<FileClock className="h-4 w-4" />}
                 />
               </div>

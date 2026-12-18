@@ -5,7 +5,7 @@
  * Related: App.tsx, useStoreState.ts, utils/cartRecommendations.ts, ProductImage.tsx.
 */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
@@ -15,7 +15,6 @@ import {
   LayoutGrid,
   LocateFixed,
   List,
-  MapPin,
   Minus,
   Plus,
   ShieldCheck,
@@ -23,13 +22,11 @@ import {
   Sparkles,
   Ticket,
   Trash2,
-  UserRound,
   X,
 } from 'lucide-react';
 import { useLiveCatalog } from '../../data/liveCatalog';
 import {
   CartItem,
-  CustomerProfile,
   DeliveryMethod,
   OrderRecord,
   PaymentMethod,
@@ -39,18 +36,12 @@ import {
 import { getComplementaryCartRecommendations } from '../../utils/cartRecommendations';
 import { formatVND } from '../../utils/formatters';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 
-/**
- * [FE-06-S01] Purpose: Defines the props contract for cart drawer.
- * Related: App.tsx, useStoreState.ts, utils/cartRecommendations.ts, ProductImage.tsx.
- * File: src/components/cart/CartDrawer.tsx.
- */
 interface CartDrawerProps {
   open: boolean;
   items: CartItem[];
   subtotal: number;
-  currentUser?: CustomerProfile | null;
-  orders?: OrderRecord[];
   onClose: () => void;
   onAddToCart: (product: Product, variant?: ProductVariant, quantity?: number) => void;
   onSelectProduct?: (product: Product) => void;
@@ -64,7 +55,6 @@ interface CartDrawerProps {
     paymentMethod: PaymentMethod;
     deliveryMethod: DeliveryMethod;
   }) => OrderRecord;
-  onRequestLogin?: () => void;
 }
 
 /**
@@ -152,15 +142,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   open,
   items,
   subtotal,
-  currentUser = null,
-  orders = [],
   onClose,
   onAddToCart,
-  onSelectProduct,
   onUpdateQuantity,
   onRemoveItem,
   onPlaceOrder,
-  onRequestLogin,
 }) => {
   const { products: liveProducts } = useLiveCatalog();
   const [step, setStep] = useState<'cart' | 'checkout' | 'receipt'>('cart');
@@ -183,93 +169,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [showDiscountInfo, setShowDiscountInfo] = useState(false);
   const [cartViewMode, setCartViewMode] = useState<'grid' | 'list'>('list');
   const [collapsedServiceIds, setCollapsedServiceIds] = useState<string[]>([]);
-  const [quickFillNotice, setQuickFillNotice] = useState('');
-  const lastAutoFilledPhoneRef = useRef<string | null>(null);
-
-  const quickFillInfo = useMemo(() => {
-    if (!currentUser) return null;
-    const phoneDigits = currentUser.phone.replace(/\D/g, '');
-    const matchedOrder = phoneDigits
-      ? orders.find((order) => order.customerPhone.replace(/\D/g, '') === phoneDigits)
-      : undefined;
-    const orderAddress = matchedOrder?.shippingAddress
-      ? matchedOrder.shippingAddress.replace(/^Nhận tại cửa hàng:\s*/i, '').trim()
-      : '';
-    const resolvedName =
-      currentUser.name && !currentUser.name.startsWith('Khách hàng (')
-        ? currentUser.name.trim()
-        : matchedOrder?.customerName?.trim() || currentUser.name.trim();
-    const resolvedAddress = currentUser.address?.trim() || orderAddress;
-    return {
-      name: resolvedName,
-      phone: currentUser.phone.trim(),
-      address: resolvedAddress,
-    };
-  }, [currentUser, orders]);
-
-  const applyQuickFill = useCallback(
-    (forceOverwrite: boolean) => {
-      if (!quickFillInfo) return;
-      if (forceOverwrite || !customerName.trim()) {
-        setCustomerName(quickFillInfo.name);
-      }
-      if (forceOverwrite || !customerPhone.trim()) {
-        setCustomerPhone(quickFillInfo.phone);
-      }
-      if (quickFillInfo.address && (forceOverwrite || !shippingAddress.trim())) {
-        setShippingAddress(quickFillInfo.address);
-        setShowAddressInput(true);
-      }
-      if (forceOverwrite) {
-        setFormError('');
-        setQuickFillNotice('Đã điền nhanh thông tin từ tài khoản của bạn.');
-      }
-    },
-    [customerName, customerPhone, quickFillInfo, shippingAddress]
-  );
-
-  const prevStepRef = useRef(step);
-
-  useEffect(() => {
-    if (!quickFillInfo) {
-      lastAutoFilledPhoneRef.current = null;
-      prevStepRef.current = step;
-      return;
-    }
-    if (!open) {
-      prevStepRef.current = step;
-      return;
-    }
-
-    const currentDigits = quickFillInfo.phone.replace(/\D/g, '');
-    const switchedUser = lastAutoFilledPhoneRef.current !== currentDigits;
-    const justEnteredCheckout = prevStepRef.current !== 'checkout' && step === 'checkout';
-    prevStepRef.current = step;
-
-    if (switchedUser) {
-      setCustomerName(quickFillInfo.name);
-      setCustomerPhone(quickFillInfo.phone);
-      if (quickFillInfo.address) {
-        setShippingAddress(quickFillInfo.address);
-        setShowAddressInput(true);
-      }
-      lastAutoFilledPhoneRef.current = currentDigits;
-      return;
-    }
-
-    if (justEnteredCheckout) {
-      if (!customerName.trim() && quickFillInfo.name) {
-        setCustomerName(quickFillInfo.name);
-      }
-      if (!customerPhone.trim() && quickFillInfo.phone) {
-        setCustomerPhone(quickFillInfo.phone);
-      }
-      if (!shippingAddress.trim() && quickFillInfo.address) {
-        setShippingAddress(quickFillInfo.address);
-        setShowAddressInput(true);
-      }
-    }
-  }, [open, step, quickFillInfo, customerName, customerPhone, shippingAddress]);
 
   const recommendations = useMemo(
     () => getComplementaryCartRecommendations(items, liveProducts, 4),
@@ -583,9 +482,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                                   <Plus className="h-3.5 w-3.5" />
                                 </button>
                               </div>
-                              <span className="font-mono text-sm font-bold text-[#E32626] tabular-nums">
-                                {formatVND(item.variant.price * item.quantity)}
-                              </span>
+                              <SplitPrice
+                                amount={item.variant.price * item.quantity}
+                                size="sm"
+                                className="text-[#E32626]"
+                              />
                             </div>
                           </div>
                         </div>
@@ -667,9 +568,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                                 <p className="line-clamp-1 text-xs font-semibold text-[#172033]">
                                   {product.name}
                                 </p>
-                                <p className="font-mono text-xs font-bold text-[#E32626]">
-                                  {formatVND(variant?.price ?? product.price)}
-                                </p>
+                                <div className="mt-0.5">
+                                  <SplitPrice
+                                    amount={variant?.price ?? product.price}
+                                    size="xs"
+                                    className="text-[#E32626]"
+                                  />
+                                </div>
                               </div>
                               <button
                                 type="button"
@@ -732,20 +637,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         Nhận tại cửa hàng
                       </button>
                     </div>
-                    <div className="mt-3 flex items-start gap-2 text-xs">
-                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#F97316]" />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium text-[#526178]">
-                          {deliveryMethod === 'delivery' ? 'Địa chỉ nhận hàng' : 'Điểm nhận hàng'}
-                        </p>
-                        <p className="mt-0.5 text-[#F97316]">
-                          {deliveryMethod === 'delivery'
-                            ? 'Bổ sung thông tin nhận hàng ở bước tiếp theo'
-                            : 'Chọn khu vực nhận tại bước tiếp theo'}
-                        </p>
-                      </div>
-                      <ChevronRight className="h-4 w-4 text-[#F97316]" />
-                    </div>
                   </section>
 
                   <section className="rounded-xl bg-white p-3">
@@ -770,33 +661,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         Nhân viên sẽ kiểm tra và xác nhận mã giảm giá khi liên hệ xác nhận đơn.
                       </p>
                     )}
-                    <div className="mt-2 flex items-center justify-between border-t border-[#E8EBF0] pt-3 text-sm text-[#526178]">
-                      <span className="flex items-center gap-2">
-                        <Gift className="h-4 w-4 text-[#EAB308]" />
-                        {quickFillInfo ? (
-                          <span>
-                            Tài khoản <strong className="text-[#172033]">{quickFillInfo.name}</strong>
-                          </span>
-                        ) : (
-                          'Dùng điểm Quà Tặng VIP'
-                        )}
-                      </span>
-                      {quickFillInfo ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-semibold text-[#15803D]">
-                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          Đã đăng nhập
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={onRequestLogin}
-                          aria-label="Đăng nhập để dùng điểm Quà Tặng VIP"
-                          className="relative h-5 w-10 rounded-full bg-[#E8EDF3] transition-colors hover:bg-[#D6E8FC]"
-                        >
-                          <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full border border-[#CBD5E1] bg-white shadow-sm" />
-                        </button>
-                      )}
-                    </div>
                   </section>
 
                   <section className="rounded-xl bg-white p-4">
@@ -804,22 +668,24 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <div className="space-y-3 text-xs text-[#64748B]">
                       <div className="flex justify-between gap-3">
                         <span>Tổng tiền hàng</span>
-                        <span className="font-mono text-[#344054]">{formatVND(subtotal)}</span>
+                        <SplitPrice amount={subtotal} size="xs" className="text-[#344054]" />
                       </div>
                       <div className="flex justify-between gap-3">
                         <span>{deliveryMethod === 'pickup' ? 'Nhận tại cửa hàng' : 'Phí giao hàng'}</span>
-                        <span className="font-mono text-[#344054]">
-                          {shippingFee === 0 ? 'Miễn phí' : formatVND(shippingFee)}
-                        </span>
+                        {shippingFee === 0 ? (
+                          <span className="font-mono text-[#344054]">Miễn phí</span>
+                        ) : (
+                          <SplitPrice amount={shippingFee} size="xs" className="text-[#344054]" />
+                        )}
                       </div>
                       {deliveryMethod === 'delivery' && remainingForFreeShip > 0 && (
                         <p className="rounded-md bg-[#F8FAFC] p-2 text-[11px] leading-relaxed">
                           Mua thêm {formatVND(remainingForFreeShip)} để được miễn phí giao hàng.
                         </p>
                       )}
-                      <div className="flex justify-between border-t border-[#E8EBF0] pt-3 text-sm font-bold text-[#344054]">
+                      <div className="flex items-center justify-between border-t border-[#E8EBF0] pt-3 text-sm font-bold text-[#344054]">
                         <span>Tổng thanh toán</span>
-                        <span className="font-mono">{formatVND(total)}</span>
+                        <SplitPrice amount={total} size="md" className="text-[#E32626]" />
                       </div>
                     </div>
                     <button
@@ -1049,52 +915,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   />
                 </label>
               </section>
-
-              {quickFillInfo ? (
-                <section className="mt-2 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] px-3 py-3 sm:m-4 sm:mx-6 sm:px-4 sm:py-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-[#15803D] sm:text-sm">
-                        <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="truncate">
-                          Đã đăng nhập: {quickFillInfo.name} · {quickFillInfo.phone}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-[#166534]">
-                        {quickFillInfo.address
-                          ? `Địa chỉ đã lưu: ${quickFillInfo.address}`
-                          : 'Thông tin họ tên và số điện thoại đã được lấy nhanh từ tài khoản.'}
-                      </p>
-                      {quickFillNotice && (
-                        <p role="status" className="mt-1 text-xs font-medium text-[#15803D]">
-                          {quickFillNotice}
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => applyQuickFill(true)}
-                      className="shrink-0 rounded-lg border border-[#16A34A] bg-white px-3 py-1.5 text-xs font-semibold text-[#15803D] transition-colors hover:bg-[#DCFCE7] cursor-pointer sm:px-3.5 sm:py-2"
-                    >
-                      Lấy nhanh thông tin
-                    </button>
-                  </div>
-                </section>
-              ) : (
-                <section className="mt-2 rounded-xl border border-[#9BC9FF] bg-[#F1F8FF] px-3 py-3 sm:m-4 sm:mx-6 sm:px-4">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[#287FE5]">
-                    <UserRound className="h-4 w-4" />
-                    Đăng nhập
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onRequestLogin}
-                    className="mt-1 text-left text-xs text-[#287FE5] hover:underline sm:text-sm"
-                  >
-                    để lấy nhanh thông tin đã mua trước đó
-                  </button>
-                </section>
-              )}
             </form>
 
             <aside className="min-w-0 rounded-lg border border-[#16A37A] bg-white p-3 sm:p-4 lg:sticky lg:top-4">
@@ -1129,24 +949,26 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         {item.variant.label}
                       </p>
                     </div>
-                    <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-[#172033] tabular-nums">
-                      {formatVND(item.variant.price * item.quantity)}
-                    </span>
+                    <SplitPrice
+                      amount={item.variant.price * item.quantity}
+                      size="xs"
+                      className="shrink-0 text-[#172033]"
+                    />
                   </li>
                 ))}
               </ul>
               <div className="space-y-2 border-t border-[#E1E6ED] pt-3 text-xs">
                 <div className="flex items-center justify-between gap-3 text-[#526178]">
                   <span>Tạm tính</span>
-                  <span className="font-mono text-[#172033] tabular-nums">{formatVND(subtotal)}</span>
+                  <SplitPrice amount={subtotal} size="xs" className="text-[#172033]" />
                 </div>
                 <div className="flex items-center justify-between gap-3 text-[#526178]">
                   <span>Phí giao hàng</span>
-                  <span className="font-mono text-[#172033] tabular-nums">{formatVND(shippingFee)}</span>
+                  <SplitPrice amount={shippingFee} size="xs" className="text-[#172033]" />
                 </div>
                 <div className="flex items-center justify-between gap-3 border-t border-[#E1E6ED] pt-2 text-sm">
                   <span className="text-[#526178]">Tổng cộng</span>
-                  <strong className="font-mono text-[#009B70] tabular-nums">{formatVND(total)}</strong>
+                  <SplitPrice amount={total} size="sm" className="text-[#009B70]" />
                 </div>
               </div>
               <button
@@ -1239,7 +1061,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           </div>
                           <div>
                             <dt className="text-[#64748B]">Số tiền</dt>
-                            <dd className="font-mono font-bold text-[#009B70]">{formatVND(confirmedOrder.total)}</dd>
+                            <dd className="mt-0.5">
+                              <SplitPrice amount={confirmedOrder.total} size="sm" className="text-[#009B70]" />
+                            </dd>
                           </div>
                           <div>
                             <dt className="text-[#64748B]">Nội dung chuyển khoản</dt>
@@ -1298,9 +1122,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           <p className="line-clamp-2 text-xs leading-relaxed text-[#172033]">{item.productName}</p>
                           <p className="mt-0.5 line-clamp-2 text-[11px] text-[#718096]">{item.variantLabel}</p>
                         </div>
-                        <span className="shrink-0 whitespace-nowrap font-mono text-xs text-[#172033] tabular-nums">
-                          {formatVND(item.unitPrice * item.quantity)}
-                        </span>
+                        <SplitPrice
+                          amount={item.unitPrice * item.quantity}
+                          size="xs"
+                          className="shrink-0 text-[#172033]"
+                        />
                       </li>
                     );
                   })}
@@ -1308,15 +1134,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <div className="space-y-2 border-t border-[#E1E6ED] pt-3 text-xs">
                   <div className="flex items-center justify-between gap-3 text-[#526178]">
                     <span>Tạm tính</span>
-                    <span className="font-mono text-[#172033] tabular-nums">{formatVND(confirmedOrder.subtotal)}</span>
+                    <SplitPrice amount={confirmedOrder.subtotal} size="xs" className="text-[#172033]" />
                   </div>
                   <div className="flex items-center justify-between gap-3 text-[#526178]">
                     <span>Phí giao hàng</span>
-                    <span className="font-mono text-[#172033] tabular-nums">{formatVND(confirmedOrder.shippingFee)}</span>
+                    <SplitPrice amount={confirmedOrder.shippingFee} size="xs" className="text-[#172033]" />
                   </div>
                   <div className="flex items-center justify-between gap-3 border-t border-[#E1E6ED] pt-2 text-sm">
                     <span className="text-[#526178]">Tổng cộng</span>
-                    <strong className="font-mono text-[#009B70] tabular-nums">{formatVND(confirmedOrder.total)}</strong>
+                    <SplitPrice amount={confirmedOrder.total} size="sm" className="text-[#009B70]" />
                   </div>
                 </div>
               </aside>

@@ -105,6 +105,17 @@ export interface AdminProduct {
   originalPrice?: number;
   promoPrice?: number;
   discountPercent?: number;
+  flashSaleActive?: boolean;
+  flashSaleStartedAt?: string;
+  flashSaleEndsAt?: string;
+  flashSaleRegularPrice?: number;
+  flashSaleRegularOriginalPrice?: number;
+  flashSaleRegularPromoPrice?: number;
+  flashSaleRegularVariantPrices?: {
+    variantId: string;
+    price: number;
+    originalPrice?: number;
+  }[];
   stockQuantity: number;
   minStockThreshold: number;
   isPublished: boolean;

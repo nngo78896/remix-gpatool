@@ -10,13 +10,14 @@ import { AdminAuthProvider, useAdminAuth } from './hooks/useAdminAuth';
 import { useAdminNavigation } from './hooks/useAdminNavigation';
 import { AdminLayout } from './layouts/AdminLayout';
 import { AnalyticsTrafficPage } from './pages/analytics/AnalyticsTrafficPage';
+import { ActivityLogsPage } from './pages/activity-logs/ActivityLogsPage';
 import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { CatalogClassificationPage } from './pages/catalog/CatalogClassificationPage';
 import { ContentHubTab, ContentManagementPage } from './pages/content/ContentManagementPage';
 import { DashboardOverviewPage } from './pages/dashboard/DashboardOverviewPage';
+import { EmployeesRbacPage } from './pages/employees/EmployeesRbacPage';
 import { InventoryPage } from './pages/inventory/InventoryPage';
 import { OrdersPage } from './pages/orders/OrdersPage';
-import { PeopleHubTab, PeopleManagementPage } from './pages/people/PeopleManagementPage';
 import { ProductsPage } from './pages/products/ProductsPage';
 import { ReportsCenterPage } from './pages/reports/ReportsCenterPage';
 import { SettingsHubTab, SettingsPage } from './pages/settings/SettingsPage';
@@ -145,9 +146,6 @@ const AdminShell: React.FC = () => {
         canView('video_reviews')
       );
     }
-    if (routeId === 'customers' || routeId === 'employees' || routeId === 'activity_logs') {
-      return canView('customers') || canView('employees') || canView('activity_logs');
-    }
     if (routeId === 'settings' || routeId === 'seo' || routeId === 'promotions') {
       return canView('settings') || canView('seo') || canView('promotions');
     }
@@ -251,22 +249,10 @@ const AdminShell: React.FC = () => {
         return <OrdersPage onToast={showToast} />;
       case 'inventory':
         return <InventoryPage onToast={showToast} />;
-      case 'customers':
       case 'employees':
-      case 'activity_logs': {
-        const defaultPeopleTab: PeopleHubTab =
-          currentRoute.id === 'employees'
-            ? 'employees'
-            : currentRoute.id === 'activity_logs'
-              ? 'activity_logs'
-              : 'customers';
-        return (
-          <PeopleManagementPage
-            onToast={showToast}
-            initialTab={(intentTab as PeopleHubTab) || defaultPeopleTab}
-          />
-        );
-      }
+        return <EmployeesRbacPage onToast={showToast} />;
+      case 'activity_logs':
+        return <ActivityLogsPage onToast={showToast} />;
       case 'settings':
       case 'seo':
       case 'promotions': {

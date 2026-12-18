@@ -104,35 +104,35 @@ export const ContentManagementPage: React.FC<{
     if (canView('merchandising') || canView('content')) {
       list.push({
         id: 'layout',
-        label: 'A. Bố cục website',
+        label: 'Bố cục trang chủ',
         icon: <Layers className="h-3.5 w-3.5" />,
       });
     }
     if (canView('banners')) {
       list.push({
         id: 'banners',
-        label: 'B. Banner',
+        label: 'Banner & Slider',
         icon: <ImageIcon className="h-3.5 w-3.5" />,
       });
     }
     if (canView('articles')) {
       list.push({
         id: 'articles',
-        label: 'C. Bài viết',
+        label: 'Bài viết & Tin tức',
         icon: <Newspaper className="h-3.5 w-3.5" />,
       });
     }
     if (canView('video_reviews') || canView('content')) {
       list.push({
         id: 'video_other',
-        label: 'D. Video & Trang tĩnh',
+        label: 'Video & Trang tĩnh',
         icon: <Video className="h-3.5 w-3.5" />,
       });
     }
     if (canView('content') || canView('products') || canView('banners') || canView('articles')) {
       list.push({
         id: 'media',
-        label: 'E. Thư viện media',
+        label: 'Thư viện Media',
         icon: <FileText className="h-3.5 w-3.5" />,
       });
     }
@@ -306,28 +306,37 @@ export const ContentManagementPage: React.FC<{
                     <button
                       type="button"
                       onClick={() => setPreviewItem(block)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#E4E4E7] px-2.5 py-1.5 font-medium hover:border-[#0A0A0A] cursor-pointer"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 font-medium text-[#0F172A] hover:border-[#0F172A] cursor-pointer whitespace-nowrap"
                     >
-                      <Eye className="h-3.5 w-3.5" />
-                      <span>Xem trước</span>
+                      <Eye className="h-3.5 w-3.5 text-[#64748B]" />
+                      <span>Xem</span>
                     </button>
                     {can('content', 'edit') && (
                       <>
                         <button
                           type="button"
-                          onClick={() => handleToggleVisible(block)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] hover:bg-[#F4F4F5] cursor-pointer"
-                          title={block.isVisible ? 'Ẩn' : 'Hiển thị'}
+                          onClick={() => setEditing(block)}
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 font-medium text-[#0F172A] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer whitespace-nowrap"
                         >
-                          {block.isVisible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                          <Edit3 className="h-3.5 w-3.5" />
+                          <span>Sửa</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => setEditing(block)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer"
-                          title="Chỉnh sửa"
+                          onClick={() => handleToggleVisible(block)}
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 font-medium text-[#475569] hover:border-[#0F172A] cursor-pointer whitespace-nowrap"
                         >
-                          <Edit3 className="h-3.5 w-3.5" />
+                          {block.isVisible ? (
+                            <>
+                              <EyeOff className="h-3.5 w-3.5" />
+                              <span>Ẩn</span>
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="h-3.5 w-3.5 text-[#15803D]" />
+                              <span>Hiện</span>
+                            </>
+                          )}
                         </button>
                       </>
                     )}
@@ -335,10 +344,10 @@ export const ContentManagementPage: React.FC<{
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(block)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
-                        title="Xóa"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#FECACA] bg-white px-2.5 font-medium text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer whitespace-nowrap"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
+                        <span>Xóa</span>
                       </button>
                     )}
                   </div>
@@ -567,13 +576,13 @@ export const ContentManagementPage: React.FC<{
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2.5 sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-2.5 sm:p-4"
           onClick={() => setEditing(null)}
         >
           <form
             onSubmit={handleSaveBlock}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-[#E4E4E7] bg-white p-4 sm:p-6 shadow-2xl space-y-3 text-xs"
+            className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-6 shadow-md space-y-3 text-xs"
           >
             <div className="flex items-center justify-between border-b border-[#F4F4F5] pb-3">
               <h2 className="text-sm sm:text-base font-bold">
@@ -723,12 +732,12 @@ export const ContentManagementPage: React.FC<{
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2.5 sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-2.5 sm:p-4"
           onClick={() => setPreviewItem(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-[#E4E4E7] bg-white p-4 sm:p-6 shadow-2xl space-y-3.5 sm:space-y-4"
+            className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-6 shadow-md space-y-3.5 sm:space-y-4"
           >
             <div className="flex items-center justify-between border-b border-[#F4F4F5] pb-3">
               <span className="text-xs font-semibold uppercase text-[#DC2626]">

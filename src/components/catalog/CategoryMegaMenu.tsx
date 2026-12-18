@@ -39,6 +39,7 @@ import { formatVND, normalizeVietnameseText } from '../../utils/formatters';
 import { getCategoryUrl, getProductUrl } from '../../utils/seoUrls';
 import { BrandShowcaseCard, MEGA_MENU_SHOWCASE_BRANDS } from '../common/BrandThumb';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 
 interface CategoryMegaMenuProps {
   activeCategoryId: string;
@@ -514,8 +515,8 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
                           <div className="line-clamp-2 text-xs font-semibold leading-snug text-[#0A0A0A] group-hover:text-[#DC2626]">
                             {product.name}
                           </div>
-                          <div className="mt-1 font-mono text-xs font-bold text-[#DC2626] tabular-nums">
-                            {formatVND(product.price)}
+                          <div className="mt-1">
+                            <SplitPrice amount={product.price} size="xs" className="text-[#DC2626]" />
                           </div>
                         </div>
                       </a>
@@ -678,8 +679,8 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
                           <div className="line-clamp-2 text-xs font-semibold text-[#0A0A0A]">
                             {product.name}
                           </div>
-                          <div className="mt-0.5 font-mono text-xs font-bold text-[#DC2626] tabular-nums">
-                            {formatVND(product.price)}
+                          <div className="mt-0.5">
+                            <SplitPrice amount={product.price} size="xs" className="text-[#DC2626]" />
                           </div>
                         </div>
                       </button>

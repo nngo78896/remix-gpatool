@@ -16,6 +16,7 @@ import {
 import { formatVND, normalizeVietnameseText } from '../../utils/formatters';
 import { BrandLogoMark, MEGA_MENU_SHOWCASE_BRANDS } from '../common/BrandThumb';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 import { GpaLogoMark } from '../layout/Header';
 import { CategoryIcon, resolveSubItemImageUrl } from './CategoryMegaMenu';
 
@@ -515,8 +516,8 @@ export const MobileCategoryDrawer: React.FC<MobileCategoryDrawerProps> = ({
                           <div className="line-clamp-1 text-[11px] font-semibold text-[#0A0A0A]">
                             {product.name}
                           </div>
-                          <div className="font-mono text-[11px] font-bold text-[#DC2626] tabular-nums">
-                            {formatVND(product.price)}
+                          <div className="mt-0.5">
+                            <SplitPrice amount={product.price} size="xs" className="text-[#DC2626]" />
                           </div>
                         </div>
                       </button>
@@ -705,8 +706,8 @@ export const MobileCategoryDrawer: React.FC<MobileCategoryDrawerProps> = ({
                           <div className="line-clamp-2 text-[11px] font-semibold leading-snug text-[#0A0A0A]">
                             {product.name}
                           </div>
-                          <div className="mt-0.5 font-mono text-[11px] font-bold text-[#DC2626] tabular-nums">
-                            {formatVND(product.price)}
+                          <div className="mt-0.5">
+                            <SplitPrice amount={product.price} size="xs" className="text-[#DC2626]" />
                           </div>
                         </div>
                       </button>

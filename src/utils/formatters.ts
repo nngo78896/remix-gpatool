@@ -16,6 +16,24 @@ export function formatVND(amount: number): string {
 }
 
 /**
+ * Tách giá tiền VNĐ thành phần số chính (hàng chục -> 2 số, trăm -> 3 số, triệu -> 4 số,
+ * chục triệu -> 5 số, trăm triệu -> 6 số), phần đuôi (.000) nhỏ nằm phía trên và đơn vị đ.
+ */
+export function splitVndPriceParts(amount: number): { main: string; sup: string; unit: string } {
+  const safeAmount = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
+  const formatted = new Intl.NumberFormat('vi-VN').format(safeAmount);
+  const lastDotIndex = formatted.lastIndexOf('.');
+  if (lastDotIndex > 0) {
+    return {
+      main: formatted.slice(0, lastDotIndex),
+      sup: formatted.slice(lastDotIndex),
+      unit: 'đ',
+    };
+  }
+  return { main: formatted, sup: '', unit: 'đ' };
+}
+
+/**
  * Tính phần trăm tiết kiệm giữa giá gốc và giá bán hiện tại.
  */
 export function calcDiscountPercent(price: number, originalPrice?: number): number | null {

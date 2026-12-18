@@ -32,6 +32,7 @@ import { Product, ProductVariant } from '../../types/store';
 import { calcDiscountPercent, formatVND, getPowerSourceLabel } from '../../utils/formatters';
 import { BrandLogoMark } from '../common/BrandThumb';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 
 /**
  * [FE-18-S01] Purpose: Defines the props contract for product detail modal.
@@ -269,12 +270,12 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
 
         <div className="p-3 pb-28 sm:p-7 sm:pb-32">
-          {/* Khu vực mua hàng chính (2 cột cân đối) */}
+          {/* Khu vực mua hàng chính (Ảnh lớn + Cột mua hàng) */}
           <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12 lg:gap-8">
-            {/* Cột trái: Ảnh sản phẩm & 3 điểm nhấn kỹ thuật */}
-            <div className="space-y-3 sm:space-y-4 lg:col-span-6">
-              <div className="flex items-center gap-1.5 sm:gap-3">
-                <div className="flex w-[48px] shrink-0 flex-col items-center gap-1 sm:w-[84px]">
+            {/* Cột trái: Ảnh sản phẩm & video */}
+            <div className="space-y-3 sm:space-y-4 lg:col-span-7">
+              <div className="flex items-center gap-2 sm:gap-3.5">
+                <div className="flex w-[56px] shrink-0 flex-col items-center gap-1 sm:w-[88px]">
                   <button
                     type="button"
                     onClick={() => scrollGallery(-1)}
@@ -286,7 +287,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   </button>
                   <div
                     ref={galleryRailRef}
-                    className="flex max-h-[210px] w-full flex-col gap-1.5 overflow-y-auto no-scrollbar sm:max-h-[390px] sm:gap-2"
+                    className="flex max-h-[280px] w-full flex-col gap-1.5 overflow-y-auto no-scrollbar sm:max-h-[450px] lg:max-h-[460px] sm:gap-2"
                   >
                     <button
                       type="button"
@@ -365,7 +366,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <ChevronDown className="h-4 w-4" />
                   </button>
                 </div>
-                <div className="relative aspect-[4/3] max-h-[250px] min-w-0 flex-1 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white sm:aspect-auto sm:max-h-none sm:h-[390px] lg:h-[440px]">
+                <div className="relative aspect-square max-h-[340px] min-w-0 flex-1 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white sm:aspect-auto sm:max-h-none sm:h-[460px] lg:h-[520px]">
                   {activeGalleryIndex === 0 ? (
                     product.videoUrl ? (
                       <video
@@ -475,36 +476,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </div>
               </div>
 
-              {/* 3 ô thông số nổi bật giúp đọc lướt cực nhanh */}
-              <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3 sm:gap-2.5">
-                <div className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-2.5 sm:p-3">
-                  <div className="text-[10.5px] font-medium text-[#52525B] sm:text-[11px]">Nguồn năng lượng</div>
-                  <div className="mt-0.5 text-xs font-semibold text-[#0A0A0A] sm:mt-1">
-                    {product.highlights.powerOrVoltage}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-2.5 sm:p-3">
-                  <div className="text-[10.5px] font-medium text-[#52525B] sm:text-[11px]">Hiệu năng</div>
-                  <div className="mt-0.5 text-xs font-semibold text-[#0A0A0A] sm:mt-1">
-                    {product.highlights.performance}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-2.5 sm:p-3">
-                  <div className="text-[10.5px] font-medium text-[#52525B] sm:text-[11px]">Trọng lượng</div>
-                  <div className="mt-0.5 text-xs font-semibold text-[#0A0A0A] sm:mt-1">
-                    {product.highlights.weight}
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3 text-xs text-[#27272A] sm:space-y-2 sm:p-4 sm:text-sm">
-                <div className="font-semibold text-[#0A0A0A]">Phù hợp cho công việc:</div>
-                <p>{product.recommendedFor}</p>
-              </div>
             </div>
 
             {/* Cột phải: Khối chọn biến thể, giá bán và nút đặt mua */}
-            <div className="space-y-4 sm:space-y-5 lg:col-span-6">
+            <div className="space-y-4 sm:space-y-5 lg:col-span-5">
               <div>
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#52525B] sm:gap-3 sm:text-xs">
                   <span className="inline-flex items-center gap-1 font-semibold text-[#0A0A0A]">
@@ -554,11 +529,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {(() => {
                 const effectiveInStock = product.inStock && activeVariant.inStock;
                 return (
-                  <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3 sm:p-4">
+                  <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3.5 sm:p-4">
                     <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3">
-                      <span className="font-mono text-xl font-bold text-[#DC2626] tabular-nums sm:text-3xl">
-                        {formatVND(activeVariant.price)}
-                      </span>
+                      <SplitPrice
+                        amount={activeVariant.price}
+                        size="pdp"
+                        className="text-[#D70018]"
+                      />
                       {activeVariant.originalPrice &&
                         activeVariant.originalPrice > activeVariant.price && (
                           <>
@@ -615,9 +592,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         <span className="text-xs font-medium text-[#0A0A0A] sm:text-sm">
                           {variant.label}
                         </span>
-                        <span className="shrink-0 font-mono text-xs font-bold text-[#DC2626] tabular-nums sm:text-sm">
-                          {formatVND(variant.price)}
-                        </span>
+                        <SplitPrice
+                          amount={variant.price}
+                          size="xs"
+                          className="shrink-0 text-[#DC2626] sm:text-sm"
+                        />
                       </button>
                     );
                   })}
@@ -868,9 +847,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         <h4 className="mt-0.5 line-clamp-2 min-h-8 text-xs font-semibold text-[#18181B] sm:mt-1 sm:min-h-10 sm:text-sm">
                           {item.name}
                         </h4>
-                        <span className="mt-1.5 block font-mono text-xs font-bold text-[#DC2626] sm:mt-2 sm:text-sm">
-                          {formatVND(variant.price)}
-                        </span>
+                        <div className="mt-1.5 sm:mt-2">
+                          <SplitPrice
+                            amount={variant.price}
+                            size="sm"
+                            className="text-[#DC2626]"
+                          />
+                        </div>
                       </div>
                     </button>
                     <button
@@ -987,14 +970,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <p className="max-w-[360px] truncate text-sm font-semibold text-[#18181B]">
                 {product.name}
               </p>
-              <p className="font-mono text-sm font-bold text-[#DC2626]">
-                {formatVND(activeVariant.price)}
-              </p>
+              <div className="mt-0.5">
+                <SplitPrice amount={activeVariant.price} size="sm" className="text-[#DC2626]" />
+              </div>
             </div>
           </div>
           <div className="flex w-full items-center justify-between gap-2 sm:hidden">
             <p className="min-w-0 flex-1 truncate text-xs font-semibold text-[#18181B]">{product.name}</p>
-            <p className="shrink-0 font-mono text-xs font-bold text-[#DC2626]">{formatVND(activeVariant.price)}</p>
+            <SplitPrice amount={activeVariant.price} size="xs" className="shrink-0 text-[#DC2626]" />
           </div>
           <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto">
             <button

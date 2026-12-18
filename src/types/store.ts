@@ -91,9 +91,12 @@ export interface Product {
   versionLabel?: string;
   /** Nhóm danh mục nổi bật (map với 16 danh mục trong Khám phá Danh mục nổi bật) */
   featuredGroup?: string;
-  /** Đánh dấu sản phẩm thuộc Combo Giá tốt hoặc Deal hời mỗi ngày */
+  /** Đánh dấu sản phẩm thuộc Combo Giá tốt, Deal hời hoặc Flash Sale 24h */
   isCombo?: boolean;
   isDailyDeal?: boolean;
+  isFlashSale?: boolean;
+  flashSaleStartedAt?: string;
+  flashSaleEndsAt?: string;
   /** Thẻ phụ phục vụ lọc nhanh trong từng khối giao diện (Máy hàn, Phụ kiện hàn, Hút bụi...) */
   showcaseTag?: string;
   /** 3 thông số nổi bật nhất hiển thị trên thẻ hoặc bảng so sánh */

@@ -19,8 +19,8 @@ import {
 import { useLiveCatalog } from '../../data/liveCatalog';
 import { requestTechnicalAdvice } from '../../services/apiClient';
 import { Product } from '../../types/store';
-import { formatVND } from '../../utils/formatters';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 
 /**
  * [FE-05-S01] Purpose: Defines the props contract for technical advisor modal.
@@ -311,8 +311,8 @@ export const TechnicalAdvisorModal: React.FC<TechnicalAdvisorModalProps> = ({
                           <div className="truncate text-sm font-semibold text-[#0F172A]">
                             {product.name}
                           </div>
-                          <div className="mt-1 font-mono text-sm font-bold text-[#DC2626] tabular-nums">
-                            {formatVND(product.price)}
+                          <div className="mt-1">
+                            <SplitPrice amount={product.price} size="sm" className="text-[#DC2626]" />
                           </div>
                         </div>
                       </button>

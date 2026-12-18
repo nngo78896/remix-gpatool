@@ -39,6 +39,7 @@ import {
 import { inferCategoryVisualKind } from '../../utils/categoryHierarchy';
 import { formatVND } from '../../utils/formatters';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 
 /**
  * [FE-11-S01] Purpose: Defines the props contract for community media section.
@@ -554,8 +555,8 @@ export const CommunityMediaSection: React.FC<CommunityMediaSectionProps> = ({
                     <div className="mt-1 text-sm font-bold text-[#0A0A0A]">
                       {tikTokLinkedProduct.name}
                     </div>
-                    <div className="mt-1 font-mono text-base font-bold text-[#DC2626]">
-                      {formatVND(tikTokLinkedProduct.price)}
+                    <div className="mt-1">
+                      <SplitPrice amount={tikTokLinkedProduct.price} size="md" className="text-[#DC2626]" />
                     </div>
                     <div className="mt-3 flex gap-2">
                       <button
@@ -638,8 +639,8 @@ export const CommunityMediaSection: React.FC<CommunityMediaSectionProps> = ({
                   <div className="truncate text-xs font-bold text-[#0A0A0A]">
                     {newsLinkedProduct.name}
                   </div>
-                  <div className="font-mono text-sm font-bold text-[#DC2626]">
-                    {formatVND(newsLinkedProduct.price)}
+                  <div className="mt-0.5">
+                    <SplitPrice amount={newsLinkedProduct.price} size="sm" className="text-[#DC2626]" />
                   </div>
                 </div>
                 <button

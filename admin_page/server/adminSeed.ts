@@ -1074,6 +1074,15 @@ const NESTED_SUBCATEGORY_BRANCHES: {
       { label: 'Máy mài góc dùng điện', imageUrl: PUBLIC_IMAGES.angleGrinder },
     ],
   },
+  {
+    rootId: 'may-han-phu-kien',
+    parentId: 'may-han-phu-kien__may-han-mig',
+    level: 3,
+    children: [
+      { label: 'Máy hàn MIG không dây', imageUrl: PUBLIC_IMAGES.migWelder },
+      { label: 'Máy hàn MIG dùng khí CO2', imageUrl: PUBLIC_IMAGES.migWelder },
+    ],
+  },
 ];
 
 function makeChildCategoryRecord(
@@ -1597,6 +1606,7 @@ export function ensureCategoryTreeAndProductLinks(db: AdminDatabaseSchema): bool
     }
   }
 
+  let missingProductLinks = false;
   for (const p of db.products) {
     if (
       !Array.isArray(p.categoryIds) ||
@@ -1605,13 +1615,14 @@ export function ensureCategoryTreeAndProductLinks(db: AdminDatabaseSchema): bool
       !Array.isArray(p.brands) ||
       p.brands.length === 0
     ) {
+      missingProductLinks = true;
       changed = true;
     }
   }
 
-  if (changed || (db.version ?? 1) < 5) {
+  if (missingProductLinks || (db.version ?? 1) < 5) {
     linkSeededProductsToCategories(db.products, db.categories);
-    if (cleanVerifiedInferredParentCategories(db.products, db.categories)) {
+    if ((db.version ?? 1) < 5 && cleanVerifiedInferredParentCategories(db.products, db.categories)) {
       changed = true;
     }
     db.version = 5;

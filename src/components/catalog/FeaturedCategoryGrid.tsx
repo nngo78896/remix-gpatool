@@ -1,13 +1,15 @@
 /**
  * @file src/components/catalog/FeaturedCategoryGrid.tsx
- * @description Khu vực "Khám phá Danh mục nổi bật" (đồng bộ động danh mục nổi bật và danh mục mới từ trang Quản trị Admin).
- * [FE-14] Purpose: Displays featured category tiles and emits category selection events.
+ * @description Dải danh mục kiểu mới dạng thẻ tròn (theo bố cục mẫu ảnh 1 với khung ảnh hình tròn),
+ * đặt ngay bên dưới khung Flash Sale trên trang chủ Storefront.
+ * [FE-14] Purpose: Displays circular category tiles in a multi-column showcase strip.
  * Related: App.tsx, data/storeShowcase.ts, types/store.ts, utils/categoryHierarchy.ts.
  */
 
 import React, { useMemo } from 'react';
 import { LayoutGrid } from 'lucide-react';
 import { useLiveCatalog } from '../../data/liveCatalog';
+import { FEATURED_CATEGORIES_16 } from '../../data/storeShowcase';
 import { FeaturedCategoryItem } from '../../types/store';
 import { buildMergedFeaturedCategories } from '../../utils/categoryHierarchy';
 import { getFeaturedCategoryUrl } from '../../utils/seoUrls';
@@ -20,43 +22,57 @@ interface FeaturedCategoryGridProps {
 export const FeaturedCategoryGrid: React.FC<FeaturedCategoryGridProps> = ({
   onSelectFeaturedCategory,
 }) => {
-  const { categories: liveCategories, loaded: liveCatalogLoaded } = useLiveCatalog();
+  const {
+    categories: liveCategories,
+    products: liveProducts,
+    loaded: liveCatalogLoaded,
+  } = useLiveCatalog();
 
-  const visibleFeaturedCategories = useMemo(
-    () => buildMergedFeaturedCategories(liveCategories, liveCatalogLoaded),
-    [liveCategories, liveCatalogLoaded]
-  );
+  const visibleCircularCategories = useMemo(() => {
+    const merged = buildMergedFeaturedCategories(liveCategories, liveCatalogLoaded);
+    const seenIds = new Set(merged.map((c) => c.id));
+    const extras = FEATURED_CATEGORIES_16.filter((cat) => !seenIds.has(cat.id));
+    const combined = [...merged, ...extras];
+
+    // Bổ sung ảnh đại diện thực tế từ sản phẩm cùng nhóm nếu danh mục chưa gắn imageUrl
+    return combined.map((cat) => {
+      if (cat.imageUrl) return cat;
+      const sampleProduct = liveProducts.find(
+        (p) =>
+          Boolean(p.imageUrl) &&
+          (p.featuredGroup === cat.id ||
+            p.categoryId === cat.categoryId ||
+            (p.categoryIds ?? []).includes(cat.categoryId || '') ||
+            p.visualKind === cat.visualKind)
+      );
+      return sampleProduct?.imageUrl ? { ...cat, imageUrl: sampleProduct.imageUrl } : cat;
+    });
+  }, [liveCategories, liveCatalogLoaded, liveProducts]);
 
   return (
     <section
       id="kham-pha-danh-muc"
-      aria-label="Khám phá danh mục nổi bật"
-      className="scroll-mt-[100px] sm:scroll-mt-[124px] mx-auto max-w-[1360px] px-3 py-4 sm:px-6 sm:py-5 lg:px-8"
+      aria-label="Danh mục sản phẩm"
+      className="scroll-mt-[100px] sm:scroll-mt-[124px] mx-auto max-w-[1360px] px-3 py-2 sm:px-6 sm:py-3 lg:px-8"
     >
-      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-3 sm:p-6">
-        {/* Đầu mục */}
-        <div className="mb-3.5 flex flex-col gap-1.5 border-b border-[#F4F4F5] pb-2.5 sm:mb-5 sm:flex-row sm:items-center sm:justify-between sm:pb-3.5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0A0A0A] text-white">
-              <LayoutGrid className="h-4 w-4 text-[#EF4444]" aria-hidden="true" />
+      {/* Khối danh mục nền sáng gọn gàng với từng danh mục hiển thị thuần logo hình tròn */}
+      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-3.5 shadow-xs sm:p-5">
+        <div className="mb-3.5 flex items-center justify-between gap-2 px-1 sm:mb-4">
+          <div className="flex items-center gap-2">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-white">
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
-            <div>
-              <h2 className="text-base font-bold text-[#0A0A0A] sm:text-xl">
-                Khám phá Danh mục nổi bật
-              </h2>
-              <p className="text-[11px] text-[#52525B] sm:text-xs">
-                Chọn ngành hàng, sau đó chọn danh mục con để xem sản phẩm phù hợp
-              </p>
-            </div>
+            <h2 className="text-sm font-bold text-[#0A0A0A] sm:text-base">
+              Danh mục sản phẩm
+            </h2>
           </div>
-          <span className="text-[11px] font-semibold text-[#DC2626] sm:text-xs">
-            {visibleFeaturedCategories.length} nhóm công cụ chủ lực · Nhấp để mở trang riêng
+          <span className="text-[11px] font-medium text-[#52525B] sm:text-xs">
+            {visibleCircularCategories.length} ngành hàng nổi bật
           </span>
         </div>
 
-        {/* Lưới danh mục */}
-        <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7">
-          {visibleFeaturedCategories.map((cat) => (
+        <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 min-[480px]:grid-cols-4 sm:grid-cols-6 sm:gap-x-4 sm:gap-y-5 lg:grid-cols-8">
+          {visibleCircularCategories.map((cat) => (
             <a
               key={cat.id}
               href={getFeaturedCategoryUrl(cat)}
@@ -64,29 +80,24 @@ export const FeaturedCategoryGrid: React.FC<FeaturedCategoryGridProps> = ({
                 e.preventDefault();
                 onSelectFeaturedCategory(cat);
               }}
-              className="group relative flex aspect-[1.15] min-h-[108px] flex-col items-center overflow-hidden rounded-xl border border-[#E4E4E7] bg-white p-2 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-[#DC2626] hover:shadow-md cursor-pointer sm:aspect-[1.25] sm:min-h-[140px] sm:p-2.5"
+              className="group flex flex-col items-center text-center cursor-pointer"
             >
-              {cat.badgeText && (
-                <span className="absolute top-1.5 right-1.5 z-10 rounded bg-[#DC2626] px-1.5 py-0.5 text-[9px] font-bold text-white sm:text-[10px]">
-                  {cat.badgeText}
-                </span>
-              )}
-
-              <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
+              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E4E4E7] bg-[#FAFAFA] p-2 shadow-xs transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[#DC2626] group-hover:bg-white group-hover:shadow-md sm:h-20 sm:w-20">
                 <ProductImage
                   src={cat.imageUrl}
                   alt={cat.name}
                   visualKind={cat.visualKind}
                   accentColor={cat.accentColor}
+                  compact
                   surface="white"
                   loading="lazy"
-                  className="h-full w-full"
+                  className="h-full w-full rounded-full"
                 />
               </div>
 
-              <h3 className="mt-1 line-clamp-1 w-full text-center text-[11px] font-extrabold uppercase text-[#0A0A0A] transition-colors group-hover:text-[#DC2626] sm:mt-1.5 sm:text-sm">
+              <span className="mt-2 line-clamp-2 text-[11px] font-semibold leading-tight text-[#18181B] transition-colors group-hover:text-[#DC2626] sm:text-xs">
                 {cat.name}
-              </h3>
+              </span>
             </a>
           ))}
         </div>

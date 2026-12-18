@@ -20,6 +20,7 @@ import {
   GitCompareArrows,
   Heart,
   Layers,
+  LayoutGrid,
   MapPin,
   Menu,
   PackageSearch,
@@ -30,12 +31,11 @@ import {
   Store,
   ThumbsUp,
   Truck,
-  User,
   X,
 } from 'lucide-react';
 import { FEATURED_8_BRANDS } from '../../data/categories';
 import { useLiveCatalog } from '../../data/liveCatalog';
-import { Product } from '../../types/store';
+import { Product, VisualKind } from '../../types/store';
 import {
   buildMergedFeaturedCategories,
   buildMergedStoreCategories,
@@ -43,6 +43,7 @@ import {
 import { formatVND, normalizeVietnameseText } from '../../utils/formatters';
 import { BrandThumb } from '../common/BrandThumb';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 
 /**
  * [FE-26-S01] Purpose: Defines the props contract for header.
@@ -55,7 +56,6 @@ interface HeaderProps {
   compareCount: number;
   favoriteCount: number;
   searchQuery: string;
-  currentUser: { name: string; phone: string } | null;
   onSearchChange: (q: string) => void;
   onSearchSubmit: (q: string) => void;
   onSelectProduct: (product: Product) => void;
@@ -64,7 +64,6 @@ interface HeaderProps {
   onOpenCart: () => void;
   onOpenOrderLookup: () => void;
   onGoHome: () => void;
-  onOpenAccount: () => void;
   onOpenCompare: () => void;
   onOpenFavorites: () => void;
   onOpenAdvisor: () => void;
@@ -206,7 +205,6 @@ export const Header: React.FC<HeaderProps> = ({
   compareCount,
   favoriteCount,
   searchQuery,
-  currentUser,
   onSearchChange,
   onSearchSubmit,
   onSelectProduct,
@@ -215,7 +213,6 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenCart,
   onOpenOrderLookup,
   onGoHome,
-  onOpenAccount,
   onOpenCompare,
   onOpenFavorites,
   onOpenAdvisor,
@@ -252,28 +249,6 @@ export const Header: React.FC<HeaderProps> = ({
   const isSingleCharacterQuery = Array.from(normalizedQuery).length === 1;
   const showSuggestions = searchFocused && hasQuery;
 
-  // Từ khóa tìm kiếm phổ biến giúp gợi ý nhanh khi nhập
-  const POPULAR_SEARCH_KEYWORDS = useMemo(
-    () => [
-      'Máy khoan pin',
-      'Máy hàn Mig',
-      'Máy hàn Que',
-      'Máy mài góc',
-      'Máy siết bulong',
-      'Máy rửa xe cao áp',
-      'Máy cân bằng Laser',
-      'Máy hút bụi',
-      'Máy đục bê tông',
-      'Máy cắt sắt',
-      'Bộ mũi khoan',
-      'Đá cắt đá mài',
-      'Pin & Sạc M21',
-      'Bộ tuýp đồ nghề',
-      'Bảo hộ lao động',
-    ],
-    []
-  );
-
   // Tổng hợp danh sách thương hiệu chuẩn để gợi ý
   const allBrands = useMemo(() => {
     return Array.from(
@@ -285,100 +260,111 @@ export const Header: React.FC<HeaderProps> = ({
     );
   }, [liveBrands, liveProducts]);
 
-  // Khi nhập một ký tự, chỉ gợi ý tên sản phẩm và thương hiệu bắt đầu bằng ký tự đó
+  // Gợi ý Danh mục, Sản phẩm và Thương hiệu ngay từ ký tự đầu tiên theo bố cục ảnh mẫu 4
   const searchResults = useMemo(() => {
     if (!hasQuery) {
       return {
-        keywords: [] as string[],
         products: [] as Product[],
-        popularCategories: [] as { id: string; name: string; subtitle: string; isFeatured: boolean }[],
+        popularCategories: [] as {
+          id: string;
+          name: string;
+          isFeatured: boolean;
+          imageUrl?: string;
+          visualKind: VisualKind;
+          accentColor?: string;
+        }[],
         brands: [] as string[],
       };
     }
 
-    const keywords = isSingleCharacterQuery
-      ? []
-      : POPULAR_SEARCH_KEYWORDS.filter((kw) =>
-          normalizeVietnameseText(kw).includes(normalizedQuery)
-        ).slice(0, 5);
+    const matchesTokenOrSubstring = (text: string) => {
+      const norm = normalizeVietnameseText(text);
+      if (!isSingleCharacterQuery) return norm.includes(normalizedQuery);
+      return norm.startsWith(normalizedQuery) || norm.split(/\s+/).some((w) => w.startsWith(normalizedQuery));
+    };
 
-    // Ưu tiên sản phẩm bắt đầu bằng truy vấn, rồi mở rộng kết quả khi có nhiều ký tự
-    const products = liveProducts.map((product) => {
-      const nameNorm = normalizeVietnameseText(product.name);
-      const subNorm = normalizeVietnameseText(
-        `${product.subCategory} ${(product.subCategories ?? []).join(' ')}`
-      );
-      const brandNorm = normalizeVietnameseText(product.brand);
-      const skuText = normalizeVietnameseText(product.variants.map((v) => v.sku).join(' '));
-
-      let priority = 0;
-      if (nameNorm.startsWith(normalizedQuery)) priority = 4;
-      else if (!isSingleCharacterQuery && nameNorm.includes(normalizedQuery)) priority = 3;
-      else if (
-        !isSingleCharacterQuery &&
-        (subNorm.includes(normalizedQuery) || brandNorm.includes(normalizedQuery))
-      ) {
-        priority = 2;
-      } else if (!isSingleCharacterQuery && skuText.includes(normalizedQuery)) {
-        priority = 1;
-      }
-
-      return { product, priority };
-    })
-      .filter((entry) => entry.priority > 0)
-      .sort((a, b) => b.priority - a.priority || b.product.reviewCount - a.product.reviewCount)
-      .map((entry) => entry.product)
-      .slice(0, 6);
-
-    // Ưu tiên danh mục phổ biến (danh mục nổi bật + cây danh mục đồng bộ từ Admin cả cấp 1/2/3)
+    // 1. Danh mục gợi ý (hỗ trợ cả truy vấn 1 ký tự như 'm')
     const mergedFeatured = buildMergedFeaturedCategories(liveCategories, liveCatalogLoaded);
     const mergedStoreCats = buildMergedStoreCategories(liveCategories, liveCatalogLoaded);
 
-    const featuredMatches = isSingleCharacterQuery
-      ? []
-      : mergedFeatured
-          .filter((cat) =>
-            normalizeVietnameseText(`${cat.name} ${cat.tagline}`).includes(normalizedQuery)
-          )
-          .map((cat) => ({
-            id: cat.id,
-            name: cat.name,
-            subtitle: cat.tagline,
-            isFeatured: true,
-          }));
+    const resolveCategoryThumb = (catId: string, preferredImg?: string, fallbackKind: VisualKind = 'drill') => {
+      if (preferredImg) return { imageUrl: preferredImg, visualKind: fallbackKind };
+      const matchedProd = liveProducts.find(
+        (p) =>
+          Boolean(p.imageUrl) &&
+          (p.categoryId === catId ||
+            p.featuredGroup === catId ||
+            (p.categoryIds ?? []).includes(catId) ||
+            normalizeVietnameseText(p.subCategory) === normalizeVietnameseText(catId))
+      );
+      return {
+        imageUrl: matchedProd?.imageUrl,
+        visualKind: matchedProd?.visualKind ?? fallbackKind,
+      };
+    };
 
-    const storeCategoryMatches = isSingleCharacterQuery
-      ? []
-      : mergedStoreCats
-          .filter((cat) => {
-            if (cat.id === 'mua-sam-theo-thuong-hieu') return false;
-            const hay = normalizeVietnameseText(`${cat.name} ${cat.shortName} ${cat.description}`);
-            return hay.includes(normalizedQuery);
-          })
-          .map((cat) => ({
-            id: cat.id,
-            name: cat.name,
-            subtitle: cat.description,
-            isFeatured: false,
-          }));
+    const featuredMatches = mergedFeatured
+      .filter((cat) => matchesTokenOrSubstring(`${cat.name} ${cat.tagline}`))
+      .map((cat) => {
+        const thumb = resolveCategoryThumb(cat.id, cat.imageUrl, cat.visualKind);
+        return {
+          id: cat.id,
+          name: cat.name,
+          isFeatured: true,
+          imageUrl: thumb.imageUrl,
+          visualKind: thumb.visualKind,
+          accentColor: cat.accentColor,
+          score: normalizeVietnameseText(cat.name).startsWith(normalizedQuery) ? 2 : 1,
+        };
+      });
 
-    const subCategoryMatches = isSingleCharacterQuery
-      ? []
-      : liveCategories
-          .filter((cat) => {
-            if (cat.level < 2) return false;
-            const hay = normalizeVietnameseText(`${cat.name} ${cat.description ?? ''}`);
-            return hay.includes(normalizedQuery);
-          })
-          .map((cat) => ({
-            id: cat.id,
-            name: cat.name,
-            subtitle: cat.description || 'Danh mục con sản phẩm',
-            isFeatured: false,
-          }));
+    const storeCategoryMatches = mergedStoreCats
+      .filter((cat) => {
+        if (cat.id === 'mua-sam-theo-thuong-hieu') return false;
+        return matchesTokenOrSubstring(`${cat.name} ${cat.shortName}`);
+      })
+      .map((cat) => {
+        const thumb = resolveCategoryThumb(cat.id, undefined, cat.visualKind);
+        return {
+          id: cat.id,
+          name: cat.shortName || cat.name,
+          isFeatured: false,
+          imageUrl: thumb.imageUrl,
+          visualKind: thumb.visualKind,
+          accentColor: undefined as string | undefined,
+          score: normalizeVietnameseText(cat.shortName || cat.name).startsWith(normalizedQuery) ? 2 : 1,
+        };
+      });
+
+    const subCategoryMatches = liveCategories
+      .filter((cat) => {
+        if (cat.level < 2) return false;
+        return matchesTokenOrSubstring(cat.name);
+      })
+      .map((cat) => {
+        const thumb = resolveCategoryThumb(cat.id, cat.imageUrl, 'drill');
+        return {
+          id: cat.id,
+          name: cat.name,
+          isFeatured: false,
+          imageUrl: thumb.imageUrl,
+          visualKind: thumb.visualKind,
+          accentColor: undefined as string | undefined,
+          score: normalizeVietnameseText(cat.name).startsWith(normalizedQuery) ? 2 : 1,
+        };
+      });
 
     const seenNames = new Set<string>();
-    const popularCategories = [...featuredMatches, ...storeCategoryMatches, ...subCategoryMatches]
+    const popularCategories: {
+      id: string;
+      name: string;
+      isFeatured: boolean;
+      imageUrl?: string;
+      visualKind: VisualKind;
+      accentColor?: string;
+      score: number;
+    }[] = [...featuredMatches, ...storeCategoryMatches, ...subCategoryMatches]
+      .sort((a, b) => b.score - a.score)
       .filter((item) => {
         const key = normalizeVietnameseText(item.name);
         if (seenNames.has(key)) return false;
@@ -387,6 +373,42 @@ export const Header: React.FC<HeaderProps> = ({
       })
       .slice(0, 6);
 
+    // 2. Sản phẩm gợi ý
+    const products = liveProducts
+      .map((product) => {
+        const nameNorm = normalizeVietnameseText(product.name);
+        const subNorm = normalizeVietnameseText(
+          `${product.subCategory} ${(product.subCategories ?? []).join(' ')}`
+        );
+        const brandNorm = normalizeVietnameseText(product.brand);
+        const skuText = normalizeVietnameseText(product.variants.map((v) => v.sku).join(' '));
+
+        let priority = 0;
+        if (nameNorm.startsWith(normalizedQuery)) priority = 4;
+        else if (
+          isSingleCharacterQuery
+            ? nameNorm.split(/\s+/).some((w) => w.startsWith(normalizedQuery)) ||
+              brandNorm.startsWith(normalizedQuery)
+            : nameNorm.includes(normalizedQuery)
+        ) {
+          priority = 3;
+        } else if (
+          !isSingleCharacterQuery &&
+          (subNorm.includes(normalizedQuery) || brandNorm.includes(normalizedQuery))
+        ) {
+          priority = 2;
+        } else if (!isSingleCharacterQuery && skuText.includes(normalizedQuery)) {
+          priority = 1;
+        }
+
+        return { product, priority };
+      })
+      .filter((entry) => entry.priority > 0)
+      .sort((a, b) => b.priority - a.priority || b.product.reviewCount - a.product.reviewCount)
+      .map((entry) => entry.product)
+      .slice(0, 6);
+
+    // 3. Thương hiệu gợi ý
     const brands = allBrands
       .filter((brand) =>
         isSingleCharacterQuery
@@ -395,9 +417,8 @@ export const Header: React.FC<HeaderProps> = ({
       )
       .slice(0, 4);
 
-    return { keywords, products, popularCategories, brands };
+    return { products, popularCategories, brands };
   }, [
-    POPULAR_SEARCH_KEYWORDS,
     allBrands,
     hasQuery,
     isSingleCharacterQuery,
@@ -408,7 +429,6 @@ export const Header: React.FC<HeaderProps> = ({
   ]);
 
   const totalMatches =
-    searchResults.keywords.length +
     searchResults.products.length +
     searchResults.popularCategories.length +
     searchResults.brands.length;
@@ -653,92 +673,12 @@ export const Header: React.FC<HeaderProps> = ({
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      {/* 0. Gợi ý từ khóa tìm kiếm phổ biến */}
-                      {searchResults.keywords.length > 0 && (
-                        <div>
-                          <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#52525B]">
-                            Từ khóa gợi ý
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            {searchResults.keywords.map((keyword) => (
-                              <button
-                                key={keyword}
-                                type="button"
-                                onClick={() => {
-                                  onSearchChange(keyword);
-                                  setSearchFocused(false);
-                                  onSearchSubmit(keyword);
-                                }}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1 text-xs font-semibold text-[#0A0A0A] hover:border-[#DC2626] hover:bg-[#FEF2F2] hover:text-[#DC2626] transition-colors cursor-pointer"
-                              >
-                                <Search className="h-3 w-3 text-[#71717A]" aria-hidden="true" />
-                                <span>{keyword}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 1. Ưu tiên hiển thị Tên sản phẩm phù hợp */}
-                      {searchResults.products.length > 0 && (
-                        <div>
-                          <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#52525B]">
-                            <span>Sản phẩm gợi ý ({searchResults.products.length})</span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSearchFocused(false);
-                                onSearchSubmit(searchQuery);
-                              }}
-                              className="text-[#DC2626] hover:underline cursor-pointer"
-                            >
-                              Xem tất cả kết quả →
-                            </button>
-                          </div>
-                          <div className="divide-y divide-[#F4F4F5] overflow-hidden rounded-xl border border-[#E4E4E7]">
-                            {searchResults.products.map((product) => (
-                              <button
-                                key={product.id}
-                                type="button"
-                                onClick={() => {
-                                  setSearchFocused(false);
-                                  onSelectProduct(product);
-                                }}
-                                className="flex w-full items-center gap-2 bg-white p-2 text-left transition-colors hover:bg-[#FEF2F2] cursor-pointer sm:gap-3 sm:p-2.5"
-                              >
-                                <div className="h-10 w-11 shrink-0 overflow-hidden rounded-lg border border-[#E4E4E7] bg-[#F4F4F5] sm:h-12 sm:w-14">
-                                  <ProductImage
-                                    src={product.imageUrl}
-                                    alt={product.name}
-                                    visualKind={product.visualKind}
-                                    brand={product.brand}
-                                    className="h-full w-full"
-                                  />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="truncate text-xs font-bold text-[#0A0A0A] sm:text-sm">
-                                    {product.name}
-                                  </div>
-                                  <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#52525B] sm:gap-2 sm:text-xs">
-                                    <span className="font-semibold text-[#171717]">{product.brand}</span>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="truncate">{product.subCategory}</span>
-                                  </div>
-                                </div>
-                                <div className="shrink-0 text-right font-mono text-xs font-bold text-[#DC2626] tabular-nums sm:text-sm">
-                                  {formatVND(product.variants[0].price)}
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* 2. Ưu tiên hiển thị Danh mục phổ biến */}
+                      {/* 1. Danh mục gợi ý (2 cột kèm ảnh thu nhỏ giống ảnh mẫu 4) */}
                       {searchResults.popularCategories.length > 0 && (
                         <div>
-                          <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#52525B]">
-                            Danh mục phổ biến ({searchResults.popularCategories.length})
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#18181B]">
+                            <LayoutGrid className="h-4 w-4 text-[#DC2626]" aria-hidden="true" />
+                            <span>Danh mục gợi ý</span>
                           </div>
                           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                             {searchResults.popularCategories.map((cat) => (
@@ -749,18 +689,21 @@ export const Header: React.FC<HeaderProps> = ({
                                   setSearchFocused(false);
                                   onSelectCategory(cat.id);
                                 }}
-                                className="flex items-center gap-2.5 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 text-left transition-colors hover:border-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+                                className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-[#FEF2F2] cursor-pointer"
                               >
-                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0A0A0A] text-white">
-                                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                  <span className="block truncate text-xs font-bold text-[#0A0A0A]">
-                                    {cat.name}
-                                  </span>
-                                  <span className="block truncate text-[11px] text-[#52525B]">
-                                    {cat.subtitle}
-                                  </span>
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E4E4E7] bg-white p-0.5">
+                                  <ProductImage
+                                    src={cat.imageUrl}
+                                    alt={cat.name}
+                                    visualKind={cat.visualKind}
+                                    accentColor={cat.accentColor}
+                                    compact
+                                    surface="white"
+                                    className="h-full w-full"
+                                  />
+                                </div>
+                                <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#18181B]">
+                                  {cat.name}
                                 </span>
                               </button>
                             ))}
@@ -768,11 +711,75 @@ export const Header: React.FC<HeaderProps> = ({
                         </div>
                       )}
 
-                      {/* 3. Thương hiệu khớp từ khóa */}
+                      {/* 2. Sản phẩm gợi ý (ảnh trái + tên trên + giá đỏ & giá gạch ngang bên dưới giống ảnh mẫu 4) */}
+                      {searchResults.products.length > 0 && (
+                        <div className="border-t border-[#F4F4F5] pt-3">
+                          <div className="mb-2 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-[#18181B]">
+                              <Flame className="h-4 w-4 fill-[#F97316] text-[#DC2626]" aria-hidden="true" />
+                              <span>Sản phẩm gợi ý</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearchFocused(false);
+                                onSearchSubmit(searchQuery);
+                              }}
+                              className="text-xs font-semibold text-[#DC2626] hover:underline cursor-pointer"
+                            >
+                              Xem tất cả →
+                            </button>
+                          </div>
+                          <div className="divide-y divide-[#F4F4F5]">
+                            {searchResults.products.map((product) => (
+                              <button
+                                key={product.id}
+                                type="button"
+                                onClick={() => {
+                                  setSearchFocused(false);
+                                  onSelectProduct(product);
+                                }}
+                                className="flex w-full items-center gap-3 bg-white px-1.5 py-2 text-left transition-colors hover:bg-[#FEF2F2] cursor-pointer"
+                              >
+                                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#F4F4F5] bg-white p-0.5 sm:h-13 sm:w-13">
+                                  <ProductImage
+                                    src={product.imageUrl}
+                                    alt={product.name}
+                                    visualKind={product.visualKind}
+                                    brand={product.brand}
+                                    surface="white"
+                                    className="h-full w-full"
+                                  />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-[13px] font-medium text-[#18181B] sm:text-sm">
+                                    {product.name}
+                                  </div>
+                                  <div className="mt-1 flex flex-wrap items-baseline gap-2 tabular-nums">
+                                    <SplitPrice
+                                      amount={product.price || product.variants[0]?.price || 0}
+                                      size="sm"
+                                      className="text-[#DC2626]"
+                                    />
+                                    {product.originalPrice && product.originalPrice > product.price && (
+                                      <span className="font-mono text-xs text-[#71717A] line-through">
+                                        {formatVND(product.originalPrice)}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 3. Thương hiệu gợi ý */}
                       {searchResults.brands.length > 0 && (
-                        <div>
-                          <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#52525B]">
-                            <span>Thương hiệu phù hợp ({searchResults.brands.length})</span>
+                        <div className="border-t border-[#F4F4F5] pt-3">
+                          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#18181B]">
+                            <Layers className="h-4 w-4 text-[#DC2626]" aria-hidden="true" />
+                            <span>Thương hiệu gợi ý</span>
                           </div>
                           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                             {searchResults.brands.map((brand) => (
@@ -795,28 +802,8 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </div>
 
-            {/* Phải: Tài khoản + Giỏ hàng (xe đẩy trên, tổng tiền dưới) + Menu di động */}
+            {/* Phải: Giỏ hàng (xe đẩy trên, tổng tiền dưới) + Tra cứu đơn hàng + Menu di động */}
             <div className="order-2 flex shrink-0 items-center gap-0.5 sm:gap-3 lg:order-3">
-              {/* Nút Tài khoản */}
-              <button
-                type="button"
-                onClick={onOpenAccount}
-                aria-label={currentUser ? `Tài khoản của ${currentUser.name}` : 'Đăng nhập hoặc đăng ký tài khoản'}
-                title={currentUser ? `Tài khoản của ${currentUser.name}` : 'Tài khoản'}
-                className="inline-flex min-h-[36px] min-w-[32px] flex-col items-center justify-center rounded px-1 py-1 text-white transition-colors hover:bg-black/15 cursor-pointer sm:min-h-[44px] sm:min-w-[44px] sm:px-2.5"
-              >
-                <User className="h-4.5 w-4.5 sm:h-5 sm:w-5" strokeWidth={2} aria-hidden="true" />
-                <span
-                  className={`mt-0.5 truncate text-[10px] font-semibold leading-none sm:text-[11px] ${
-                    currentUser
-                      ? 'hidden min-[420px]:inline max-w-[68px] sm:max-w-[116px]'
-                      : 'hidden max-w-[96px] sm:inline'
-                  }`}
-                >
-                  {currentUser ? currentUser.name : 'Tài khoản'}
-                </span>
-              </button>
-
               {/* Nút Giỏ hàng kiểu stacked icon + tổng tiền giống ảnh mẫu */}
               <button
                 type="button"
@@ -832,8 +819,8 @@ export const Header: React.FC<HeaderProps> = ({
                     </span>
                   )}
                 </div>
-                <span className="mt-0.5 hidden font-mono text-xs font-bold leading-none tabular-nums sm:block">
-                  {formatVND(cartSubtotal)}
+                <span className="mt-0.5 hidden sm:block">
+                  <SplitPrice amount={cartSubtotal} size="xs" className="text-white" />
                 </span>
               </button>
 
@@ -867,6 +854,14 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="hidden lg:block bg-[#0A0A0A] text-[#E4E4E7] border-b border-[#27272A]">
           <div className="mx-auto flex h-10 max-w-[1360px] items-center justify-between gap-4 px-8 text-[13px] font-semibold">
             <nav aria-label="Điều hướng danh mục nhanh" className="flex items-center gap-6">
+              <button
+                type="button"
+                onClick={() => onNavigateSection('danh-muc')}
+                className="inline-flex items-center gap-1.5 py-1.5 hover:text-white transition-colors cursor-pointer"
+              >
+                <LayoutGrid className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
+                <span>Danh mục sản phẩm</span>
+              </button>
               <button
                 type="button"
                 onClick={() => onSelectBrand('all')}
@@ -980,13 +975,6 @@ export const Header: React.FC<HeaderProps> = ({
                 className="min-h-[40px] rounded-lg px-2.5 text-left text-[13px] font-medium text-white hover:bg-white/10"
               >
                 Tra cứu đơn hàng & Bảo hành
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLinkClick(onOpenAccount)}
-                className="min-h-[40px] rounded-lg px-2.5 text-left text-[13px] font-medium text-white hover:bg-white/10 sm:hidden"
-              >
-                {currentUser ? `Tài khoản: ${currentUser.name}` : 'Tài khoản (Đăng nhập / Đăng ký)'}
               </button>
             </nav>
           </div>

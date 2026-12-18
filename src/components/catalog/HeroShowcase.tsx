@@ -1,12 +1,9 @@
 /**
  * @file src/components/catalog/HeroShowcase.tsx
- * @description Bố cục phần đầu trang 2 cột + Dải thương hiệu:
- * - Cột trái: 12 danh mục sản phẩm (CategoryMegaMenu) với hiệu ứng xổ menu con có icon & thumbnail
- * - Cột giữa: Hero Banner chính
- * - Ngay bên dưới: Dải 8 thương hiệu tự động cuộn từ phải sang trái
- * [FE-16] Purpose: Combines the mega-menu, hero banner, and brand strip.
- * Related: App.tsx, CategoryMegaMenu.tsx, BrandMarqueeStrip.tsx, data/products.ts.
-*/
+ * @description Hero Banner chính toàn chiều rộng (đã bỏ cột danh mục kế bên) + Banner phụ + Dải thương hiệu chạy ngang.
+ * [FE-16] Purpose: Displays full-width hero showcase banners and brand marquee strip.
+ * Related: App.tsx, BrandMarqueeStrip.tsx, data/products.ts.
+ */
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -21,30 +18,19 @@ import { PublicBannerItem, useLiveCatalog } from '../../data/liveCatalog';
 import { FilterState, Product } from '../../types/store';
 import { getCategoryUrl } from '../../utils/seoUrls';
 import { BrandMarqueeStrip } from './BrandMarqueeStrip';
-import { CategoryMegaMenu } from './CategoryMegaMenu';
 
-/**
- * [FE-16-S01] Purpose: Defines the props contract for hero showcase.
- * Related: App.tsx, CategoryMegaMenu.tsx, BrandMarqueeStrip.tsx, data/products.ts.
- * File: src/components/catalog/HeroShowcase.tsx.
- */
 interface HeroShowcaseProps {
-  activeCategoryId: string;
+  activeCategoryId?: string;
   activeBrand: string;
-  suppressCategoryHover: boolean;
-  onCategoryHoverSuppressionEnd: () => void;
-  onSelectFilter: (partial: Partial<FilterState>) => void;
-  onSelectProduct: (product: Product) => void;
+  suppressCategoryHover?: boolean;
+  onCategoryHoverSuppressionEnd?: () => void;
+  onSelectFilter?: (partial: Partial<FilterState>) => void;
+  onSelectProduct?: (product: Product) => void;
   onSelectBrand: (brand: string) => void;
   onOpenAdvisor: () => void;
   onScrollToCatalog: (targetCategoryId?: string) => void;
 }
 
-/**
- * [FE-16-S03] Purpose: Defines hero slide imagery, copy, and related catalog destinations.
- * Related: HeroShowcase and category routes in App.tsx.
- * File: src/components/catalog/HeroShowcase.tsx.
- */
 interface HeroBanner {
   image: string;
   alt: string;
@@ -145,18 +131,8 @@ const HERO_SECONDARY_BANNERS: HeroBanner[] = [
   },
 ];
 
-/**
- * [FE-16-S02] Purpose: Provides the hero showcase configuration or data used by this module.
- * Related: App.tsx, CategoryMegaMenu.tsx, BrandMarqueeStrip.tsx, data/products.ts.
- * File: src/components/catalog/HeroShowcase.tsx.
- */
 export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
-  activeCategoryId,
   activeBrand,
-  suppressCategoryHover,
-  onCategoryHoverSuppressionEnd,
-  onSelectFilter,
-  onSelectProduct,
   onSelectBrand,
   onOpenAdvisor,
   onScrollToCatalog,
@@ -208,233 +184,214 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
 
   return (
     <section
-      aria-label="Danh mục, Hero Banner và Thương hiệu"
+      aria-label="Hero Banner và Thương hiệu"
       className="mx-auto max-w-[1360px] px-3 pt-2.5 pb-3 sm:px-6 sm:pt-3.5 sm:pb-4 lg:px-8"
     >
-      {/* Lưới 2 cột trên Desktop: Danh mục | Hero Banner chính */}
-      <div className="grid grid-cols-1 gap-2.5 sm:gap-3.5 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)] lg:items-stretch">
-        {/* Cột 1: Danh mục 12 nhóm */}
-        <CategoryMegaMenu
-          activeCategoryId={activeCategoryId}
-          onSelectFilter={(partial) => {
-            onSelectFilter(partial);
-            onScrollToCatalog(partial.categoryId);
-          }}
-          onSelectProduct={onSelectProduct}
-          onSelectBrand={onSelectBrand}
-          suppressHoverUntilExit={suppressCategoryHover}
-          onHoverSuppressionEnd={onCategoryHoverSuppressionEnd}
-        />
-
-        <div className="space-y-2.5 lg:col-start-2">
-          <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
-            <div className="flex items-center border-b border-[#E4E4E7]">
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveBannerIndex(
-                    (current) =>
-                      (current - 1 + activeHeroBanners.length) % activeHeroBanners.length
-                  )
-                }
-                aria-label="Xem banner trước"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#DC2626]"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <div
-                role="tablist"
-                aria-label="Chọn banner giới thiệu"
-                className="flex min-w-0 flex-1 overflow-x-auto no-scrollbar"
-              >
-                {activeHeroBanners.map((banner, index) => (
-              <button
-                key={`${banner.eyebrow}-${index}`}
-                id={`hero-banner-tab-${index}`}
-                type="button"
-                role="tab"
-                aria-selected={safeBannerIndex === index}
-                aria-controls="hero-banner-panel"
-                onClick={() => setActiveBannerIndex(index)}
-                className={`min-w-[100px] flex-1 border-b-2 px-1.5 py-1 text-center transition-colors sm:min-w-0 sm:px-2 sm:py-1.5 ${
-                  safeBannerIndex === index
-                    ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]'
-                    : 'border-transparent text-[#52525B] hover:bg-[#FAFAFA] hover:text-[#0A0A0A]'
-                }`}
-              >
-                <span className="block truncate text-[10px] font-bold uppercase tracking-wide">
-                  {banner.eyebrow}
-                </span>
-                <span className="mt-0.5 block truncate text-[9px]">
-                  {banner.action}
-                </span>
-              </button>
-              ))}
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveBannerIndex((current) => (current + 1) % activeHeroBanners.length)
-                }
-                aria-label="Xem banner tiếp theo"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#DC2626]"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div
-              role="region"
-              aria-roledescription="carousel"
-              aria-label="Banner giới thiệu sản phẩm"
-              id="hero-banner-panel"
-              aria-labelledby={`hero-banner-tab-${safeBannerIndex}`}
-              className="group relative grid grid-cols-1 overflow-hidden bg-[#111113] md:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] md:items-stretch"
+      <div className="space-y-2.5 sm:space-y-3">
+        <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-xs">
+          <div className="flex items-center border-b border-[#E4E4E7]">
+            <button
+              type="button"
+              onClick={() =>
+                setActiveBannerIndex(
+                  (current) =>
+                    (current - 1 + activeHeroBanners.length) % activeHeroBanners.length
+                )
+              }
+              aria-label="Xem banner trước"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#DC2626]"
             >
-              {/* Cột chữ & nút hành động bên trái (không đè lên ảnh sản phẩm) */}
-              <div className="relative z-10 flex flex-col justify-between bg-gradient-to-br from-[#0A0A0A] via-[#18181B] to-[#3B0A0A] px-3.5 py-3.5 sm:px-7 sm:py-5">
-                <div>
-                  <span className="inline-block rounded-md bg-[#DC2626] px-2 py-0.5 text-[10px] font-semibold text-white sm:px-2.5 sm:text-[11px]">
-                    {currentBanner.eyebrow}
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <div
+              role="tablist"
+              aria-label="Chọn banner giới thiệu"
+              className="flex min-w-0 flex-1 overflow-x-auto no-scrollbar"
+            >
+              {activeHeroBanners.map((banner, index) => (
+                <button
+                  key={`${banner.eyebrow}-${index}`}
+                  id={`hero-banner-tab-${index}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={safeBannerIndex === index}
+                  aria-controls="hero-banner-panel"
+                  onClick={() => setActiveBannerIndex(index)}
+                  className={`min-w-[100px] flex-1 border-b-2 px-1.5 py-1 text-center transition-colors sm:min-w-0 sm:px-2 sm:py-1.5 cursor-pointer ${
+                    safeBannerIndex === index
+                      ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]'
+                      : 'border-transparent text-[#52525B] hover:bg-[#FAFAFA] hover:text-[#0A0A0A]'
+                  }`}
+                >
+                  <span className="block truncate text-[10px] font-bold uppercase tracking-wide">
+                    {banner.eyebrow}
                   </span>
-                </div>
+                  <span className="mt-0.5 block truncate text-[9px]">
+                    {banner.action}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setActiveBannerIndex((current) => (current + 1) % activeHeroBanners.length)
+              }
+              aria-label="Xem banner tiếp theo"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#DC2626]"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
 
-                <div className="mt-2 space-y-1.5 sm:mt-2.5 sm:space-y-2" aria-live="off">
-                  <h1
-                    className="text-lg font-bold leading-snug tracking-tight text-white sm:text-2xl xl:text-[28px] xl:leading-[1.18]"
-                    style={{ textWrap: 'balance' }}
+          <div
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Banner giới thiệu sản phẩm"
+            id="hero-banner-panel"
+            aria-labelledby={`hero-banner-tab-${safeBannerIndex}`}
+            className="group relative grid grid-cols-1 overflow-hidden bg-[#111113] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:items-stretch"
+          >
+            {/* Cột chữ & nút hành động bên trái */}
+            <div className="relative z-10 flex flex-col justify-between bg-gradient-to-br from-[#0A0A0A] via-[#18181B] to-[#3B0A0A] px-4 py-4 sm:px-8 sm:py-6">
+              <div>
+                <span className="inline-block rounded-md bg-[#DC2626] px-2 py-0.5 text-[10px] font-semibold text-white sm:px-2.5 sm:text-[11px]">
+                  {currentBanner.eyebrow}
+                </span>
+              </div>
+
+              <div className="mt-2.5 space-y-2 sm:mt-3 sm:space-y-2.5" aria-live="off">
+                <h1
+                  className="text-lg font-bold leading-snug tracking-tight text-white sm:text-2xl xl:text-[32px] xl:leading-[1.16]"
+                  style={{ textWrap: 'balance' }}
+                >
+                  {currentBanner.title}
+                </h1>
+                <p className="line-clamp-2 max-w-xl text-xs leading-relaxed text-[#E4E4E7] sm:text-sm">
+                  {currentBanner.description}
+                </p>
+
+                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:pt-1.5">
+                  <a
+                    href={
+                      currentBanner.targetCategoryId
+                        ? getCategoryUrl(currentBanner.targetCategoryId)
+                        : currentBanner.linkUrl || '/deal-hoi-hom-nay'
+                    }
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleBannerAction(currentBanner);
+                    }}
+                    className="group/cta inline-flex min-h-[36px] items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#DC2626] px-3.5 py-1.5 text-xs sm:min-h-[40px] sm:px-4 sm:py-2 sm:text-sm font-semibold text-white transition-all hover:bg-[#EF4444] hover:shadow-[0_0_22px_rgba(239,68,68,0.8)] hover:ring-2 hover:ring-white/70"
                   >
-                    {currentBanner.title}
-                  </h1>
-                  <p className="line-clamp-2 text-xs leading-relaxed text-[#E4E4E7] sm:text-sm">
-                    {currentBanner.description}
-                  </p>
-
-                  <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:pt-1.5">
-                    <a
-                      href={
-                        currentBanner.targetCategoryId
-                          ? getCategoryUrl(currentBanner.targetCategoryId)
-                          : currentBanner.linkUrl || '/deal-hoi-hom-nay'
-                      }
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handleBannerAction(currentBanner);
-                      }}
-                      className="group/cta inline-flex min-h-[36px] items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#DC2626] px-3.5 py-1.5 text-xs sm:min-h-[40px] sm:px-4 sm:py-2 sm:text-sm font-semibold text-white transition-all hover:bg-[#EF4444] hover:shadow-[0_0_22px_rgba(239,68,68,0.8)] hover:ring-2 hover:ring-white/70"
-                    >
-                      <span>{currentBanner.action}</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={onOpenAdvisor}
-                      className="inline-flex min-h-[36px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/35 bg-white/10 px-3.5 py-1.5 text-xs sm:min-h-[40px] sm:px-4 sm:py-2 sm:text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20 cursor-pointer"
-                    >
-                      <Compass className="h-4 w-4" aria-hidden="true" />
-                      <span>Tư vấn chọn máy</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Dấu chấm chuyển slide gọn dưới góc trái */}
-                <div className="mt-2.5 flex items-center gap-2 sm:mt-3.5">
-                  {activeHeroBanners.map((banner, index) => (
-                    <button
-                      key={`${banner.eyebrow}-${index}`}
-                      type="button"
-                      onClick={() => setActiveBannerIndex(index)}
-                      aria-label={`Chuyển đến banner ${index + 1}`}
-                      aria-pressed={safeBannerIndex === index}
-                      className={`h-2 rounded-full border border-white/80 transition-all cursor-pointer sm:h-2.5 ${
-                        safeBannerIndex === index
-                          ? 'w-5 bg-white sm:w-6'
-                          : 'w-2 bg-white/35 hover:bg-white/70 sm:w-2.5'
-                      }`}
-                    />
-                  ))}
+                    <span>{currentBanner.action}</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={onOpenAdvisor}
+                    className="inline-flex min-h-[36px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/35 bg-white/10 px-3.5 py-1.5 text-xs sm:min-h-[40px] sm:px-4 sm:py-2 sm:text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20 cursor-pointer"
+                  >
+                    <Compass className="h-4 w-4" aria-hidden="true" />
+                    <span>Tư vấn chọn máy</span>
+                  </button>
                 </div>
               </div>
 
-              {/* Khung ảnh phải: Hiển thị trọn vẹn 100% ảnh (object-contain), không khuất góc hay mất chi tiết */}
-              <div className="relative h-[168px] overflow-hidden bg-[#18181B] sm:h-[240px] md:h-[275px] lg:h-[290px]">
+              <div className="mt-3 flex items-center gap-2 sm:mt-4">
                 {activeHeroBanners.map((banner, index) => (
-                  <div
+                  <button
                     key={`${banner.eyebrow}-${index}`}
-                    aria-hidden={safeBannerIndex !== index}
-                    className={`absolute inset-0 flex items-center justify-center transition-opacity duration-700 ${
-                      safeBannerIndex === index ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                    type="button"
+                    onClick={() => setActiveBannerIndex(index)}
+                    aria-label={`Chuyển đến banner ${index + 1}`}
+                    aria-pressed={safeBannerIndex === index}
+                    className={`h-2 rounded-full border border-white/80 transition-all cursor-pointer sm:h-2.5 ${
+                      safeBannerIndex === index
+                        ? 'w-5 bg-white sm:w-6'
+                        : 'w-2 bg-white/35 hover:bg-white/70 sm:w-2.5'
                     }`}
-                  >
-                    {/* Nền mờ dịu đồng màu giúp khung ảnh cân đối hài hòa */}
-                    <img
-                      src={banner.image}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-xl"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-r from-[#18181B]/75 via-transparent to-black/25"
-                    />
-                    <img
-                      src={banner.image}
-                      alt={safeBannerIndex === index ? banner.alt : ''}
-                      className="relative z-10 h-full w-full object-contain object-center p-2 sm:p-3"
-                    />
-                  </div>
+                  />
                 ))}
               </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {activeSecondaryBanners.map((banner, idx) => (
-              <a
-                key={`${banner.eyebrow}-${idx}`}
-                href={
-                  banner.targetCategoryId
-                    ? getCategoryUrl(banner.targetCategoryId)
-                    : banner.linkUrl || '/deal-hoi-hom-nay'
-                }
-                onClick={(event) => {
-                  event.preventDefault();
-                  handleBannerAction(banner);
-                }}
-                className="group relative grid grid-cols-[minmax(0,1fr)_96px] items-stretch overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#141416] text-white transition-colors hover:border-[#DC2626]/60 sm:grid-cols-[minmax(0,1fr)_148px]"
-              >
-                <span className="flex flex-col items-start justify-between gap-1 p-2.5 sm:p-3">
-                  <span className="space-y-0.5">
-                    <span className="block text-[9px] font-bold uppercase tracking-wide text-[#FCA5A5] sm:text-[10px]">
-                      {banner.eyebrow}
-                    </span>
-                    <span className="block line-clamp-1 text-xs font-bold leading-tight text-white sm:text-sm">
-                      {banner.title}
-                    </span>
-                    <span className="block line-clamp-1 text-[10px] leading-snug text-white/80 sm:text-xs">
-                      {banner.description}
-                    </span>
-                  </span>
-                  <span className="mt-1 inline-flex min-h-7 items-center rounded-md bg-[#DC2626] px-2.5 py-0.5 text-[10px] font-bold text-white transition-all group-hover:bg-[#EF4444] sm:text-xs">
-                    {banner.action}
-                  </span>
-                </span>
-                <span className="relative flex h-[92px] items-center justify-center overflow-hidden bg-[#F4F4F5] p-1 sm:h-[112px]">
+            {/* Khung ảnh phải */}
+            <div className="relative h-[180px] overflow-hidden bg-[#18181B] sm:h-[260px] md:h-[300px] lg:h-[325px]">
+              {activeHeroBanners.map((banner, index) => (
+                <div
+                  key={`${banner.eyebrow}-${index}`}
+                  aria-hidden={safeBannerIndex !== index}
+                  className={`absolute inset-0 flex items-center justify-center transition-opacity duration-700 ${
+                    safeBannerIndex === index ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                >
                   <img
                     src={banner.image}
-                    alt={banner.alt}
-                    loading="lazy"
-                    className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-xl"
                   />
-                </span>
-              </a>
-            ))}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-r from-[#18181B]/75 via-transparent to-black/25"
+                  />
+                  <img
+                    src={banner.image}
+                    alt={safeBannerIndex === index ? banner.alt : ''}
+                    className="relative z-10 h-full w-full object-contain object-center p-2 sm:p-4"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {activeSecondaryBanners.map((banner, idx) => (
+            <a
+              key={`${banner.eyebrow}-${idx}`}
+              href={
+                banner.targetCategoryId
+                  ? getCategoryUrl(banner.targetCategoryId)
+                  : banner.linkUrl || '/deal-hoi-hom-nay'
+              }
+              onClick={(event) => {
+                event.preventDefault();
+                handleBannerAction(banner);
+              }}
+              className="group relative grid grid-cols-[minmax(0,1fr)_96px] items-stretch overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#141416] text-white transition-colors hover:border-[#DC2626]/60 sm:grid-cols-[minmax(0,1fr)_160px]"
+            >
+              <span className="flex flex-col items-start justify-between gap-1 p-2.5 sm:p-3.5">
+                <span className="space-y-0.5">
+                  <span className="block text-[9px] font-bold uppercase tracking-wide text-[#FCA5A5] sm:text-[10px]">
+                    {banner.eyebrow}
+                  </span>
+                  <span className="block line-clamp-1 text-xs font-bold leading-tight text-white sm:text-sm">
+                    {banner.title}
+                  </span>
+                  <span className="block line-clamp-1 text-[10px] leading-snug text-white/80 sm:text-xs">
+                    {banner.description}
+                  </span>
+                </span>
+                <span className="mt-1 inline-flex min-h-7 items-center rounded-md bg-[#DC2626] px-2.5 py-0.5 text-[10px] font-bold text-white transition-all group-hover:bg-[#EF4444] sm:text-xs">
+                  {banner.action}
+                </span>
+              </span>
+              <span className="relative flex h-[92px] items-center justify-center overflow-hidden bg-[#F4F4F5] p-1 sm:h-[112px]">
+                <img
+                  src={banner.image}
+                  alt={banner.alt}
+                  loading="lazy"
+                  className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                />
+              </span>
+            </a>
+          ))}
+        </div>
       </div>
 
-      {/* Dải 8 Thương hiệu chạy tự động từ phải sang trái */}
+      {/* Dải Thương hiệu chạy tự động từ phải sang trái */}
       <BrandMarqueeStrip
         activeBrand={activeBrand}
         onSelectBrand={onSelectBrand}

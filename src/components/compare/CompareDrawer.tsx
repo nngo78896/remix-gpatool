@@ -9,8 +9,9 @@
 import React, { useEffect } from 'react';
 import { GitCompareArrows, ShoppingCart, Trash2, X } from 'lucide-react';
 import { Product } from '../../types/store';
-import { formatVND, getPowerSourceLabel } from '../../utils/formatters';
+import { getPowerSourceLabel } from '../../utils/formatters';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 
 /**
  * [FE-22-S01] Purpose: Defines the props contract for compare drawer.
@@ -151,8 +152,8 @@ export const CompareDrawer: React.FC<CompareDrawerProps> = ({
                   <tr>
                     <th className="bg-[#FAFAFA] p-3 font-medium text-[#52525B]">Giá bán hiện tại</th>
                     {products.map((p) => (
-                      <td key={p.id} className="p-3 font-mono text-base font-bold text-[#DC2626] tabular-nums">
-                        {formatVND(p.price)}
+                      <td key={p.id} className="p-3">
+                        <SplitPrice amount={p.price} size="md" className="text-[#DC2626]" />
                       </td>
                     ))}
                   </tr>

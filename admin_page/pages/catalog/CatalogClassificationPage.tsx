@@ -61,7 +61,7 @@ export const CatalogClassificationPage: React.FC<CatalogClassificationPageProps>
             }`}
           >
             <FolderTree className="h-3.5 w-3.5" />
-            <span>Tab A · Danh mục</span>
+            <span>Danh mục sản phẩm</span>
           </button>
         )}
         {canBrands && (
@@ -75,7 +75,7 @@ export const CatalogClassificationPage: React.FC<CatalogClassificationPageProps>
             }`}
           >
             <Tag className="h-3.5 w-3.5" />
-            <span>Tab B · Thương hiệu</span>
+            <span>Thương hiệu</span>
           </button>
         )}
       </div>

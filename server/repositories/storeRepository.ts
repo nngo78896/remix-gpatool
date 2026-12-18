@@ -34,6 +34,7 @@ import type {
   StoreSettings,
 } from '../../admin_page/types/admin';
 import { ensureMysqlSchema, getMysqlPool, isMysqlConfigured } from '../database/connection';
+import { reconcileFlashSaleLifecycle } from '../services/flashSaleService';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -319,7 +320,22 @@ async function syncAllToMysql(conn: PoolConnection, db: AdminDatabaseSchema): Pr
         p.rating ?? 5,
         p.reviewCount ?? 0,
         JSON.stringify(p.variants ?? []),
-        JSON.stringify(p.seo ?? {}),
+        JSON.stringify({
+          ...(p.seo ?? {}),
+          ...(p.flashSaleActive !== undefined || p.flashSaleStartedAt || p.flashSaleEndsAt
+            ? {
+                __flashSaleMeta: {
+                  flashSaleActive: p.flashSaleActive,
+                  flashSaleStartedAt: p.flashSaleStartedAt,
+                  flashSaleEndsAt: p.flashSaleEndsAt,
+                  flashSaleRegularPrice: p.flashSaleRegularPrice,
+                  flashSaleRegularOriginalPrice: p.flashSaleRegularOriginalPrice,
+                  flashSaleRegularPromoPrice: p.flashSaleRegularPromoPrice,
+                  flashSaleRegularVariantPrices: p.flashSaleRegularVariantPrices,
+                },
+              }
+            : {}),
+        }),
         p.isDemoData ? 1 : 0,
         toMysqlDateTime(p.createdAt) ?? nowMysql,
         toMysqlDateTime(p.updatedAt) ?? nowMysql,
@@ -660,6 +676,32 @@ async function loadFromMysql(): Promise<AdminDatabaseSchema> {
     const parsedSubCats = parseJsonColumn<string[]>(r.sub_categories, []);
     const primaryBrand = String(r.brand ?? 'GPA Tools');
     const parsedBrands = parseJsonColumn<string[]>(r.brands_json, []);
+    const rawSeo = parseJsonColumn<
+      SeoFields & {
+        __flashSaleMeta?: {
+          flashSaleActive?: boolean;
+          flashSaleStartedAt?: string;
+          flashSaleEndsAt?: string;
+          flashSaleRegularPrice?: number;
+          flashSaleRegularOriginalPrice?: number;
+          flashSaleRegularPromoPrice?: number;
+          flashSaleRegularVariantPrices?: AdminProduct['flashSaleRegularVariantPrices'];
+        };
+      }
+    >(r.seo_json, {
+      seoTitle: `${String(r.name)} | GPA Tools`,
+      metaDescription: String(r.short_summary ?? r.name),
+      slug: String(r.slug),
+      canonicalUrl: `/${String(r.category_id)}/${String(r.slug)}`,
+      metaRobots: 'index,follow',
+      focusKeywords: [String(r.name)],
+      ogTitle: String(r.name),
+      ogDescription: String(r.short_summary ?? r.name),
+      ogImage: r.image_url ? String(r.image_url) : '',
+      imageAlt: String(r.name),
+      schemaType: 'Product',
+    });
+    const { __flashSaleMeta, ...cleanProductSeo } = rawSeo;
     return {
     id: String(r.id),
     slug: String(r.slug),
@@ -679,6 +721,13 @@ async function loadFromMysql(): Promise<AdminDatabaseSchema> {
     originalPrice: r.original_price !== null && r.original_price !== undefined ? Number(r.original_price) : undefined,
     promoPrice: r.promo_price !== null && r.promo_price !== undefined ? Number(r.promo_price) : undefined,
     discountPercent: r.discount_percent !== null && r.discount_percent !== undefined ? Number(r.discount_percent) : undefined,
+    flashSaleActive: __flashSaleMeta?.flashSaleActive,
+    flashSaleStartedAt: __flashSaleMeta?.flashSaleStartedAt,
+    flashSaleEndsAt: __flashSaleMeta?.flashSaleEndsAt,
+    flashSaleRegularPrice: __flashSaleMeta?.flashSaleRegularPrice,
+    flashSaleRegularOriginalPrice: __flashSaleMeta?.flashSaleRegularOriginalPrice,
+    flashSaleRegularPromoPrice: __flashSaleMeta?.flashSaleRegularPromoPrice,
+    flashSaleRegularVariantPrices: __flashSaleMeta?.flashSaleRegularVariantPrices,
     stockQuantity: Number(r.stock_quantity),
     minStockThreshold: Number(r.min_stock_threshold),
     isPublished: Boolean(r.is_published),
@@ -698,19 +747,7 @@ async function loadFromMysql(): Promise<AdminDatabaseSchema> {
     rating: Number(r.rating ?? 5),
     reviewCount: Number(r.review_count ?? 0),
     variants: parseJsonColumn(r.variants_json, []),
-    seo: parseJsonColumn(r.seo_json, {
-      seoTitle: `${String(r.name)} | GPA Tools`,
-      metaDescription: String(r.short_summary ?? r.name),
-      slug: String(r.slug),
-      canonicalUrl: `/${String(r.category_id)}/${String(r.slug)}`,
-      metaRobots: 'index,follow',
-      focusKeywords: [String(r.name)],
-      ogTitle: String(r.name),
-      ogDescription: String(r.short_summary ?? r.name),
-      ogImage: r.image_url ? String(r.image_url) : '',
-      imageAlt: String(r.name),
-      schemaType: 'Product',
-    }),
+    seo: cleanProductSeo,
     createdAt: fromMysqlDateTime(r.created_at),
     updatedAt: fromMysqlDateTime(r.updated_at),
     isDemoData: Boolean(r.is_demo_data),
@@ -834,6 +871,19 @@ async function loadFromMysql(): Promise<AdminDatabaseSchema> {
     settings,
   };
   ensureCategoryTreeAndProductLinks(assembled);
+  if (reconcileFlashSaleLifecycle(assembled)) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await syncAllToMysql(conn, assembled);
+      await conn.commit();
+      notifyDbCacheInvalidated();
+    } catch {
+      await conn.rollback();
+    } finally {
+      conn.release();
+    }
+  }
   return assembled;
 }
 
@@ -865,7 +915,13 @@ async function persistToFile(db: AdminDatabaseSchema): Promise<void> {
 }
 
 async function loadFromFile(): Promise<AdminDatabaseSchema> {
-  if (fileMemoryDb) return fileMemoryDb;
+  if (fileMemoryDb) {
+    if (reconcileFlashSaleLifecycle(fileMemoryDb)) {
+      await persistToFile(fileMemoryDb);
+      notifyDbCacheInvalidated();
+    }
+    return fileMemoryDb;
+  }
 
   const candidates = [path.join(LOCAL_DATA_DIR, 'gpa-admin-db.json'), path.join(TMP_DATA_DIR, 'gpa-admin-db.json')];
   for (const candidate of candidates) {
@@ -900,6 +956,9 @@ async function loadFromFile(): Promise<AdminDatabaseSchema> {
         if (ensureMerchandisingZones(parsed)) {
           migrated = true;
         }
+        if (reconcileFlashSaleLifecycle(parsed)) {
+          migrated = true;
+        }
         fileMemoryDb = parsed;
         if (migrated) {
           await persistToFile(fileMemoryDb);
@@ -912,6 +971,7 @@ async function loadFromFile(): Promise<AdminDatabaseSchema> {
   }
 
   fileMemoryDb = createSeedDatabaseForEnvironment();
+  reconcileFlashSaleLifecycle(fileMemoryDb);
   await persistToFile(fileMemoryDb);
   return fileMemoryDb;
 }

@@ -2,8 +2,8 @@ import React, { FormEvent, useState } from 'react';
 import { PackageSearch, Search, UserRound } from 'lucide-react';
 import { useLiveCatalog } from '../../data/liveCatalog';
 import { OrderRecord } from '../../types/store';
-import { formatVND } from '../../utils/formatters';
 import { ProductImage } from '../common/ProductImage';
+import { SplitPrice } from '../common/SplitPrice';
 
 interface OrderLookupPageProps {
   orders: OrderRecord[];
@@ -170,9 +170,7 @@ export const OrderLookupPage: React.FC<OrderLookupPageProps> = ({
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1.5 sm:gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#009B70] tabular-nums sm:text-sm">
-                        {formatVND(order.total)}
-                      </span>
+                      <SplitPrice amount={order.total} size="sm" className="text-[#009B70]" />
                       <span className="rounded border border-[#16A37A] px-2 py-0.5 text-[10px] font-semibold text-[#00845F] sm:py-1 sm:text-xs">
                         Xem chi tiết
                       </span>

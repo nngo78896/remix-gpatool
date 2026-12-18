@@ -29,6 +29,7 @@ import {
   VisualKind,
 } from '../../types/store';
 import { normalizeVietnameseText } from '../../utils/formatters';
+import { BrandTileGraphic } from '../common/BrandThumb';
 import { ProductImage } from '../common/ProductImage';
 import { CategoryLandingPage } from './CategoryLandingPage';
 import { FilterToolbar } from './FilterToolbar';
@@ -561,10 +562,13 @@ export const CategoryExplorerPage: React.FC<CategoryExplorerPageProps> = ({
       ),
     [baseCategoryProducts, featuredCategory, liveCategories, liveProducts]
   );
+  const activeSelectedBrands = getActiveBrandsList(localFilters);
+
   const showCategoryLanding =
     !initialFilters?.subCategory &&
     !initialFilters?.searchQuery &&
     !(initialFilters?.brand && initialFilters.brand !== 'all') &&
+    activeSelectedBrands.length === 0 &&
     !(initialFilters?.priceRange && initialFilters.priceRange !== 'all') &&
     !['deal-hoi-hom-nay', 'combo-gia-tot', 'tat-ca-ket-qua'].includes(featuredCategory.id) &&
     categoryDirectoryItems.length >= 1;
@@ -573,13 +577,23 @@ export const CategoryExplorerPage: React.FC<CategoryExplorerPageProps> = ({
     (option) => option.id === selectedQuickFilter && option.id !== ''
   );
 
-  // Tổng hợp thương hiệu có trong danh mục
+  // Tổng hợp thương hiệu và số lượng sản phẩm có trong danh mục
+  const brandsWithCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of categoryProducts) {
+      const names = Array.from(new Set([p.brand, ...(p.brands ?? [])].filter(Boolean)));
+      for (const name of names) {
+        counts.set(name, (counts.get(name) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([brand, count]) => ({ brand, count }));
+  }, [categoryProducts]);
+
   const brandsInCategory = useMemo(
-    () =>
-      Array.from(
-        new Set(categoryProducts.flatMap((p) => [p.brand, ...(p.brands ?? [])]).filter(Boolean))
-      ).sort(),
-    [categoryProducts]
+    () => brandsWithCounts.map((item) => item.brand).sort(),
+    [brandsWithCounts]
   );
 
   // Tổng hợp nhóm thông số kỹ thuật phổ biến trong danh mục đang xem
@@ -789,8 +803,17 @@ export const CategoryExplorerPage: React.FC<CategoryExplorerPageProps> = ({
             : undefined
         }
         brands={brandsInCategory}
+        brandOptions={brandsWithCounts}
         subCategories={categoryDirectoryItems}
         onSelectSubCategory={onSelectSubCategory}
+        onSelectBrand={(brand) => {
+          setLocalFilters((prev) => ({
+            ...prev,
+            brand,
+            selectedBrands: [brand],
+          }));
+          setCurrentPage(1);
+        }}
       />
     );
   }
@@ -804,7 +827,7 @@ export const CategoryExplorerPage: React.FC<CategoryExplorerPageProps> = ({
       aria-label={`Trang sản phẩm ${featuredCategory.name}`}
       className="mx-auto max-w-[1360px] px-3 py-4 sm:px-6 sm:py-6 lg:px-8"
     >
-      {/* Chức năng: Thanh bộ lọc tích hợp mục chọn danh mục con bằng icon thumbnail tròn (như ảnh 1) và ô tự nhập số tiền. */}
+      {/* Chức năng: Thanh bộ lọc tích hợp mục chọn danh mục con bằng icon thumbnail tròn, các ô thương hiệu và ô tự nhập số tiền. */}
       {/* Liên quan: `FilterToolbar`, `subCategoryOptions`, `selectedQuickFilter`. */}
       {/* Vị trí: frontend/src/components/catalog/CategoryExplorerPage.tsx */}
       <FilterToolbar
@@ -824,62 +847,129 @@ export const CategoryExplorerPage: React.FC<CategoryExplorerPageProps> = ({
         selectedSubCategory={initialFilters?.subCategory}
         onSelectSubCategory={onSelectSubCategory}
         quickFilterSlot={
-          initialFilters?.subCategory
-            ? undefined
-            : (
-              <div
-                role="tablist"
-                aria-label={`Chọn danh mục con trong ${featuredCategory.name}`}
-                className="flex flex-nowrap overflow-x-auto no-scrollbar items-start justify-start pb-1 sm:flex-wrap sm:justify-center gap-2.5 sm:gap-7"
-              >
-                {subCategoryOptions.map((option) => {
-                  const selected =
-                    option.id === '' ? selectedQuickFilter === '' : selectedQuickFilter === option.id;
-                  return (
-                    <button
-                      key={option.id || 'all-sub'}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() =>
-                        setSelectedQuickFilter((current) =>
-                          option.id === '' || current === option.id ? '' : option.id
-                        )
-                      }
-                      className="group flex w-[68px] shrink-0 sm:w-[92px] flex-col items-center text-center cursor-pointer"
-                    >
-                      <span
-                        className={`flex h-12 w-12 sm:h-[72px] sm:w-[72px] items-center justify-center overflow-hidden rounded-full bg-white p-1.5 transition-all duration-200 ${
-                          selected
-                            ? 'border-2 border-[#DC2626] shadow-[0_6px_16px_rgba(220,38,38,0.18)] ring-4 ring-[#DC2626]/10'
-                            : 'border border-[#E4E4E7] shadow-[0_2px_10px_rgba(10,10,10,0.08)] group-hover:-translate-y-0.5 group-hover:border-[#DC2626] group-hover:shadow-[0_6px_14px_rgba(10,10,10,0.12)]'
-                        }`}
+          !initialFilters?.subCategory || brandsWithCounts.length > 0 ? (
+            <div className="space-y-3 sm:space-y-4">
+              {!initialFilters?.subCategory && (
+                <div
+                  role="tablist"
+                  aria-label={`Chọn danh mục con trong ${featuredCategory.name}`}
+                  className="flex flex-nowrap overflow-x-auto no-scrollbar items-start justify-start pb-1 sm:flex-wrap sm:justify-center gap-2.5 sm:gap-7"
+                >
+                  {subCategoryOptions.map((option) => {
+                    const selected =
+                      option.id === '' ? selectedQuickFilter === '' : selectedQuickFilter === option.id;
+                    return (
+                      <button
+                        key={option.id || 'all-sub'}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() =>
+                          setSelectedQuickFilter((current) =>
+                            option.id === '' || current === option.id ? '' : option.id
+                          )
+                        }
+                        className="group flex w-[68px] shrink-0 sm:w-[92px] flex-col items-center text-center cursor-pointer"
                       >
-                        <ProductImage
-                          src={option.imageUrl}
-                          alt={option.label}
-                          visualKind={option.visualKind}
-                          accentColor={option.accentColor}
-                          compact
-                          surface="white"
-                          loading="lazy"
-                          className="h-full w-full rounded-full"
-                        />
-                      </span>
-                      <span
-                        className={`mt-1.5 sm:mt-2 line-clamp-2 text-[11px] sm:text-xs leading-snug transition-colors ${
-                          selected
-                            ? 'font-bold text-[#DC2626]'
-                            : 'font-medium text-[#27272A] group-hover:text-[#0A0A0A]'
-                        }`}
+                        <span
+                          className={`flex h-12 w-12 sm:h-[72px] sm:w-[72px] items-center justify-center overflow-hidden rounded-full bg-white p-1.5 transition-all duration-200 ${
+                            selected
+                              ? 'border-2 border-[#DC2626] shadow-[0_6px_16px_rgba(220,38,38,0.18)] ring-4 ring-[#DC2626]/10'
+                              : 'border border-[#E4E4E7] shadow-[0_2px_10px_rgba(10,10,10,0.08)] group-hover:-translate-y-0.5 group-hover:border-[#DC2626] group-hover:shadow-[0_6px_14px_rgba(10,10,10,0.12)]'
+                          }`}
+                        >
+                          <ProductImage
+                            src={option.imageUrl}
+                            alt={option.label}
+                            visualKind={option.visualKind}
+                            accentColor={option.accentColor}
+                            compact
+                            surface="white"
+                            loading="lazy"
+                            className="h-full w-full rounded-full"
+                          />
+                        </span>
+                        <span
+                          className={`mt-1.5 sm:mt-2 line-clamp-2 text-[11px] sm:text-xs leading-snug transition-colors ${
+                            selected
+                              ? 'font-bold text-[#DC2626]'
+                              : 'font-medium text-[#27272A] group-hover:text-[#0A0A0A]'
+                          }`}
+                        >
+                          {option.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {brandsWithCounts.length > 0 && (
+                <div className={!initialFilters?.subCategory ? 'border-t border-[#F4F4F5] pt-3 sm:pt-4' : ''}>
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#18181B] sm:text-sm">
+                      Thương hiệu trong danh mục
+                    </span>
+                    {activeSelectedBrands.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLocalFilters((prev) => ({
+                            ...prev,
+                            brand: 'all',
+                            selectedBrands: [],
+                          }))
+                        }
+                        className="text-xs font-semibold text-[#DC2626] hover:underline cursor-pointer"
                       >
-                        {option.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )
+                        Xem tất cả hãng
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 border-t border-l border-[#E2E8F0] bg-white sm:grid-cols-3 lg:grid-cols-6">
+                    {brandsWithCounts.map(({ brand, count }) => {
+                      const isSelected = activeSelectedBrands.includes(brand);
+                      return (
+                        <button
+                          key={brand}
+                          type="button"
+                          onClick={() =>
+                            setLocalFilters((prev) => {
+                              const current = getActiveBrandsList(prev);
+                              const next = current.includes(brand)
+                                ? current.filter((b) => b !== brand)
+                                : [brand];
+                              return {
+                                ...prev,
+                                brand: next.length === 1 ? next[0] : 'all',
+                                selectedBrands: next,
+                              };
+                            })
+                          }
+                          aria-pressed={isSelected}
+                          className={`group flex min-w-0 flex-col items-center justify-between border-r border-b border-[#E2E8F0] p-2.5 text-center transition-colors cursor-pointer sm:p-4 ${
+                            isSelected
+                              ? 'bg-[#FEF2F2] text-[#DC2626] ring-1 ring-inset ring-[#DC2626]'
+                              : 'bg-white text-[#172033] hover:bg-[#FEF2F2]/40 hover:text-[#DC2626]'
+                          }`}
+                        >
+                          <div className="flex aspect-square w-full max-w-[84px] items-center justify-center overflow-hidden bg-white p-1 sm:max-w-[116px] sm:p-2">
+                            <BrandTileGraphic brand={brand} />
+                          </div>
+                          <div className="mt-2 w-full sm:mt-2.5">
+                            <span className="block truncate text-xs font-semibold leading-snug sm:text-[13px]">
+                              {brand}{' '}
+                              <span className="font-normal text-[#64748B] tabular-nums">({count})</span>
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : undefined
         }
         onChangeViewMode={onChangeViewMode}
         onOpenFavorites={onOpenFavorites}

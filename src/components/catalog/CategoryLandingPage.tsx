@@ -3,22 +3,27 @@ import { getCategoryEditorialCopy } from '../../data/categoryGuides';
 import { FeaturedCategoryItem } from '../../types/store';
 import { CategoryDirectoryItem } from '../../utils/categoryHierarchy';
 import { getCategoryChildUrl } from '../../utils/seoUrls';
+import { BrandTileGraphic } from '../common/BrandThumb';
 import { ProductImage } from '../common/ProductImage';
 
 interface CategoryLandingPageProps {
   category: FeaturedCategoryItem;
   overview?: string;
   brands?: string[];
+  brandOptions?: { brand: string; count: number }[];
   subCategories: CategoryDirectoryItem[];
   onSelectSubCategory: (subCategory: string) => void;
+  onSelectBrand?: (brand: string) => void;
 }
 
 export const CategoryLandingPage: React.FC<CategoryLandingPageProps> = ({
   category,
   overview,
   brands = [],
+  brandOptions = [],
   subCategories,
   onSelectSubCategory,
+  onSelectBrand,
 }) => {
   const editorial = getCategoryEditorialCopy(category, brands, overview);
 
@@ -39,6 +44,31 @@ export const CategoryLandingPage: React.FC<CategoryLandingPageProps> = ({
           </p>
         </div>
       </header>
+
+      {/* Các ô thương hiệu dạng ô vuông lớn thuộc danh mục */}
+      {brandOptions.length > 0 && onSelectBrand && (
+        <section aria-label={`Thương hiệu ${editorial.headingTitle}`} className="mb-4 sm:mb-6">
+          <div className="grid grid-cols-2 border-t border-l border-[#E2E8F0] bg-white sm:grid-cols-3 lg:grid-cols-6">
+            {brandOptions.map(({ brand }) => (
+              <button
+                key={brand}
+                type="button"
+                onClick={() => onSelectBrand(brand)}
+                className="group flex min-w-0 flex-col items-center justify-between border-r border-b border-[#E2E8F0] bg-white p-2.5 text-center transition-colors hover:bg-[#FEF2F2]/40 hover:text-[#DC2626] cursor-pointer sm:p-4"
+              >
+                <div className="flex aspect-square w-full max-w-[88px] items-center justify-center overflow-hidden bg-white p-1 sm:max-w-[124px] sm:p-2">
+                  <BrandTileGraphic brand={brand} />
+                </div>
+                <div className="mt-2 w-full sm:mt-3">
+                  <span className="block truncate text-xs font-semibold leading-snug text-[#172033] group-hover:text-[#DC2626] sm:text-[13px]">
+                    {brand}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Bảng 6 cột chứa đầy đủ các mục con của danh mục (bấm vào từng ô để lọc thẳng danh sách sản phẩm) */}
       <section aria-label={`Danh mục con ${editorial.headingTitle}`}>
