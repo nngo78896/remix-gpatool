@@ -23,11 +23,9 @@ import { formatVND } from '../../utils/formatters';
 import { BrandLogoMark, getBrandMeta } from '../common/BrandThumb';
 import {
   type ComputedFilterFacets,
-  countActiveFilterCriteria,
   getActiveBrandsList,
   getActiveSpecsList,
 } from '../../utils/productFiltering';
-import { ProductFilterDrawer } from './ProductFilterDrawer';
 
 /**
  * Chức năng: Khai báo kiểu props cho thanh bộ lọc `FilterToolbar` (đã loại bỏ `easyReadMode`/`onToggleEasyRead` sau khi xóa phần chọn cỡ chữ).
@@ -123,7 +121,6 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   // Liên quan: `sanitizeCurrencyInput`, `onChangeFilter`, `ProductFilterDrawer`.
   // Vị trí: frontend/src/components/catalog/FilterToolbar.tsx
   const [brandMenuOpen, setBrandMenuOpen] = useState(false);
-  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [maxPriceText, setMaxPriceText] = useState(() =>
     filters.priceRange === 'custom' && filters.maxPrice < maxPriceLimit
       ? String(filters.maxPrice)
@@ -133,18 +130,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   const brandDropdownRef = useRef<HTMLDivElement | null>(null);
 
   const effectiveMaxLimit = Math.max(maxPriceLimit, 1_000_000);
-  const resolvedFacets: ComputedFilterFacets = facets ?? {
-    brands: availableBrands.map((b) => ({ value: b, label: b, count: 0 })),
-    subCategories: availableSubCategories.map((s) => ({ value: s, label: s, count: 0 })),
-    powerSources: [],
-    specGroups: availableSpecGroups,
-    inStockCount: totalResults,
-    onSaleCount: 0,
-    rating45Count: 0,
-    rating40Count: 0,
-    minAvailablePrice: 0,
-    maxAvailablePrice: effectiveMaxLimit,
-  };
+  void facets;
 
   // Chức năng: Đồng bộ giá tối đa đang nhập khi người dùng chọn mốc giá hoặc nhấn Xóa lọc.
   // Liên quan: `filters.maxPrice`, `filters.priceRange`.
@@ -233,10 +219,6 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
   const activeBrands = getActiveBrandsList(filters);
   const activeSpecs = getActiveSpecsList(filters);
-  const activeDrawerCount = countActiveFilterCriteria(filters, {
-    ignoreSingleSub: ignoreSubCategoryFilter,
-    maxPriceLimit: effectiveMaxLimit,
-  });
 
   const hasActiveFilters =
     hasExtraActiveFilters ||
@@ -508,7 +490,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
               <option value="custom">Tự nhập số tiền</option>
             </select>
 
-            {/* Cụm Sắp xếp + nút Bộ lọc cạnh nhau kiểu Sydney Tools */}
+            {/* Sắp xếp sản phẩm */}
             <div className="flex items-center gap-2 w-full min-w-0 lg:w-auto">
               <label className="sr-only" htmlFor="filter-sort">
                 Sắp xếp sản phẩm
@@ -529,27 +511,6 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                 <option value="price-desc">Giá: Cao đến thấp</option>
                 <option value="rating">Đánh giá cao nhất</option>
               </select>
-
-              <button
-                id="filter-drawer-trigger"
-                type="button"
-                onClick={() => setFilterDrawerOpen(true)}
-                aria-expanded={filterDrawerOpen}
-                aria-controls="gpa-filter-drawer"
-                className={`inline-flex min-h-[38px] sm:min-h-[42px] items-center justify-center gap-1.5 rounded-lg border px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  activeDrawerCount > 0
-                    ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]'
-                    : 'border-[#0A0A0A] bg-[#0A0A0A] text-white hover:bg-[#DC2626] hover:border-[#DC2626]'
-                }`}
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
-                <span>Bộ lọc</span>
-                {activeDrawerCount > 0 && (
-                  <span className="font-mono text-xs font-bold tabular-nums">
-                    ({activeDrawerCount})
-                  </span>
-                )}
-              </button>
             </div>
 
             {onSelectSubCategory &&
@@ -680,22 +641,6 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
       {extraFilterSlot && (
         <div className="border-t border-[#F4F4F5] pt-3.5">{extraFilterSlot}</div>
       )}
-
-      {/* Bảng cột lọc nhiều tiêu chí trượt từ cạnh phải kiểu Sydney Tools */}
-      <ProductFilterDrawer
-        isOpen={filterDrawerOpen}
-        onClose={() => setFilterDrawerOpen(false)}
-        filters={filters}
-        facets={resolvedFacets}
-        totalResults={totalResults}
-        maxPriceLimit={effectiveMaxLimit}
-        ignoreSingleSub={ignoreSubCategoryFilter}
-        onChangeFilter={onChangeFilter}
-        onResetFilters={() => {
-          setPriceInputNotice(null);
-          onResetFilters();
-        }}
-      />
     </div>
   );
 };

@@ -18,7 +18,6 @@ import {
   Copy,
   Flame,
   Percent,
-  SlidersHorizontal,
   Sparkles,
   Tag,
   TicketPercent,
@@ -38,13 +37,10 @@ import {
 } from '../../utils/categoryHierarchy';
 import { formatVND } from '../../utils/formatters';
 import {
-  computeProductFacets,
-  countActiveFilterCriteria,
   getActiveBrandsList,
   matchesMultiCriteriaFilters,
 } from '../../utils/productFiltering';
 import { ProductCard } from '../catalog/ProductCard';
-import { ProductFilterDrawer } from '../catalog/ProductFilterDrawer';
 
 interface PromotionsPageProps {
   compareIds: string[];
@@ -281,7 +277,6 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
   const [promoDrawerFilters, setPromoDrawerFilters] = useState<FilterState>(() =>
     createPromoInitialDrawerFilters()
   );
-  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [sortBy, setSortBy] = useState<'discount-desc' | 'savings-desc' | 'price-asc' | 'popular'>(
     'discount-desc'
   );
@@ -351,13 +346,8 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
     );
   }, [promoProducts]);
 
-  const promoFacets = useMemo(() => computeProductFacets(promoProducts), [promoProducts]);
-
   const activeDrawerBrands = getActiveBrandsList(promoDrawerFilters);
   const singleSelectedBrand = activeDrawerBrands.length === 1 ? activeDrawerBrands[0] : 'all';
-  const activePromoDrawerCount = countActiveFilterCriteria(promoDrawerFilters, {
-    maxPriceLimit: CATALOG_MAX_PRICE,
-  });
 
   const filteredProducts = useMemo(() => {
     const list = promoProducts.filter((p) => {
@@ -960,7 +950,7 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
                 ))}
               </select>
 
-              {/* Cụm Sắp xếp + Bộ lọc (cạnh bên nút Sắp xếp theo kiểu Sydney Tools) */}
+              {/* Sắp xếp sản phẩm ưu đãi */}
               <div className="flex min-w-0 items-center gap-2">
                 <label className="sr-only" htmlFor="promo-sort-select">
                   Sắp xếp sản phẩm ưu đãi
@@ -984,27 +974,6 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
                   <option value="price-asc">Giá ưu đãi thấp đến cao</option>
                   <option value="popular">Được quan tâm nhiều</option>
                 </select>
-
-                <button
-                  id="promo-filter-drawer-trigger"
-                  type="button"
-                  onClick={() => setFilterDrawerOpen(true)}
-                  aria-expanded={filterDrawerOpen}
-                  aria-controls="gpa-filter-drawer"
-                  className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors cursor-pointer ${
-                    activePromoDrawerCount > 0
-                      ? 'border-[#DC2626] bg-[#DC2626] text-white hover:bg-[#B91C1C]'
-                      : 'border-[#0A0A0A] bg-[#0A0A0A] text-white hover:bg-[#27272A]'
-                  }`}
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Bộ lọc</span>
-                  {activePromoDrawerCount > 0 && (
-                    <span className="font-mono text-[11px] font-extrabold tabular-nums">
-                      ({activePromoDrawerCount})
-                    </span>
-                  )}
-                </button>
               </div>
             </div>
           </div>
@@ -1134,20 +1103,6 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
           </div>
         )}
       </section>
-
-      <ProductFilterDrawer
-        isOpen={filterDrawerOpen}
-        onClose={() => setFilterDrawerOpen(false)}
-        filters={promoDrawerFilters}
-        facets={promoFacets}
-        totalResults={filteredProducts.length}
-        maxPriceLimit={CATALOG_MAX_PRICE}
-        onChangeFilter={setPromoDrawerFilters}
-        onResetFilters={() => {
-          setSelectedCategoryId('all');
-          setPromoDrawerFilters(createPromoInitialDrawerFilters());
-        }}
-      />
     </div>
   );
 };

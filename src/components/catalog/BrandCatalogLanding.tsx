@@ -11,7 +11,6 @@ import {
   LayoutGrid,
   Package,
   PackageSearch,
-  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import { FEATURED_8_BRANDS } from '../../data/categories';
@@ -30,7 +29,6 @@ import {
 } from '../../utils/categoryHierarchy';
 import { normalizeVietnameseText } from '../../utils/formatters';
 import {
-  computeProductFacets,
   countActiveFilterCriteria,
   getActivePowerSourcesList,
   getActiveSpecsList,
@@ -41,7 +39,6 @@ import { getBrandUrl, toSeoSlug } from '../../utils/seoUrls';
 import { BrandLogoMark, getBrandMeta } from '../common/BrandThumb';
 import { ProductImage } from '../common/ProductImage';
 import { ProductCard } from './ProductCard';
-import { ProductFilterDrawer } from './ProductFilterDrawer';
 
 interface BrandCatalogLandingProps {
   brand?: string;
@@ -150,14 +147,12 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
   const [brandFilters, setBrandFilters] = useState<FilterState>(() =>
     createBrandInitialFilters(brand)
   );
-  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [serverBrandPage, setServerBrandPage] = useState<PublicProductsPageResponse | null>(null);
 
   useEffect(() => {
     setPage(1);
     setBrandFilters(createBrandInitialFilters(brand));
-    setFilterDrawerOpen(false);
     setServerBrandPage(null);
   }, [brand, selectedCategory]);
 
@@ -294,15 +289,6 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
       .slice(0, 4);
   }, [brandProducts]);
 
-  const brandFacets = useMemo(
-    () =>
-      computeProductFacets(
-        brandProducts,
-        serverBrandPage?.facets.specs?.length ? serverBrandPage.facets.specs : brandSpecGroups
-      ),
-    [brandProducts, brandSpecGroups, serverBrandPage?.facets.specs]
-  );
-
   const sortedBrandProducts = useMemo(() => {
     const brandMatchFilters: FilterState = {
       ...brandFilters,
@@ -389,8 +375,8 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
 
   if (!brand) {
     return (
-      <section className="mx-auto max-w-[1360px] px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
-        <div className="rounded-2xl border border-[#E4E4E7] bg-white p-3.5 sm:p-8">
+      <section className="mx-auto max-w-[1360px] px-2.5 py-4 sm:px-6 sm:py-8 lg:px-8">
+        <div className="rounded-2xl border border-[#E4E4E7] bg-white p-2.5 sm:p-8">
           <div className="flex items-start gap-2.5 sm:gap-3">
             <BadgeCheck className="mt-0.5 sm:mt-1 h-5 w-5 sm:h-6 sm:w-6 shrink-0 text-[#15803D]" aria-hidden="true" />
             <div>
@@ -407,10 +393,10 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
             </div>
           </div>
 
-          <div className="mt-5 sm:mt-6 grid grid-cols-[1.75rem_minmax(0,1fr)] sm:grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-2 sm:gap-3">
+          <div className="mt-4 sm:mt-6 grid grid-cols-[1.65rem_minmax(0,1fr)] sm:grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-2 sm:gap-3">
             <nav
               aria-label="Điều hướng thương hiệu theo chữ cái"
-              className="sticky top-24 flex max-h-[calc(100vh-7rem)] flex-col overflow-y-auto rounded-lg bg-[#F4F4F5] p-1 text-center"
+              className="sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col overflow-y-auto no-scrollbar rounded-lg bg-[#F4F4F5] py-1 text-center sm:top-24 sm:max-h-[calc(100vh-7rem)] sm:p-1"
             >
               {BRAND_ALPHABET.map((letter) =>
                 brandSections.has(letter) ? (
@@ -445,7 +431,7 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
                     <span>{letter}</span>
                     <span className="h-px flex-1 bg-[#E4E4E7]" />
                   </h2>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
                     {(brandSections.get(letter) ?? []).map((brandName) => {
                       const items = productsByBrandSlug.get(toSeoSlug(brandName)) ?? [];
                       const categoryCount = buildCategoryDirectoryItems(items).length;
@@ -459,26 +445,33 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
                             e.preventDefault();
                             onSelectBrand(brandName);
                           }}
-                          className="group rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3 sm:p-4 text-left transition-colors hover:border-[#DC2626] hover:bg-[#FEF2F2]"
+                          className="group min-w-0 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-2.5 sm:p-4 text-left transition-colors hover:border-[#DC2626] hover:bg-[#FEF2F2]"
                         >
-                          <span className="flex items-center gap-3">
-                            <BrandLogoMark brand={brandName} />
-                            <span className="min-w-0">
-                              <span className="block font-semibold text-[#0A0A0A] group-hover:text-[#DC2626]">
+                          <span className="flex items-center gap-2 sm:gap-3">
+                            <span className="shrink-0 sm:hidden">
+                              <BrandLogoMark brand={brandName} size="sm" />
+                            </span>
+                            <span className="hidden shrink-0 sm:inline-flex">
+                              <BrandLogoMark brand={brandName} />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-semibold text-[#0A0A0A] group-hover:text-[#DC2626] sm:text-base">
                                 {brandName}
                               </span>
-                              <span className="block truncate text-xs text-[#52525B]">
+                              <span className="block truncate text-[11px] text-[#52525B] sm:text-xs">
                                 {liveBrand?.origin || meta.tagline}
                               </span>
                             </span>
                             <ArrowRight
-                              className="ml-auto h-4 w-4 shrink-0 text-[#A1A1AA] group-hover:text-[#DC2626]"
+                              className="ml-auto hidden h-4 w-4 shrink-0 text-[#A1A1AA] group-hover:text-[#DC2626] sm:block"
                               aria-hidden="true"
                             />
                           </span>
-                          <span className="mt-3 flex items-center gap-1.5 text-xs tabular-nums text-[#52525B]">
-                            <PackageSearch className="h-3.5 w-3.5" aria-hidden="true" />
-                            {categoryCount} danh mục · {items.length} sản phẩm
+                          <span className="mt-2 flex items-center gap-1 truncate text-[10.5px] tabular-nums text-[#52525B] sm:mt-3 sm:gap-1.5 sm:text-xs">
+                            <PackageSearch className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                            <span className="truncate">
+                              {categoryCount} danh mục · {items.length} SP
+                            </span>
                           </span>
                         </a>
                       );
@@ -853,7 +846,7 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
                       </select>
                     )}
 
-                    {/* Cụm Sắp xếp + Bộ lọc (cạnh bên nút Sắp xếp theo kiểu Sydney Tools) */}
+                    {/* Sắp xếp sản phẩm */}
                     <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                       <select
                         id="brand-sort"
@@ -870,27 +863,6 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
                         <option value="price-desc">Giá cao đến thấp</option>
                         <option value="rating">Đánh giá cao nhất</option>
                       </select>
-
-                      <button
-                        id="brand-filter-drawer-trigger"
-                        type="button"
-                        onClick={() => setFilterDrawerOpen(true)}
-                        aria-expanded={filterDrawerOpen}
-                        aria-controls="gpa-filter-drawer"
-                        className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-bold transition-colors cursor-pointer ${
-                          activeBrandFilterCount > 0
-                            ? 'border-[#DC2626] bg-[#DC2626] text-white hover:bg-[#B91C1C]'
-                            : 'border-[#0A0A0A] bg-[#0A0A0A] text-white hover:bg-[#27272A]'
-                        }`}
-                      >
-                        <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Bộ lọc</span>
-                        {activeBrandFilterCount > 0 && (
-                          <span className="font-mono text-[11px] font-extrabold tabular-nums">
-                            ({activeBrandFilterCount})
-                          </span>
-                        )}
-                      </button>
                     </div>
 
                     {activeBrandFilterCount > 0 && (
@@ -970,18 +942,6 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
           </div>
         )}
       </div>
-
-      <ProductFilterDrawer
-        isOpen={filterDrawerOpen}
-        onClose={() => setFilterDrawerOpen(false)}
-        filters={brandFilters}
-        facets={brandFacets}
-        totalResults={effectiveTotalBrandProducts}
-        maxPriceLimit={CATALOG_MAX_PRICE}
-        lockBrandFilter={true}
-        onChangeFilter={setBrandFilters}
-        onResetFilters={() => setBrandFilters(createBrandInitialFilters(brand))}
-      />
     </section>
   );
 };
