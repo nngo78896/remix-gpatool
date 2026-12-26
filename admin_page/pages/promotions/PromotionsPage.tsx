@@ -5,7 +5,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Edit3, EyeOff, Plus, Star, TicketPercent, Trash2, X } from 'lucide-react';
-import { DemoDataNotice, ErrorBanner, LoadingState } from '../../components/common/AdminUi';
+import { DemoDataNotice, ErrorBanner, LoadingState, ToggleSwitch } from '../../components/common/AdminUi';
 import { AdminThumbnail, ImageInputField } from '../../components/common/AdminImageField';
 import { PaginationBar } from '../../components/tables/DataTable';
 import { useAdminAuth } from '../../hooks/useAdminAuth';
@@ -222,6 +222,32 @@ export const PromotionsPage: React.FC<{
     }
   };
 
+  const handleToggleCampaign = async (cmp: PromotionCampaign) => {
+    try {
+      const res = await adminFetch<{ item: PromotionCampaign }>(
+        `/promotions/campaigns/${cmp.id}`,
+        {
+          method: 'PUT',
+          body: {
+            name: cmp.name,
+            bannerTitle: cmp.bannerTitle,
+            bannerImageUrl: cmp.bannerImageUrl ?? '',
+            ticketImageUrl: cmp.ticketImageUrl ?? '',
+            scopeLabel: cmp.scopeLabel,
+            isActive: !cmp.isActive,
+          },
+        }
+      );
+      setCampaigns((prev) => prev.map((c) => (c.id === res.item.id ? res.item : c)));
+      onToast(
+        'success',
+        `Đã ${res.item.isActive ? 'bật' : 'tắt'} chiến dịch "${res.item.name}".`
+      );
+    } catch (err) {
+      onToast('error', err instanceof Error ? err.message : 'Không thể đổi trạng thái chiến dịch.');
+    }
+  };
+
   const handleDeleteCampaign = async (id: string) => {
     try {
       await adminFetch(`/promotions/campaigns/${id}`, { method: 'DELETE' });
@@ -354,15 +380,24 @@ export const PromotionsPage: React.FC<{
                     <TicketPercent className="h-3.5 w-3.5" />
                     {cp.code}
                   </span>
-                  <span
-                    className={`rounded border px-2 py-0.5 font-medium ${
-                      cp.isActive
-                        ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
-                        : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]'
-                    }`}
-                  >
-                    {cp.isActive ? 'Đang chạy' : 'Tạm dừng'}
-                  </span>
+                  {can('promotions', 'edit') ? (
+                    <ToggleSwitch
+                      checked={cp.isActive}
+                      onChange={() => void handleToggleCoupon(cp)}
+                      label={cp.isActive ? 'Bật' : 'Tắt'}
+                      title={cp.isActive ? 'Tắt mã giảm giá' : 'Bật mã giảm giá'}
+                    />
+                  ) : (
+                    <span
+                      className={`rounded border px-2 py-0.5 font-medium ${
+                        cp.isActive
+                          ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
+                          : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]'
+                      }`}
+                    >
+                      {cp.isActive ? 'Đang chạy' : 'Tạm dừng'}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5">
                   {can('promotions', 'edit') && (
@@ -444,15 +479,6 @@ export const PromotionsPage: React.FC<{
                   Thời gian: {formatDateVN(cp.startAt)} → {formatDateVN(cp.endAt)}
                 </div>
               </div>
-              {can('promotions', 'edit') && (
-                <button
-                  type="button"
-                  onClick={() => handleToggleCoupon(cp)}
-                  className="rounded-lg border border-[#D4D4D8] px-3 py-1.5 font-medium hover:bg-[#F4F4F5] cursor-pointer"
-                >
-                  {cp.isActive ? 'Tạm dừng mã' : 'Kích hoạt lại'}
-                </button>
-              )}
             </div>
           ))}
           </div>
@@ -509,15 +535,24 @@ export const PromotionsPage: React.FC<{
                       {formatDateVN(cmp.startAt)} → {formatDateVN(cmp.endAt)}
                     </td>
                     <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-center">
-                      <span
-                        className={`whitespace-nowrap rounded border px-2 py-0.5 font-medium ${
-                          cmp.isActive
-                            ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
-                            : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]'
-                        }`}
-                      >
-                        {cmp.isActive ? 'Đang chạy' : 'Kết thúc'}
-                      </span>
+                      {can('promotions', 'edit') ? (
+                        <ToggleSwitch
+                          checked={cmp.isActive}
+                          onChange={() => void handleToggleCampaign(cmp)}
+                          label={cmp.isActive ? 'Bật' : 'Tắt'}
+                          title={cmp.isActive ? 'Tắt chiến dịch' : 'Bật chiến dịch'}
+                        />
+                      ) : (
+                        <span
+                          className={`whitespace-nowrap rounded border px-2 py-0.5 font-medium ${
+                            cmp.isActive
+                              ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
+                              : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]'
+                          }`}
+                        >
+                          {cmp.isActive ? 'Đang chạy' : 'Kết thúc'}
+                        </span>
+                      )}
                     </td>
                     <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-right">
                       <div className="inline-flex items-center gap-1.5">
@@ -754,15 +789,14 @@ export const PromotionsPage: React.FC<{
               onErrorToast={(msg) => onToast('error', msg)}
             />
             {couponForm.id && (
-              <label className="flex items-center gap-2 font-medium cursor-pointer pt-1">
-                <input
-                  type="checkbox"
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2">
+                <span className="font-medium text-[#0A0A0A]">Mã giảm giá đang kích hoạt</span>
+                <ToggleSwitch
                   checked={couponForm.isActive}
-                  onChange={(e) => setCouponForm({ ...couponForm, isActive: e.target.checked })}
-                  className="h-4 w-4 accent-[#DC2626]"
+                  onChange={(next) => setCouponForm({ ...couponForm, isActive: next })}
+                  label={couponForm.isActive ? 'Bật' : 'Tắt'}
                 />
-                <span>Mã giảm giá đang kích hoạt</span>
-              </label>
+              </div>
             )}
             <div className="flex justify-end gap-2 pt-2">
               <button
@@ -851,15 +885,14 @@ export const PromotionsPage: React.FC<{
               />
             </label>
             {campaignForm.id && (
-              <label className="flex items-center gap-2 font-medium cursor-pointer pt-1">
-                <input
-                  type="checkbox"
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2">
+                <span className="font-medium text-[#0A0A0A]">Chiến dịch đang hoạt động</span>
+                <ToggleSwitch
                   checked={campaignForm.isActive}
-                  onChange={(e) => setCampaignForm({ ...campaignForm, isActive: e.target.checked })}
-                  className="h-4 w-4 accent-[#DC2626]"
+                  onChange={(next) => setCampaignForm({ ...campaignForm, isActive: next })}
+                  label={campaignForm.isActive ? 'Bật' : 'Tắt'}
                 />
-                <span>Chiến dịch đang hoạt động</span>
-              </label>
+              </div>
             )}
             <div className="flex justify-end gap-2 pt-2">
               <button

@@ -5,7 +5,7 @@
  * Related: App.tsx, useStoreState.ts, utils/cartRecommendations.ts, ProductImage.tsx.
 */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
@@ -19,7 +19,6 @@ import {
   Plus,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Ticket,
   Trash2,
   X,
@@ -33,7 +32,6 @@ import {
   Product,
   ProductVariant,
 } from '../../types/store';
-import { getComplementaryCartRecommendations } from '../../utils/cartRecommendations';
 import { formatVND } from '../../utils/formatters';
 import { ProductImage } from '../common/ProductImage';
 import { SplitPrice } from '../common/SplitPrice';
@@ -50,11 +48,13 @@ interface CartDrawerProps {
   onPlaceOrder: (payload: {
     customerName: string;
     customerPhone: string;
+    customerEmail?: string;
     shippingAddress: string;
     note: string;
     paymentMethod: PaymentMethod;
     deliveryMethod: DeliveryMethod;
   }) => OrderRecord;
+  onOpenQuoteRequest?: () => void;
 }
 
 /**
@@ -147,11 +147,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onUpdateQuantity,
   onRemoveItem,
   onPlaceOrder,
+  onOpenQuoteRequest,
 }) => {
   const { products: liveProducts } = useLiveCatalog();
   const [step, setStep] = useState<'cart' | 'checkout' | 'receipt'>('cart');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [recipientName, setRecipientName] = useState('');
   const [recipientPhone, setRecipientPhone] = useState('');
   const [hasOtherRecipient, setHasOtherRecipient] = useState(false);
@@ -162,7 +164,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [note, setNote] = useState('');
   const [gender, setGender] = useState<'anh' | 'chi'>('anh');
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('delivery');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('deposit-percent');
   const [formError, setFormError] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(null);
   const [qrImageFailed, setQrImageFailed] = useState(false);
@@ -170,10 +172,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [cartViewMode, setCartViewMode] = useState<'grid' | 'list'>('list');
   const [collapsedServiceIds, setCollapsedServiceIds] = useState<string[]>([]);
 
-  const recommendations = useMemo(
-    () => getComplementaryCartRecommendations(items, liveProducts, 4),
-    [items, liveProducts]
-  );
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
   const shippingFee =
     deliveryMethod === 'pickup' || subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0
@@ -226,11 +224,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const handleCheckoutSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (customerName.trim().length < 2) {
-      setFormError('Vui lòng nhập họ tên người đặt hàng.');
+      setFormError('Vui lòng nhập họ tên khách hàng / tên xưởng / công ty / nhà máy.');
       return;
     }
     if (!/^[0-9+\s]{9,14}$/.test(customerPhone.trim())) {
-      setFormError('Vui lòng nhập số điện thoại hợp lệ (9–11 chữ số).');
+      setFormError('Vui lòng nhập số điện thoại có sử dụng Zalo hợp lệ (9–11 chữ số).');
+      return;
+    }
+    if (
+      customerEmail.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())
+    ) {
+      setFormError('Vui lòng nhập địa chỉ email hợp lệ để nhận báo giá.');
       return;
     }
     if (
@@ -264,6 +269,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     const order = onPlaceOrder({
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
+      customerEmail: customerEmail.trim() || undefined,
       shippingAddress:
         deliveryMethod === 'pickup'
           ? `Nhận tại cửa hàng: ${shippingAddress.trim()}`
@@ -540,56 +546,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     </p>
                   </div>
 
-                  {recommendations.length > 0 && (
-                    <section className="mt-4 rounded-xl border border-[#E5E9EF] p-3">
-                      <div className="mb-3 flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-[#287FE5]" />
-                        <h3 className="text-sm font-bold text-[#172033]">Gợi ý mua kèm</h3>
-                      </div>
-                      <div className="space-y-2">
-                        {recommendations.map(({ product, reason }) => {
-                          const variant = product.variants[0];
-                          return (
-                            <div
-                              key={product.id}
-                              className="flex items-center gap-2 rounded-lg border border-[#E5E9EF] p-2"
-                            >
-                              <div className="h-12 w-12 shrink-0 overflow-hidden rounded bg-[#F8FAFC]">
-                                <ProductImage
-                                  src={product.imageUrl}
-                                  alt={product.name}
-                                  visualKind={product.visualKind}
-                                  brand={product.brand}
-                                  className="h-full w-full"
-                                />
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="text-[11px] text-[#718096]">{reason}</p>
-                                <p className="line-clamp-1 text-xs font-semibold text-[#172033]">
-                                  {product.name}
-                                </p>
-                                <div className="mt-0.5">
-                                  <SplitPrice
-                                    amount={variant?.price ?? product.price}
-                                    size="xs"
-                                    className="text-[#E32626]"
-                                  />
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => onAddToCart(product, variant, 1)}
-                                className="rounded-md bg-[#287FE5] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1769C2]"
-                              >
-                                Thêm
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </section>
-                  )}
-
                   <button
                     type="button"
                     onClick={handleClearCart}
@@ -692,6 +648,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       type="button"
                       onClick={() => {
                         setFormError('');
+                        if (onOpenQuoteRequest) {
+                          onOpenQuoteRequest();
+                          return;
+                        }
                         setStep('checkout');
                       }}
                       className="mt-4 min-h-11 w-full rounded-lg bg-[#287FE5] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1769C2]"
@@ -803,24 +763,47 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   ))}
                 </div>
                 <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
-                  <input
-                    type="text"
-                    required
-                    value={customerName}
-                    onChange={(event) => setCustomerName(event.target.value)}
-                    placeholder={`Họ tên ${gender === 'anh' ? 'anh' : 'chị'} *`}
-                    aria-label="Họ tên người đặt"
-                    className="h-10 min-w-0 rounded-xl border border-[#D2D9E3] px-3 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#3989FF] focus:outline-none sm:h-12 sm:px-4"
-                  />
-                  <input
-                    type="tel"
-                    required
-                    value={customerPhone}
-                    onChange={(event) => setCustomerPhone(event.target.value)}
-                    placeholder="Số điện thoại *"
-                    aria-label="Số điện thoại người đặt"
-                    className="h-10 min-w-0 rounded-xl border border-[#D2D9E3] px-3 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#3989FF] focus:outline-none sm:h-12 sm:px-4"
-                  />
+                  <div className="sm:col-span-2">
+                    <label htmlFor="checkout-customer-name" className="mb-1 block text-xs font-medium text-[#526178] sm:text-sm">
+                      Họ tên khách hàng / tên xưởng / công ty / nhà máy <span className="text-[#DC2626]">*</span>
+                    </label>
+                    <input
+                      id="checkout-customer-name"
+                      type="text"
+                      required
+                      value={customerName}
+                      onChange={(event) => setCustomerName(event.target.value)}
+                      placeholder={`Ví dụ: ${gender === 'anh' ? 'Anh Minh' : 'Chị Lan'} / Xưởng Cơ Khí Gia Phát`}
+                      className="h-10 w-full min-w-0 rounded-xl border border-[#D2D9E3] px-3 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#3989FF] focus:outline-none sm:h-12 sm:px-4"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="checkout-customer-phone" className="mb-1 block text-xs font-medium text-[#526178] sm:text-sm">
+                      Số điện thoại có sử dụng Zalo <span className="text-[#DC2626]">*</span>
+                    </label>
+                    <input
+                      id="checkout-customer-phone"
+                      type="tel"
+                      required
+                      value={customerPhone}
+                      onChange={(event) => setCustomerPhone(event.target.value)}
+                      placeholder="Số điện thoại có sử dụng Zalo *"
+                      className="h-10 w-full min-w-0 rounded-xl border border-[#D2D9E3] px-3 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#3989FF] focus:outline-none sm:h-12 sm:px-4"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="checkout-customer-email" className="mb-1 block text-xs font-medium text-[#526178] sm:text-sm">
+                      Email (để nhận báo giá)
+                    </label>
+                    <input
+                      id="checkout-customer-email"
+                      type="email"
+                      value={customerEmail}
+                      onChange={(event) => setCustomerEmail(event.target.value)}
+                      placeholder="Ví dụ: phongthumua@congty.vn"
+                      className="h-10 w-full min-w-0 rounded-xl border border-[#D2D9E3] px-3 text-sm text-[#172033] placeholder:text-[#94A3B8] focus:border-[#3989FF] focus:outline-none sm:h-12 sm:px-4"
+                    />
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -872,16 +855,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <input
                     type="radio"
                     name="payment"
-                    checked={paymentMethod === 'cod'}
-                    onChange={() => setPaymentMethod('cod')}
+                    checked={paymentMethod === 'deposit-percent'}
+                    onChange={() => setPaymentMethod('deposit-percent')}
                     className="mt-0.5 h-4 w-4 accent-[#287FE5]"
                   />
                   <span>
                     <span className="block text-sm font-semibold text-[#172033]">
-                      Thanh toán khi nhận hàng
+                      Trả trước %
                     </span>
                     <span className="mt-0.5 block text-xs text-[#718096]">
-                      Nhân viên xác nhận đơn trước khi giao.
+                      Nhân viên liên hệ xác nhận mức đặt cọc (%) và gửi thông tin chuyển khoản sau khi chốt báo giá.
                     </span>
                   </span>
                 </label>
@@ -889,16 +872,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <input
                     type="radio"
                     name="payment"
-                    checked={paymentMethod === 'bank-transfer'}
-                    onChange={() => setPaymentMethod('bank-transfer')}
+                    checked={paymentMethod === 'pay-at-store'}
+                    onChange={() => setPaymentMethod('pay-at-store')}
                     className="mt-0.5 h-4 w-4 accent-[#287FE5]"
                   />
                   <span>
                     <span className="block text-sm font-semibold text-[#172033]">
-                      Chuyển khoản ngân hàng
+                      Đến cửa hàng thanh toán sau
                     </span>
                     <span className="mt-0.5 block text-xs text-[#718096]">
-                      Nhân viên gửi thông tin thanh toán sau khi xác nhận tồn kho.
+                      Nhân viên giữ hàng theo báo giá, bạn thanh toán trực tiếp khi đến nhận tại cửa hàng.
                     </span>
                   </span>
                 </label>
@@ -976,7 +959,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 form="checkout-form"
                 className="mt-3 min-h-11 w-full rounded-md bg-[#009B70] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#00845F]"
               >
-                Đặt hàng
+                Đặt hàng và nhận báo giá
               </button>
             </aside>
             </div>
@@ -998,13 +981,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <dd>{formatOrderDate(confirmedOrder.createdAt)}</dd>
                   </div>
                   <div className="flex flex-wrap gap-x-2">
-                    <dt className="font-medium">Người nhận:</dt>
+                    <dt className="font-medium">Khách hàng / Đơn vị:</dt>
                     <dd className="font-semibold">{confirmedOrder.customerName}</dd>
                   </div>
                   <div className="flex flex-wrap gap-x-2">
-                    <dt className="font-medium">Số điện thoại:</dt>
+                    <dt className="font-medium">Số điện thoại (Zalo):</dt>
                     <dd>{confirmedOrder.customerPhone}</dd>
                   </div>
+                  {confirmedOrder.customerEmail && (
+                    <div className="flex flex-wrap gap-x-2">
+                      <dt className="font-medium">Email nhận báo giá:</dt>
+                      <dd>{confirmedOrder.customerEmail}</dd>
+                    </div>
+                  )}
                   <div className="flex gap-2">
                     <dt className="shrink-0 font-medium">Địa chỉ:</dt>
                     <dd>{confirmedOrder.shippingAddress}</dd>
@@ -1017,7 +1006,42 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                 <div className="mt-5">
                   <h4 className="mb-2 text-sm font-semibold text-[#64748B]">Phương thức thanh toán</h4>
-                  {confirmedOrder.paymentMethod === 'bank-transfer' ? (
+                  {confirmedOrder.paymentMethod === 'deposit-percent' ? (
+                    <div className="rounded-md border border-[#E1E6ED] bg-[#FAFAFA] p-3 sm:p-4">
+                      <div className="flex items-center gap-2 border-b border-[#E1E6ED] pb-3">
+                        <input
+                          type="radio"
+                          name="confirmed-payment"
+                          checked
+                          readOnly
+                          aria-label="Trả trước % đã chọn"
+                          className="h-4 w-4 accent-[#009B70]"
+                        />
+                        <span className="text-sm font-semibold text-[#202124]">Trả trước %</span>
+                      </div>
+                      <p className="mt-2.5 text-xs leading-relaxed text-[#64748B]">
+                        Nhân viên GPA sẽ gọi/nhắn Zalo hoặc gửi Email xác nhận tỷ lệ % đặt cọc theo báo giá chính thức trước khi bạn chuyển khoản.
+                      </p>
+                      <dl className="mt-3 grid gap-2 text-xs leading-relaxed text-[#202124] sm:grid-cols-2">
+                        <div>
+                          <dt className="text-[#64748B]">Tên tài khoản</dt>
+                          <dd className="font-semibold">{BANK_TRANSFER_ACCOUNT.accountName}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[#64748B]">Ngân hàng</dt>
+                          <dd className="font-semibold">{BANK_TRANSFER_ACCOUNT.bankName}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[#64748B]">Số tài khoản</dt>
+                          <dd className="font-mono font-semibold">{BANK_TRANSFER_ACCOUNT.accountNumber}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[#64748B]">Nội dung chuyển khoản</dt>
+                          <dd className="font-mono font-semibold">GPA {confirmedOrder.orderCode}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  ) : confirmedOrder.paymentMethod === 'bank-transfer' ? (
                     <div className="rounded-md border border-[#E1E6ED] bg-[#FAFAFA] p-3 sm:p-4">
                       <div className="flex items-center gap-2 border-b border-[#E1E6ED] pb-3">
                         <input
@@ -1071,6 +1095,25 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           </div>
                         </dl>
                       </div>
+                    </div>
+                  ) : confirmedOrder.paymentMethod === 'pay-at-store' ? (
+                    <div className="rounded-md border border-[#E1E6ED] bg-[#FAFAFA] p-3 sm:p-4">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="confirmed-payment"
+                          checked
+                          readOnly
+                          aria-label="Đến cửa hàng thanh toán sau đã chọn"
+                          className="h-4 w-4 accent-[#009B70]"
+                        />
+                        <span className="text-sm font-semibold text-[#202124]">
+                          Đến cửa hàng thanh toán sau
+                        </span>
+                      </div>
+                      <p className="mt-2 pl-6 text-xs leading-relaxed text-[#64748B]">
+                        Nhân viên sẽ liên hệ gửi báo giá và giữ hàng tại cửa hàng để bạn đến kiểm tra và thanh toán {formatVND(confirmedOrder.total)}.
+                      </p>
                     </div>
                   ) : (
                     <div className="rounded-md border border-[#E1E6ED] bg-[#FAFAFA] p-3 sm:p-4">

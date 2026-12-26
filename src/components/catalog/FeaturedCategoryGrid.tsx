@@ -80,22 +80,22 @@ export const FeaturedCategoryGrid: React.FC<FeaturedCategoryGridProps> = ({
                 e.preventDefault();
                 onSelectFeaturedCategory(cat);
               }}
-              className="group flex flex-col items-center text-center cursor-pointer"
+              className="group flex flex-col items-center text-center opacity-55 grayscale-[38%] transition-all duration-200 ease-out hover:z-10 hover:-translate-y-1.5 hover:scale-105 hover:opacity-100 hover:grayscale-0 cursor-pointer"
             >
-              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E4E4E7] bg-[#FAFAFA] p-2 shadow-xs transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[#DC2626] group-hover:bg-white group-hover:shadow-md sm:h-20 sm:w-20">
+              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E4E4E7] bg-white p-2 shadow-xs transition-all duration-200 group-hover:border-[#DC2626] group-hover:shadow-[0_0_18px_rgba(220,38,38,0.28),0_10px_22px_-6px_rgba(0,0,0,0.16)] group-hover:brightness-105 sm:h-20 sm:w-20">
                 <ProductImage
                   src={cat.imageUrl}
                   alt={cat.name}
                   visualKind={cat.visualKind}
                   accentColor={cat.accentColor}
                   compact
-                  surface="white"
+                  surface="transparent"
                   loading="lazy"
                   className="h-full w-full rounded-full"
                 />
               </div>
 
-              <span className="mt-2 line-clamp-2 text-[11px] font-semibold leading-tight text-[#18181B] transition-colors group-hover:text-[#DC2626] sm:text-xs">
+              <span className="mt-2 line-clamp-2 text-[11px] font-semibold leading-tight text-[#3F3F46] transition-colors group-hover:text-[#DC2626] sm:text-xs">
                 {cat.name}
               </span>
             </a>

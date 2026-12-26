@@ -391,7 +391,6 @@ function buildPaginationSequence(currentPage: number, totalPages: number): (numb
 interface CategoryExplorerPageProps {
   featuredCategory: FeaturedCategoryItem;
   initialFilters?: Partial<FilterState>;
-  compareIds: string[];
   favoriteIds: string[];
   extraViewsById: Record<string, number>;
   viewMode: 'grid' | 'list';
@@ -401,7 +400,6 @@ interface CategoryExplorerPageProps {
   onViewDetail: (product: Product) => void;
   onAddToCart: (product: Product, variant: ProductVariant, quantity: number) => void;
   onBuyNow: (product: Product, variant: ProductVariant, quantity: number) => void;
-  onToggleCompare: (productId: string) => void;
   onToggleFavorite: (productId: string) => void;
 }
 
@@ -447,7 +445,6 @@ function createInitialCategoryFilters(overrides?: Partial<FilterState>): FilterS
 export const CategoryExplorerPage: React.FC<CategoryExplorerPageProps> = ({
   featuredCategory,
   initialFilters,
-  compareIds,
   favoriteIds,
   extraViewsById,
   viewMode,
@@ -457,7 +454,6 @@ export const CategoryExplorerPage: React.FC<CategoryExplorerPageProps> = ({
   onViewDetail,
   onAddToCart,
   onBuyNow,
-  onToggleCompare,
   onToggleFavorite,
 }) => {
   const {
@@ -869,13 +865,17 @@ export const CategoryExplorerPage: React.FC<CategoryExplorerPageProps> = ({
                             option.id === '' || current === option.id ? '' : option.id
                           )
                         }
-                        className="group flex w-[68px] shrink-0 sm:w-[92px] flex-col items-center text-center cursor-pointer"
+                        className={`group relative flex w-[68px] shrink-0 sm:w-[92px] flex-col items-center text-center transition-all duration-200 ease-out cursor-pointer ${
+                          selected
+                            ? 'opacity-100 grayscale-0'
+                            : 'opacity-55 grayscale-[38%] hover:z-10 hover:-translate-y-1.5 hover:scale-105 hover:opacity-100 hover:grayscale-0'
+                        }`}
                       >
                         <span
-                          className={`flex h-12 w-12 sm:h-[72px] sm:w-[72px] items-center justify-center overflow-hidden rounded-full bg-white p-1.5 transition-all duration-200 ${
+                          className={`flex h-14 w-14 sm:h-[76px] sm:w-[76px] items-center justify-center overflow-hidden bg-transparent p-1 transition-all duration-200 ${
                             selected
-                              ? 'border-2 border-[#DC2626] shadow-[0_6px_16px_rgba(220,38,38,0.18)] ring-4 ring-[#DC2626]/10'
-                              : 'border border-[#E4E4E7] shadow-[0_2px_10px_rgba(10,10,10,0.08)] group-hover:-translate-y-0.5 group-hover:border-[#DC2626] group-hover:shadow-[0_6px_14px_rgba(10,10,10,0.12)]'
+                              ? 'scale-105 drop-shadow-[0_6px_12px_rgba(220,38,38,0.28)]'
+                              : 'group-hover:brightness-105'
                           }`}
                         >
                           <ProductImage
@@ -884,9 +884,9 @@ export const CategoryExplorerPage: React.FC<CategoryExplorerPageProps> = ({
                             visualKind={option.visualKind}
                             accentColor={option.accentColor}
                             compact
-                            surface="white"
+                            surface="transparent"
                             loading="lazy"
-                            className="h-full w-full rounded-full"
+                            className="h-full w-full"
                           />
                         </span>
                         <span
@@ -947,10 +947,10 @@ export const CategoryExplorerPage: React.FC<CategoryExplorerPageProps> = ({
                             })
                           }
                           aria-pressed={isSelected}
-                          className={`group flex min-w-0 flex-col items-center justify-between border-r border-b border-[#E2E8F0] p-2.5 text-center transition-colors cursor-pointer sm:p-4 ${
+                          className={`group relative flex min-w-0 flex-col items-center justify-between border-r border-b border-[#E2E8F0] p-2.5 text-center transition-all duration-200 ease-out cursor-pointer sm:p-4 ${
                             isSelected
-                              ? 'bg-[#FEF2F2] text-[#DC2626] ring-1 ring-inset ring-[#DC2626]'
-                              : 'bg-white text-[#172033] hover:bg-[#FEF2F2]/40 hover:text-[#DC2626]'
+                              ? 'z-10 bg-[#FEF2F2] text-[#DC2626] opacity-100 grayscale-0 ring-1 ring-inset ring-[#DC2626] shadow-[0_0_14px_rgba(220,38,38,0.2)]'
+                              : 'bg-[#FAFAFA] text-[#172033] opacity-55 grayscale-[38%] hover:z-20 hover:-translate-y-1.5 hover:scale-[1.03] hover:border-[#DC2626] hover:bg-white hover:text-[#DC2626] hover:opacity-100 hover:grayscale-0 hover:brightness-105 hover:shadow-[0_0_18px_rgba(220,38,38,0.32),0_10px_22px_-6px_rgba(0,0,0,0.18)]'
                           }`}
                         >
                           <div className="flex aspect-square w-full max-w-[84px] items-center justify-center overflow-hidden bg-white p-1 sm:max-w-[116px] sm:p-2">
@@ -1044,13 +1044,11 @@ export const CategoryExplorerPage: React.FC<CategoryExplorerPageProps> = ({
                     key={product.id}
                     product={product}
                     viewMode={viewMode}
-                    isCompared={compareIds.includes(product.id)}
                     isFavorite={favoriteIds.includes(product.id)}
                     viewCount={liveViews}
                     onViewDetail={onViewDetail}
                     onAddToCart={(item, qty) => onAddToCart(item, item.variants[0], qty)}
                     onBuyNow={(item, qty) => onBuyNow(item, item.variants[0], qty)}
-                    onToggleCompare={onToggleCompare}
                     onToggleFavorite={onToggleFavorite}
                   />
                 );

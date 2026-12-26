@@ -7,7 +7,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Edit3, ExternalLink, Eye, EyeOff, PlayCircle, Plus, Search, Trash2, Video, X } from 'lucide-react';
 import { AdminThumbnail, ImageInputField } from '../../components/common/AdminImageField';
-import { ConfirmDialog, EmptyState, ErrorBanner, LoadingState, StatCard } from '../../components/common/AdminUi';
+import { isDirectVideoUrl, VideoInputField } from '../../components/common/AdminVideoField';
+import { ConfirmDialog, EmptyState, ErrorBanner, LoadingState, StatCard, ToggleSwitch } from '../../components/common/AdminUi';
 import { PaginationBar } from '../../components/tables/DataTable';
 import { useAdminAuth } from '../../hooks/useAdminAuth';
 import { usePagination } from '../../hooks/usePagination';
@@ -345,8 +346,15 @@ export const VideoReviewsPage: React.FC<{
                         >
                           {platMeta.label}
                         </span>
-                        <div className="mt-1 text-[11px] text-[#71717A]">
-                          Thời lượng: <span className="font-medium text-[#0A0A0A]">{video.duration}</span>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#71717A]">
+                          <span>
+                            Thời lượng: <span className="font-medium text-[#0A0A0A]">{video.duration}</span>
+                          </span>
+                          {isDirectVideoUrl(video.videoUrl) && (
+                            <span className="rounded border border-[#FECACA] bg-[#FEF2F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#DC2626] whitespace-nowrap">
+                              Video tải lên
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-[11px] text-[#52525B]">
@@ -363,15 +371,24 @@ export const VideoReviewsPage: React.FC<{
                         </div>
                       </td>
                       <td className="px-2.5 py-2.5 sm:px-4 sm:py-3">
-                        <span
-                          className={`rounded border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${
-                            video.isPublished
-                              ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
-                              : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]'
-                          }`}
-                        >
-                          {video.isPublished ? 'Đang hiển thị' : 'Đang ẩn'}
-                        </span>
+                        {can('video_reviews', 'edit') ? (
+                          <ToggleSwitch
+                            checked={video.isPublished}
+                            onChange={() => void handleTogglePublished(video)}
+                            label={video.isPublished ? 'Bật' : 'Tắt'}
+                            title={video.isPublished ? 'Tắt hiển thị video' : 'Bật hiển thị video'}
+                          />
+                        ) : (
+                          <span
+                            className={`rounded border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${
+                              video.isPublished
+                                ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
+                                : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]'
+                            }`}
+                          >
+                            {video.isPublished ? 'Đang hiển thị' : 'Đang ẩn'}
+                          </span>
+                        )}
                       </td>
                       <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-right">
                         <div className="inline-flex shrink-0 items-center gap-1.5">
@@ -384,28 +401,14 @@ export const VideoReviewsPage: React.FC<{
                             <span>Xem trước</span>
                           </button>
                           {can('video_reviews', 'edit') && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => handleTogglePublished(video)}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] hover:bg-[#F4F4F5] cursor-pointer"
-                                title={video.isPublished ? 'Ẩn video' : 'Hiển thị video'}
-                              >
-                                {video.isPublished ? (
-                                  <EyeOff className="h-3.5 w-3.5" />
-                                ) : (
-                                  <Eye className="h-3.5 w-3.5" />
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openEditor(video)}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer"
-                                title="Chỉnh sửa video"
-                              >
-                                <Edit3 className="h-3.5 w-3.5" />
-                              </button>
-                            </>
+                            <button
+                              type="button"
+                              onClick={() => openEditor(video)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E4E4E7] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer"
+                              title="Chỉnh sửa video"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </button>
                           )}
                           {can('video_reviews', 'delete') && (
                             <button
@@ -501,15 +504,20 @@ export const VideoReviewsPage: React.FC<{
                 />
               </label>
 
-              <label className="block sm:col-span-2">
-                <span className="mb-1 block font-medium">Đường dẫn Video (URL)</span>
-                <input
+              <div className="sm:col-span-2">
+                <VideoInputField
+                  label="Video & Đường dẫn Video (URL)"
                   value={editing.videoUrl ?? ''}
-                  onChange={(e) => setEditing({ ...editing, videoUrl: e.target.value })}
-                  placeholder="https://www.tiktok.com/@gpatools/... hoặc https://youtube.com/..."
-                  className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3"
+                  posterUrl={editing.thumbnailUrl}
+                  onChange={(nextUrl) =>
+                    setEditing((prev) => (prev ? { ...prev, videoUrl: nextUrl } : prev))
+                  }
+                  onDurationDetected={(duration) =>
+                    setEditing((prev) => (prev ? { ...prev, duration } : prev))
+                  }
+                  onErrorToast={(msg) => onToast('error', msg)}
                 />
-              </label>
+              </div>
 
               <label className="block">
                 <span className="mb-1 block font-medium">Thời lượng</span>
@@ -590,15 +598,14 @@ export const VideoReviewsPage: React.FC<{
                 />
               </label>
 
-              <label className="flex items-center gap-2 sm:col-span-2 pt-1 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={editing.isPublished ?? true}
-                  onChange={(e) => setEditing({ ...editing, isPublished: e.target.checked })}
-                  className="h-4 w-4 accent-[#DC2626]"
-                />
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 sm:col-span-2">
                 <span className="font-medium text-[#0A0A0A]">Hiển thị video trên website</span>
-              </label>
+                <ToggleSwitch
+                  checked={editing.isPublished ?? true}
+                  onChange={(next) => setEditing({ ...editing, isPublished: next })}
+                  label={editing.isPublished ?? true ? 'Bật' : 'Tắt'}
+                />
+              </div>
             </div>
 
             <div className="flex justify-end gap-2 border-t border-[#F4F4F5] pt-3">
@@ -643,17 +650,35 @@ export const VideoReviewsPage: React.FC<{
             </div>
 
             <div className="space-y-3">
-              {previewItem.thumbnailUrl && isSafeMediaOrLinkUrl(previewItem.thumbnailUrl) && (
+              {previewItem.videoUrl && isDirectVideoUrl(previewItem.videoUrl) ? (
                 <div className="relative overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#0A0A0A]">
-                  <img
-                    src={previewItem.thumbnailUrl}
-                    alt={previewItem.title}
-                    className="max-h-64 w-full object-cover opacity-90"
+                  <video
+                    src={previewItem.videoUrl}
+                    poster={
+                      previewItem.thumbnailUrl && isSafeMediaOrLinkUrl(previewItem.thumbnailUrl)
+                        ? previewItem.thumbnailUrl
+                        : undefined
+                    }
+                    controls
+                    preload="metadata"
+                    playsInline
+                    className="max-h-80 w-full bg-black object-contain"
                   />
-                  <span className="absolute right-3 bottom-3 rounded bg-black/80 px-2 py-0.5 text-[11px] font-semibold text-white">
-                    {previewItem.duration}
-                  </span>
                 </div>
+              ) : (
+                previewItem.thumbnailUrl &&
+                isSafeMediaOrLinkUrl(previewItem.thumbnailUrl) && (
+                  <div className="relative overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#0A0A0A]">
+                    <img
+                      src={previewItem.thumbnailUrl}
+                      alt={previewItem.title}
+                      className="max-h-64 w-full object-cover opacity-90"
+                    />
+                    <span className="absolute right-3 bottom-3 rounded bg-black/80 px-2 py-0.5 text-[11px] font-semibold text-white">
+                      {previewItem.duration}
+                    </span>
+                  </div>
+                )
               )}
 
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#71717A]">

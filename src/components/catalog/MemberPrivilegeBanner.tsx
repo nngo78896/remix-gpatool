@@ -6,7 +6,7 @@
  */
 
 import React, { useState } from 'react';
-import { Award, CheckCircle2, Crown, ShieldCheck, Sparkles, Tag, X } from 'lucide-react';
+import { ArrowRight, Award, CheckCircle2, Crown, ShieldCheck, Sparkles, Tag, X } from 'lucide-react';
 import { PUBLIC_IMAGES } from '../../data/imageAssets';
 
 interface MemberPrivilegeBannerProps {
@@ -30,118 +30,89 @@ export const MemberPrivilegeBanner: React.FC<MemberPrivilegeBannerProps> = ({
       aria-label="Banner đặc quyền thành viên GPA Tools"
       className="mx-auto max-w-[1360px] px-3 pt-1 pb-4 sm:px-6 lg:px-8"
     >
-      {/* Chức năng: Thẻ banner chính dạng nút tương tác với nền gradient đỏ đậm GPA và ánh sáng điểm nhấn. */}
-      {/* Liên quan: State `setDetailOpen(true)`. */}
-      {/* Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx */}
       <button
         type="button"
         onClick={() => setDetailOpen(true)}
-        className="promo-banner-animate group relative mx-auto flex w-full max-w-[920px] flex-col items-center justify-between gap-2 rounded-xl border-2 border-[#FDE047]/65 bg-gradient-to-r from-[#881313] via-[#DC2626] to-[#7F1D1D] px-3 py-2 text-left text-white shadow-sm transition-all hover:shadow-md sm:px-3.5 lg:flex-row lg:gap-3 cursor-pointer"
+        className="group relative flex w-full flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-[#27272A] bg-[#111113] px-5 py-5 text-left text-white shadow-md transition-all hover:border-[#DC2626]/75 hover:shadow-lg sm:px-8 sm:py-6 lg:flex-row lg:items-center cursor-pointer"
       >
-        {/* Chức năng: Lớp họa tiết tia sáng nền tinh tế tạo chiều sâu cho dải banner đỏ. */}
-        {/* Liên quan: Thanh banner chính bên ngoài. */}
-        {/* Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx */}
+        {/* Ảnh nền công nghiệp cao cấp bên phải */}
+        <img
+          src={PUBLIC_IMAGES.bannerPromoMember}
+          alt="Ưu đãi đặc quyền thành viên GPA Tools"
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+        />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-25 bg-[radial-gradient(circle_at_25%_30%,#FFFFFF_0%,transparent_45%),radial-gradient(circle_at_75%_65%,#FCA5A5_0%,transparent_40%)]"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#111113] via-[#111113]/93 via-52% to-[#111113]/25 lg:via-[#111113]/88 lg:via-58% lg:to-[#111113]/20"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 h-full w-1.5 bg-gradient-to-b from-[#FBBF24] via-[#DC2626] to-[#991B1B]"
         />
 
-        {/* Chức năng: Cụm trái gồm huy hiệu GPA Member và khung trắng "ĐẶC QUYỀN THÀNH VIÊN" + khẩu hiệu nổi bật. */}
-        {/* Liên quan: Bố cục ảnh mẫu banner bên phải. */}
-        {/* Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx */}
-        <div className="relative z-10 flex w-full flex-wrap items-center justify-center gap-2 sm:justify-start lg:w-auto lg:flex-nowrap">
-          {/* Chức năng: Huy hiệu nhận diện thành viên GPA chữ G. */}
-          {/* Liên quan: Bộ nhận diện GPA Tools trong frontend/src/components/layout/Header.tsx. */}
-          {/* Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx */}
-          <div className="flex h-9 w-9 shrink-0 flex-col items-center justify-center rounded-md border border-white/80 bg-[#B91C1C] shadow-xs sm:h-11 sm:w-11">
-            <span className="text-base font-black leading-none text-white sm:text-lg">G</span>
-            <span className="mt-0.5 text-[6px] font-bold tracking-wider text-white/90 uppercase sm:text-[7px]">
-              MEMBER
+        {/* Cụm tiêu đề chính bên trái với khung góc công nghiệp */}
+        <div className="relative z-10 min-w-0 max-w-md space-y-2">
+          <div className="inline-flex items-center gap-2">
+            <Crown className="h-4 w-4 text-[#FBBF24]" aria-hidden="true" />
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#FBBF24]">
+              GPA Member Rewards · Ưu đãi quanh năm
             </span>
           </div>
 
-          {/* Chức năng: Khung viền trắng chữ đỏ "ĐẶC QUYỀN THÀNH VIÊN" mô phỏng đúng khung nổi bật bên trái ảnh mẫu. */}
-          {/* Liên quan: Cụm tiêu đề banner. */}
-          {/* Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx */}
-          <div className="shrink-0 rounded-sm border-2 border-white bg-white px-2 py-0.5 text-center shadow-xs sm:px-3 sm:py-1">
-            <div className="text-[10px] font-extrabold leading-tight tracking-wide text-[#DC2626] uppercase sm:text-xs">
-              ĐẶC QUYỀN
-            </div>
-            <div className="text-[10px] font-black leading-tight tracking-wide text-[#DC2626] uppercase sm:text-xs">
-              THÀNH VIÊN
-            </div>
-          </div>
-
-          {/* Chức năng: Khẩu hiệu 2 dòng dành cho thợ và khách hàng thân thiết. */}
-          {/* Liên quan: Cụm ưu đãi phần trăm bên cạnh. */}
-          {/* Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx */}
-          <div className="text-center sm:pl-1 sm:text-left">
-            <div className="text-[11px] font-extrabold tracking-wide text-white/95 uppercase sm:text-sm">
-              THỢ CHUYÊN NGHIỆP
-            </div>
-            <div className="text-xs font-black tracking-tight text-white uppercase sm:text-base">
-              BẬT DEAL CỰC ĐỈNH
-            </div>
-          </div>
-        </div>
-
-        {/* Chức năng: Cụm giữa gồm ảnh minh họa dụng cụ và 2 ô trắng hiển thị mức giảm thêm % (Máy chính & Phụ kiện). */}
-        {/* Liên quan: `PUBLIC_IMAGES.cordlessDrill` trong frontend/src/data/imageAssets.ts. */}
-        {/* Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx */}
-        <div className="relative z-10 grid w-full grid-cols-2 items-center gap-1.5 sm:flex sm:flex-nowrap sm:justify-center sm:gap-2 lg:w-auto">
-          <div className="hidden h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-white/40 bg-white p-0.5 shadow-xs xl:block">
-            <img
-              src={PUBLIC_IMAGES.cordlessDrill}
-              alt="Thiết bị ưu đãi thành viên GPA"
-              className="h-full w-full rounded object-cover"
-              loading="lazy"
+          <div className="relative inline-block py-0.5 pr-3 sm:pr-4">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-0 h-3 w-3 border-t-2 border-l-2 border-white/65"
             />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r-2 border-b-2 border-[#FBBF24]"
+            />
+            <h2 className="pl-2.5 text-xl font-black uppercase leading-[1.08] tracking-tight text-white sm:text-2xl lg:text-[28px]">
+              Đặc quyền thành viên
+            </h2>
           </div>
 
-          {/* Chức năng: Thẻ ưu đãi trắng số 1 cho dòng máy khoan, máy hàn chính hãng. */}
-          {/* Liên quan: Mức giảm thành viên 10%. */}
-          {/* Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx */}
-          <div className="flex min-w-0 items-center justify-between gap-1.5 rounded-sm border border-white bg-white px-2 py-1 text-[#DC2626] shadow-xs sm:flex-initial sm:gap-2 sm:px-2.5">
-            <div className="min-w-0 leading-tight">
-              <div className="truncate text-[8.5px] font-bold tracking-tight text-[#0A0A0A] uppercase sm:text-[9.5px]">
-                MÁY KHOAN · HÀN
-              </div>
-              <div className="truncate text-[9.5px] font-extrabold text-[#DC2626] uppercase sm:text-[10.5px]">
-                GIẢM THÊM ĐẾN
-              </div>
-            </div>
-            <div className="shrink-0 font-mono text-lg font-black leading-none tracking-tighter text-[#DC2626] tabular-nums sm:text-2xl">
-              10<span className="text-[10px] font-extrabold sm:text-xs">%</span>
-            </div>
-          </div>
-
-          {/* Chức năng: Thẻ ưu đãi trắng số 2 cho phụ kiện, mũi khoan và đồ nghề cầm tay. */}
-          {/* Liên quan: Mức giảm thành viên 35%. */}
-          {/* Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx */}
-          <div className="flex min-w-0 items-center justify-between gap-1.5 rounded-sm border border-white bg-white px-2 py-1 text-[#DC2626] shadow-xs sm:flex-initial sm:gap-2 sm:px-2.5">
-            <div className="min-w-0 leading-tight">
-              <div className="truncate text-[8.5px] font-bold tracking-tight text-[#0A0A0A] uppercase sm:text-[9.5px]">
-                PHỤ KIỆN · ĐỒ NGHỀ
-              </div>
-              <div className="truncate text-[9.5px] font-extrabold text-[#DC2626] uppercase sm:text-[10.5px]">
-                GIẢM THÊM ĐẾN
-              </div>
-            </div>
-            <div className="shrink-0 font-mono text-lg font-black leading-none tracking-tighter text-[#DC2626] tabular-nums sm:text-2xl">
-              35<span className="text-[10px] font-extrabold sm:text-xs">%</span>
-            </div>
-          </div>
+          <p className="text-xs font-medium leading-relaxed text-[#D4D4D8] sm:text-sm">
+            Giá ưu đãi riêng cho thợ chuyên nghiệp, xưởng cơ khí và khách hàng thân thiết GPA Tools.
+          </p>
         </div>
 
-        {/* Chức năng: Cụm phải hiển thị thời gian áp dụng và nút hành động "XEM NGAY" mô phỏng khung phải ảnh mẫu. */}
-        {/* Liên quan: `setDetailOpen(true)` khi nhấp banner. */}
-        {/* Vị trí: frontend/src/components/catalog/MemberPrivilegeBanner.tsx */}
-        <div className="relative z-10 flex shrink-0 items-center gap-3 lg:flex-col lg:items-center lg:gap-1">
-          <span className="text-[11px] font-bold tracking-wider text-white/95 uppercase tabular-nums">
-            ƯU ĐÃI QUANH NĂM
-          </span>
-          <span className="promo-badge-blink inline-flex items-center justify-center rounded-sm border border-[#FDE047] bg-[#450A0A]/80 px-3.5 py-1 text-[11px] font-extrabold tracking-widest text-[#FEF08A] uppercase transition-colors group-hover:bg-white group-hover:text-[#DC2626]">
-            XEM NGAY
+        {/* Cụm 2 mức giảm nổi bật + nút pill trắng kiểu Acme Tools */}
+        <div className="relative z-10 flex w-full flex-col gap-3 sm:flex-row sm:items-center lg:w-auto lg:gap-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3">
+            <div className="rounded-xl border border-white/20 bg-black/55 px-3.5 py-2.5 backdrop-blur-sm">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#D4D4D8]">
+                Máy khoan · Hàn
+              </div>
+              <div className="mt-0.5 flex items-baseline gap-1">
+                <span className="text-[10px] font-semibold uppercase text-[#FCA5A5]">Đến</span>
+                <span className="font-mono text-2xl font-black leading-none text-white tabular-nums">
+                  10%
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#FBBF24]/45 bg-black/55 px-3.5 py-2.5 backdrop-blur-sm">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#FDE68A]">
+                Phụ kiện · Đồ nghề
+              </div>
+              <div className="mt-0.5 flex items-baseline gap-1">
+                <span className="text-[10px] font-semibold uppercase text-[#FBBF24]">Đến</span>
+                <span className="font-mono text-2xl font-black leading-none text-[#FDE047] tabular-nums">
+                  35%
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <span className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2.5 rounded-full bg-white py-1.5 pl-5 pr-2 text-xs font-black uppercase tracking-wide text-[#111113] shadow-sm transition-all group-hover:bg-[#F4F4F5] sm:w-auto">
+            <span>Xem ngay</span>
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#DC2626] text-white transition-transform duration-200 group-hover:translate-x-0.5">
+              <ArrowRight className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+            </span>
           </span>
         </div>
       </button>

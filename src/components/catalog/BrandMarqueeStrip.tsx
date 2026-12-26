@@ -75,7 +75,7 @@ export const BrandMarqueeStrip: React.FC<BrandMarqueeStripProps> = ({
           <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
         </button>
 
-        <div className="relative min-w-0 flex-1 overflow-hidden py-1">
+        <div className="brand-marquee-wrapper relative min-w-0 flex-1 overflow-hidden py-3.5">
           {/* Hiệu ứng làm mờ nhẹ 2 mép giúp vòng lặp chạy từ phải sang trái mượt mắt */}
           <div
             aria-hidden="true"
@@ -90,7 +90,7 @@ export const BrandMarqueeStrip: React.FC<BrandMarqueeStripProps> = ({
             className="transition-transform duration-300 ease-out"
             style={{ transform: `translateX(${nudgeOffset}px)` }}
           >
-            {/* Đường ray chạy vô hạn không ngừng từ phải sang trái */}
+            {/* Đường ray chạy vô hạn không ngừng từ phải sang trái, tự dừng khi trỏ chuột */}
             <div className="brand-marquee-track">
               {[0, 1].map((copyIndex) => (
                 <div
@@ -103,7 +103,7 @@ export const BrandMarqueeStrip: React.FC<BrandMarqueeStripProps> = ({
                     return (
                       <div
                         key={`${copyIndex}-${brand}`}
-                        className={`w-[136px] sm:w-[186px] shrink-0 rounded-lg transition-all ${
+                        className={`relative w-[136px] shrink-0 rounded-lg bg-white transition-all duration-200 hover:z-20 hover:-translate-y-1.5 hover:scale-[1.04] hover:shadow-[0_0_20px_rgba(220,38,38,0.4),0_10px_24px_-6px_rgba(0,0,0,0.2)] sm:w-[186px] ${
                           isSelected ? 'ring-2 ring-[#DC2626]' : ''
                         }`}
                       >

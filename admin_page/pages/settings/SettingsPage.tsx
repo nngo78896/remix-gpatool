@@ -3,7 +3,7 @@
  * @description Nhóm 8: Cài đặt hệ thống — Thông tin website, SEO mặc định, Vận chuyển & Thanh toán, Khuyến mãi & Đánh giá, Tài khoản & Bảo mật.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -31,7 +31,7 @@ export const SettingsPage: React.FC<{
   onToast: (type: 'success' | 'error', message: string) => void;
   onNavigate?: (path: string, intent?: { tab?: string; itemId?: string }) => void;
   initialTab?: SettingsHubTab;
-}> = ({ onToast, onNavigate, initialTab = 'store' }) => {
+}> = ({ onToast, onNavigate, initialTab }) => {
   const { user, can, canView } = useAdminAuth();
 
   const availableTabs = useMemo(() => {
@@ -75,17 +75,27 @@ export const SettingsPage: React.FC<{
   }, [canView]);
 
   const [activeTab, setActiveTab] = useState<SettingsHubTab>(() => {
-    if (availableTabs.some((t) => t.id === initialTab)) return initialTab;
+    if (initialTab && availableTabs.some((t) => t.id === initialTab)) return initialTab;
     return availableTabs[0]?.id ?? 'store';
   });
 
+  // Chỉ đồng bộ khi initialTab thực sự thay đổi từ điều hướng bên ngoài (tránh ghi đè tab người dùng vừa bấm)
+  const prevInitialTabRef = useRef<SettingsHubTab | undefined>(initialTab);
   useEffect(() => {
+    if (prevInitialTabRef.current === initialTab) return;
+    prevInitialTabRef.current = initialTab;
+    if (!initialTab) return;
     if (availableTabs.some((t) => t.id === initialTab)) {
       setActiveTab(initialTab);
-    } else if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === activeTab)) {
+    }
+  }, [initialTab, availableTabs]);
+
+  // Nếu tab hiện tại không còn nằm trong quyền xem thì chuyển về tab đầu tiên hợp lệ
+  useEffect(() => {
+    if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === activeTab)) {
       setActiveTab(availableTabs[0].id);
     }
-  }, [initialTab, availableTabs, activeTab]);
+  }, [availableTabs, activeTab]);
 
   const [form, setForm] = useState<StoreSettings | null>(null);
   const [loading, setLoading] = useState(true);

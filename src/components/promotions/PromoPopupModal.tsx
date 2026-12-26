@@ -205,7 +205,7 @@ export const PromoPopupModal: React.FC<PromoPopupModalProps> = ({
       onClick={() => setDismissed(true)}
     >
       <div
-        className="relative flex max-h-[90dvh] w-full max-w-[540px] flex-col overflow-hidden rounded-2xl border-2 border-[#FDE047]/70 bg-gradient-to-b from-[#B91C1C] via-[#991B1B] to-[#450A0A] text-white shadow-[0_28px_70px_rgba(0,0,0,0.65)] sm:rounded-3xl"
+        className="relative flex max-h-[90dvh] w-full max-w-[540px] flex-col overflow-hidden rounded-2xl border border-[#3F3F46] bg-[#141416] text-white shadow-[0_28px_70px_rgba(0,0,0,0.75)] sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút X góc trên phải để tắt popup */}
@@ -214,15 +214,15 @@ export const PromoPopupModal: React.FC<PromoPopupModalProps> = ({
           onClick={() => setDismissed(true)}
           aria-label="Đóng hộp thoại khuyến mãi"
           title="Đóng"
-          className="absolute top-2.5 right-2.5 z-30 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/60 text-white shadow-md backdrop-blur-xs transition-transform hover:scale-105 hover:bg-black/85 cursor-pointer sm:top-3 sm:right-3 sm:h-10 sm:w-10"
+          className="absolute top-2.5 right-2.5 z-30 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/35 bg-black/65 text-white shadow-md backdrop-blur-xs transition-transform hover:scale-105 hover:bg-[#DC2626] cursor-pointer sm:top-3 sm:right-3 sm:h-10 sm:w-10"
         >
           <X className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
         </button>
 
         {/* Phần đầu: Ảnh Promotion + Tiêu đề chiến dịch nổi bật */}
-        <div className="relative shrink-0 overflow-hidden border-b border-white/15">
+        <div className="relative shrink-0 overflow-hidden border-b border-white/10">
           {activeSlide?.imageUrl ? (
-            <div className="relative h-36 w-full bg-[#450A0A] sm:h-52">
+            <div className="relative h-36 w-full bg-[#101012] sm:h-52">
               <img
                 src={activeSlide.imageUrl}
                 alt={activeSlide.title}
@@ -231,30 +231,38 @@ export const PromoPopupModal: React.FC<PromoPopupModalProps> = ({
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#7F1D1D] via-[#7F1D1D]/40 to-black/25"
+                className="absolute inset-0 bg-gradient-to-t from-[#141416] via-[#141416]/55 to-black/25"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-[#DC2626] via-[#FBBF24] to-transparent"
               />
               <div className="absolute right-3 bottom-2.5 left-3 z-10 sm:right-4 sm:bottom-3 sm:left-4">
-                <div className="inline-flex items-center gap-1 rounded-full bg-[#FACC15] px-2 py-0.5 text-[9.5px] font-black tracking-wider text-[#450A0A] uppercase shadow-xs sm:gap-1.5 sm:px-2.5 sm:text-[10px]">
-                  <Flame className="h-3 w-3 fill-[#B91C1C] text-[#B91C1C]" aria-hidden="true" />
+                <div className="inline-flex items-center gap-1 text-[9.5px] font-black tracking-[0.12em] text-[#FBBF24] uppercase sm:gap-1.5 sm:text-[10.5px]">
+                  <Flame className="h-3 w-3 fill-[#FBBF24] text-[#FBBF24]" aria-hidden="true" />
                   <span>{activeSlide.eyebrow}</span>
                 </div>
                 <h2
                   id="promo-popup-title"
-                  className="mt-1 text-base font-black leading-tight text-white drop-shadow-sm sm:mt-1.5 sm:text-xl"
+                  className="mt-1 text-base font-black uppercase leading-tight tracking-tight text-white drop-shadow-sm sm:mt-1.5 sm:text-xl"
                 >
                   {activeSlide.title}
                 </h2>
                 {activeSlide.subtitle && (
-                  <p className="mt-0.5 line-clamp-1 text-[11px] text-white/90 sm:text-xs">
+                  <p className="mt-0.5 line-clamp-1 text-[11px] text-[#E4E4E7] sm:text-xs">
                     {activeSlide.subtitle}
                   </p>
                 )}
               </div>
             </div>
           ) : (
-            <div className="relative bg-[radial-gradient(circle_at_50%_0%,#FACC15_0%,#DC2626_45%,#7F1D1D_100%)] px-4 pt-5 pb-4 text-center sm:px-6 sm:pt-6 sm:pb-5">
-              <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-[#0A0A0A]/80 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#FDE047] uppercase sm:px-3 sm:py-1 sm:text-[11px]">
-                <Sparkles className="h-3 w-3 text-[#FDE047] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+            <div className="relative bg-gradient-to-br from-[#101012] via-[#1C1C1F] to-[#450A0A] px-4 pt-5 pb-4 text-center sm:px-6 sm:pt-6 sm:pb-5">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-[#DC2626] via-[#FBBF24] to-[#DC2626]"
+              />
+              <div className="mx-auto inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.14em] text-[#FBBF24] uppercase sm:text-[11px]">
+                <Sparkles className="h-3 w-3 text-[#FBBF24] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                 <span>{activeSlide?.eyebrow || 'ƯU ĐÃI ĐỘC QUYỀN GPA TOOLS'}</span>
               </div>
               <h2

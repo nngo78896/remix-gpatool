@@ -198,6 +198,7 @@ export interface TikTokReviewItem {
   visualKind: VisualKind;
   accentColor: string;
   thumbnailUrl?: string;
+  videoUrl?: string;
   highlights: string[];
 }
 
@@ -245,7 +246,7 @@ export interface FilterState {
 }
 
 /** Phương thức thanh toán hỗ trợ */
-export type PaymentMethod = 'cod' | 'bank-transfer';
+export type PaymentMethod = 'cod' | 'bank-transfer' | 'deposit-percent' | 'pay-at-store';
 
 /** Cách nhận đơn hàng */
 export type DeliveryMethod = 'delivery' | 'pickup';
@@ -256,6 +257,7 @@ export interface OrderRecord {
   createdAt: string;
   customerName: string;
   customerPhone: string;
+  customerEmail?: string;
   shippingAddress: string;
   note: string;
   paymentMethod: PaymentMethod;

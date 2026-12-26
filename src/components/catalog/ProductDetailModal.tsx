@@ -76,13 +76,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [submittedQuestions, setSubmittedQuestions] = useState<string[]>([]);
   const [questionError, setQuestionError] = useState('');
   const [addedSimilarIds, setAddedSimilarIds] = useState<Record<string, boolean>>({});
+  const [addedMain, setAddedMain] = useState(false);
   const [addedBottom, setAddedBottom] = useState(false);
+  const [buyingNow, setBuyingNow] = useState(false);
   const {
     products: liveProducts,
     videoReviews: liveVideoReviews,
     loaded: liveCatalogLoaded,
   } = useLiveCatalog();
   const galleryRailRef = useRef<HTMLDivElement>(null);
+  const touchStartXRef = useRef<number | null>(null);
   const similarFeedbackTimersRef = useRef<Record<string, number>>({});
 
   useLayoutEffect(() => {
@@ -98,7 +101,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     setSubmittedQuestions([]);
     setQuestionError('');
     setAddedSimilarIds({});
+    setAddedMain(false);
     setAddedBottom(false);
+    setBuyingNow(false);
 
     const resetScroll = () => {
       if (document.activeElement instanceof HTMLElement) {
@@ -238,6 +243,29 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     galleryRailRef.current?.scrollBy({ top: direction * 92, behavior: 'smooth' });
   };
 
+  // Thứ tự hiển thị trên mobile: 3 ảnh trước, 1 video cuối
+  const mobileGalleryOrder = [1, 2, 3, 0] as const;
+
+  const handleStageTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleStageTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (touchStartXRef.current === null) return;
+    const endX = e.changedTouches[0]?.clientX;
+    if (typeof endX !== 'number') return;
+    const deltaX = endX - touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (Math.abs(deltaX) < 40) return;
+
+    const currentPos = mobileGalleryOrder.indexOf(activeGalleryIndex as (typeof mobileGalleryOrder)[number]);
+    const safePos = currentPos === -1 ? 0 : currentPos;
+    const nextPos = deltaX < 0 ? Math.min(3, safePos + 1) : Math.max(0, safePos - 1);
+    const nextIndex = mobileGalleryOrder[nextPos];
+    setActiveGalleryIndex(nextIndex);
+    setIsVideoPlaying(nextIndex === 0);
+  };
+
   return (
     <main
       aria-labelledby="pdp-title"
@@ -269,25 +297,26 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           </div>
         </div>
 
-        <div className="p-3 pb-28 sm:p-7 sm:pb-32">
+        <div className="p-3 pb-8 sm:p-7 sm:pb-32">
           {/* Khu vực mua hàng chính (Ảnh lớn + Cột mua hàng) */}
           <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12 lg:gap-8">
             {/* Cột trái: Ảnh sản phẩm & video */}
-            <div className="space-y-3 sm:space-y-4 lg:col-span-7">
-              <div className="flex items-center gap-2 sm:gap-3.5">
-                <div className="flex w-[56px] shrink-0 flex-col items-center gap-1 sm:w-[88px]">
+            <div className="space-y-2.5 sm:space-y-4 lg:col-span-7">
+              <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:gap-3.5">
+                {/* Desktop: thanh thumbnail dọc bên trái */}
+                <div className="hidden w-[88px] shrink-0 flex-col items-center gap-1 sm:flex">
                   <button
                     type="button"
                     onClick={() => scrollGallery(-1)}
                     disabled={activeGalleryIndex <= 0}
                     aria-label="Xem mục trước"
-                    className="inline-flex h-6 w-full items-center justify-center rounded-md text-[#475569] hover:bg-[#F4F4F5] disabled:opacity-35 sm:h-7"
+                    className="inline-flex h-7 w-full items-center justify-center rounded-md text-[#475569] hover:bg-[#F4F4F5] disabled:opacity-35"
                   >
-                    <ChevronUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <ChevronUp className="h-4 w-4" />
                   </button>
                   <div
                     ref={galleryRailRef}
-                    className="flex max-h-[280px] w-full flex-col gap-1.5 overflow-y-auto no-scrollbar sm:max-h-[450px] lg:max-h-[460px] sm:gap-2"
+                    className="flex max-h-[450px] w-full flex-col gap-2 overflow-y-auto no-scrollbar lg:max-h-[460px]"
                   >
                     <button
                       type="button"
@@ -366,7 +395,90 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <ChevronDown className="h-4 w-4" />
                   </button>
                 </div>
-                <div className="relative aspect-square max-h-[340px] min-w-0 flex-1 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white sm:aspect-auto sm:max-h-none sm:h-[460px] lg:h-[520px]">
+
+                {/* Mobile: hàng 4 ô bên dưới ảnh chính (3 ảnh + 1 video) */}
+                <div
+                  role="tablist"
+                  aria-label="Thư viện ảnh và video sản phẩm"
+                  className="grid grid-cols-4 gap-2 sm:hidden"
+                >
+                  {productGalleryImages.map((image, index) => {
+                    const slotIndex = index + 1;
+                    const active = activeGalleryIndex === slotIndex;
+                    return (
+                      <button
+                        key={`mobile-${image.src ?? product.id}-${slotIndex}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          setActiveGalleryIndex(slotIndex);
+                          setIsVideoPlaying(false);
+                        }}
+                        aria-label={`Xem ảnh sản phẩm ${index + 1}`}
+                        className={`aspect-square w-full overflow-hidden rounded-lg border transition-all ${
+                          active
+                            ? 'border-[#DC2626] bg-white opacity-100 ring-1 ring-[#DC2626]'
+                            : 'border-[#E4E4E7] bg-[#F4F4F5] opacity-55 hover:opacity-90'
+                        }`}
+                      >
+                        <ProductImage
+                          src={image.src}
+                          alt={`${product.name} - ảnh ${index + 1}`}
+                          visualKind={product.visualKind}
+                          brand={product.brand}
+                          objectPosition={image.objectPosition}
+                          imageScale={image.imageScale}
+                          compact
+                          className="h-full w-full"
+                        />
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeGalleryIndex === 0}
+                    onClick={() => {
+                      setActiveGalleryIndex(0);
+                      setIsVideoPlaying(true);
+                    }}
+                    aria-label="Xem video sản phẩm"
+                    className={`relative aspect-square w-full overflow-hidden rounded-lg border transition-all ${
+                      activeGalleryIndex === 0
+                        ? 'border-[#DC2626] bg-[#0A0A0A] opacity-100 ring-1 ring-[#DC2626]'
+                        : 'border-[#E4E4E7] bg-[#18181B] opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    <ProductImage
+                      src={product.imageUrl}
+                      alt={`${product.name} - Video`}
+                      visualKind={product.visualKind}
+                      brand={product.brand}
+                      compact
+                      className="h-full w-full opacity-55"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/35 text-white"
+                    >
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#DC2626] shadow-sm">
+                        <Play className="ml-0.5 h-3.5 w-3.5 fill-white text-white" />
+                      </span>
+                      <span className="text-[9px] font-bold tracking-wide uppercase">
+                        Video
+                      </span>
+                    </span>
+                  </button>
+                </div>
+
+                {/* Khung ảnh / video chính */}
+                <div
+                  onTouchStart={handleStageTouchStart}
+                  onTouchEnd={handleStageTouchEnd}
+                  className="relative aspect-square w-full min-w-0 flex-1 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white sm:aspect-auto sm:h-[460px] lg:h-[520px]"
+                >
                   {activeGalleryIndex === 0 ? (
                     product.videoUrl ? (
                       <video
@@ -472,6 +584,34 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       imageScale={activeImageItem?.imageScale}
                       className="h-full w-full"
                     />
+                  )}
+
+                  {/* Mobile: chấm chỉ báo trượt dưới giữa ảnh chính */}
+                  {activeGalleryIndex !== 0 && (
+                    <div
+                      aria-label="Chỉ báo ảnh sản phẩm"
+                      className="pointer-events-auto absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 sm:hidden"
+                    >
+                      {mobileGalleryOrder.map((slotIndex) => {
+                        const isActive = activeGalleryIndex === slotIndex;
+                        return (
+                          <button
+                            key={`dot-${slotIndex}`}
+                            type="button"
+                            onClick={() => {
+                              setActiveGalleryIndex(slotIndex);
+                              setIsVideoPlaying(slotIndex === 0);
+                            }}
+                            aria-label={slotIndex === 0 ? 'Chuyển sang video' : `Chuyển sang ảnh ${slotIndex}`}
+                            className={`h-1.5 rounded-full transition-all ${
+                              isActive
+                                ? 'w-4 bg-[#DC2626]'
+                                : 'w-1.5 bg-[#CBD5E1]'
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
               </div>
@@ -638,13 +778,21 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         type="button"
                         disabled={!effectiveInStock}
                         onClick={() => {
-                          onBuyNow(product, activeVariant, quantity);
-                          onClose();
+                          setBuyingNow(true);
+                          if (similarFeedbackTimersRef.current['__buyNow']) {
+                            window.clearTimeout(similarFeedbackTimersRef.current['__buyNow']);
+                          }
+                          similarFeedbackTimersRef.current['__buyNow'] = window.setTimeout(() => {
+                            setBuyingNow(false);
+                            onBuyNow(product, activeVariant, quantity);
+                          }, 160);
                         }}
-                        className={`inline-flex min-h-[42px] items-center justify-center rounded-xl px-3 py-2.5 text-sm font-semibold text-white transition-colors sm:min-h-[48px] sm:px-5 sm:py-3 sm:text-base ${
-                          effectiveInStock
-                            ? 'bg-[#DC2626] hover:bg-[#B91C1C] cursor-pointer'
-                            : 'bg-[#A1A1AA] cursor-not-allowed'
+                        className={`inline-flex min-h-[42px] items-center justify-center rounded-xl px-3 py-2.5 text-sm font-semibold text-white transition-all duration-150 sm:min-h-[48px] sm:px-5 sm:py-3 sm:text-base ${
+                          !effectiveInStock
+                            ? 'bg-[#A1A1AA] cursor-not-allowed'
+                            : buyingNow
+                              ? 'scale-[0.98] bg-[#991B1B] cursor-pointer'
+                              : 'bg-[#DC2626] hover:bg-[#B91C1C] active:scale-[0.98] active:bg-[#7F1D1D] cursor-pointer'
                         }`}
                       >
                         {effectiveInStock ? 'Mua ngay' : 'Tạm hết hàng'}
@@ -654,16 +802,35 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         disabled={!effectiveInStock}
                         onClick={() => {
                           onAddToCart(product, activeVariant, quantity);
-                          onClose();
+                          setAddedMain(true);
+                          if (similarFeedbackTimersRef.current['__main']) {
+                            window.clearTimeout(similarFeedbackTimersRef.current['__main']);
+                          }
+                          similarFeedbackTimersRef.current['__main'] = window.setTimeout(() => {
+                            setAddedMain(false);
+                          }, 2000);
                         }}
-                        className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors sm:min-h-[48px] sm:gap-2 sm:px-5 sm:py-3 sm:text-base ${
-                          effectiveInStock
-                            ? 'border-[#DC2626] bg-white text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer'
-                            : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#71717A] cursor-not-allowed'
+                        className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] sm:min-h-[48px] sm:gap-2 sm:px-5 sm:py-3 sm:text-base ${
+                          !effectiveInStock
+                            ? 'border-[#E4E4E7] bg-[#F4F4F5] text-[#71717A] cursor-not-allowed'
+                            : addedMain
+                              ? 'border-[#16A34A] bg-[#16A34A] text-white shadow-sm cursor-pointer'
+                              : 'border-[#DC2626] bg-white text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer'
                         }`}
                       >
-                        <ShoppingCart className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{effectiveInStock ? 'Thêm vào giỏ' : 'Liên hệ 1800-6868'}</span>
+                        {addedMain && effectiveInStock ? (
+                          <>
+                            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="truncate">Đã thêm vào giỏ</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingCart className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="truncate">
+                              {effectiveInStock ? 'Thêm vào giỏ' : 'Liên hệ 1800-6868'}
+                            </span>
+                          </>
+                        )}
                       </button>
                     </div>
                   );
@@ -953,9 +1120,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E4E4E7] bg-white/95 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur">
-        <div className="mx-auto flex max-w-[1360px] flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-7 sm:py-3">
-          <div className="hidden min-w-0 items-center gap-3 sm:flex">
+      <div className="fixed inset-x-0 bottom-0 z-30 hidden border-t border-[#E4E4E7] bg-white/95 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:block">
+        <div className="mx-auto flex max-w-[1360px] flex-row items-center justify-between gap-3 px-7 py-3">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#F4F4F5]">
               <ProductImage
                 src={product.imageUrl}
@@ -975,11 +1142,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               </div>
             </div>
           </div>
-          <div className="flex w-full items-center justify-between gap-2 sm:hidden">
-            <p className="min-w-0 flex-1 truncate text-xs font-semibold text-[#18181B]">{product.name}</p>
-            <SplitPrice amount={activeVariant.price} size="xs" className="shrink-0 text-[#DC2626]" />
-          </div>
-          <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto">
+          <div className="ml-auto flex w-auto gap-2">
             <button
               type="button"
               onClick={() => {
@@ -990,22 +1153,22 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 }
                 similarFeedbackTimersRef.current['__bottom'] = window.setTimeout(() => {
                   setAddedBottom(false);
-                }, 1600);
+                }, 2000);
               }}
-              className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-all duration-200 active:scale-95 sm:min-h-11 sm:gap-2 sm:px-5 sm:text-sm cursor-pointer ${
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-5 text-sm font-semibold transition-all duration-200 active:scale-95 cursor-pointer ${
                 addedBottom
-                  ? 'border-[#16A34A] bg-[#F0FDF4] text-[#15803D]'
+                  ? 'border-[#16A34A] bg-[#16A34A] text-white shadow-sm'
                   : 'border-[#DC2626] bg-white text-[#DC2626] hover:bg-[#FEF2F2]'
               }`}
             >
               {addedBottom ? (
                 <>
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Đã thêm vào giỏ</span>
                 </>
               ) : (
                 <>
-                  <ShoppingCart className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+                  <ShoppingCart className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Thêm vào giỏ</span>
                 </>
               )}
@@ -1013,10 +1176,20 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                onBuyNow(product, activeVariant, quantity);
-                onClose();
+                setBuyingNow(true);
+                if (similarFeedbackTimersRef.current['__buyNow']) {
+                  window.clearTimeout(similarFeedbackTimersRef.current['__buyNow']);
+                }
+                similarFeedbackTimersRef.current['__buyNow'] = window.setTimeout(() => {
+                  setBuyingNow(false);
+                  onBuyNow(product, activeVariant, quantity);
+                }, 160);
               }}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#DC2626] px-3 text-xs font-semibold text-white hover:bg-[#B91C1C] sm:min-h-11 sm:px-6 sm:text-sm"
+              className={`inline-flex min-h-11 items-center justify-center rounded-lg px-6 text-sm font-semibold text-white transition-all duration-150 cursor-pointer ${
+                buyingNow
+                  ? 'scale-[0.98] bg-[#991B1B]'
+                  : 'bg-[#DC2626] hover:bg-[#B91C1C] active:scale-[0.98] active:bg-[#7F1D1D]'
+              }`}
             >
               Mua ngay
             </button>

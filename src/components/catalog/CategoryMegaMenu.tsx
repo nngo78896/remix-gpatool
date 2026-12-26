@@ -37,7 +37,7 @@ import {
 } from '../../utils/categoryHierarchy';
 import { formatVND, normalizeVietnameseText } from '../../utils/formatters';
 import { getCategoryUrl, getProductUrl } from '../../utils/seoUrls';
-import { BrandShowcaseCard, MEGA_MENU_SHOWCASE_BRANDS } from '../common/BrandThumb';
+import { BrandLogoMark, MEGA_MENU_SHOWCASE_BRANDS } from '../common/BrandThumb';
 import { ProductImage } from '../common/ProductImage';
 import { SplitPrice } from '../common/SplitPrice';
 
@@ -48,6 +48,7 @@ interface CategoryMegaMenuProps {
   onSelectBrand: (brand: string) => void;
   suppressHoverUntilExit: boolean;
   onHoverSuppressionEnd: () => void;
+  desktopOnly?: boolean;
 }
 
 /** Ánh xạ icon đặc trưng cho từng trong 12 nhóm danh mục & menu con */
@@ -141,6 +142,7 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
   onSelectBrand,
   suppressHoverUntilExit,
   onHoverSuppressionEnd,
+  desktopOnly = false,
 }) => {
   const {
     products: liveProducts,
@@ -266,8 +268,13 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
       onMouseLeave={scheduleHoverClose}
     >
       {/* Phiên bản Desktop: Cột danh mục bên trái */}
-      <div className="hidden h-full flex-col rounded-xl border border-[#E4E4E7] bg-white p-1.5 lg:flex">
-        <ul className="flex flex-1 flex-col" role="menu" aria-label="Danh mục sản phẩm">
+      <div className="hidden h-full flex-col rounded-xl border border-[#E4E4E7] bg-white shadow-xs lg:flex">
+        <div className="border-b border-[#E4E4E7] px-3.5 py-2.5">
+          <span className="text-[13px] font-extrabold uppercase tracking-wide text-[#DC2626]">
+            Danh mục sản phẩm
+          </span>
+        </div>
+        <ul className="flex flex-1 flex-col p-1.5" role="menu" aria-label="Danh mục sản phẩm">
           {mergedCategories.map((category) => {
             const isHovered = visiblePanelCategory?.id === category.id;
             const isSelected = activeCategoryId === category.id;
@@ -295,14 +302,16 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
                     if (!hoverSuppressed) setHoveredCategory(category);
                   }}
                   onClick={() => {
-                    setPinnedCategory((prev) =>
-                      prev?.id === category.id ? null : category
-                    );
+                    if (category.id === 'mua-sam-theo-thuong-hieu') {
+                      handlePickBrand('all');
+                      return;
+                    }
+                    handleAction({ categoryId: category.id });
                   }}
                   className={`flex h-full w-full min-h-[32px] items-center justify-between gap-2 rounded-lg px-2.5 py-1 text-left text-[13px] font-medium transition-colors cursor-pointer ${
                     isHovered || isSelected
                       ? 'bg-[#FEF2F2] text-[#DC2626]'
-                      : 'text-[#171717] hover:bg-[#F4F4F5]'
+                      : 'text-[#171717] hover:bg-[#FEF2F2] hover:text-[#DC2626]'
                   }`}
                 >
                   <span className="flex items-center gap-2 truncate">
@@ -396,17 +405,49 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
             {/* Thân bảng Mega-Menu theo từng loại danh mục */}
             {visiblePanelCategory.id === 'mua-sam-theo-thuong-hieu' ? (
               <div className="mt-4 space-y-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#52525B]">
-                  Thương hiệu chính hãng tại GPA Tools
-                </h4>
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
-                  {showcaseBrands.map((brand) => (
-                    <BrandShowcaseCard
-                      key={brand}
-                      brand={brand}
-                      onClick={() => handlePickBrand(brand)}
-                    />
-                  ))}
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#52525B]">
+                    Thương hiệu chính hãng tại GPA Tools
+                  </h4>
+                  <span className="text-xs font-medium text-[#71717A]">
+                    {showcaseBrands.length} thương hiệu nổi bật
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2.5 xl:grid-cols-4">
+                  {showcaseBrands.map((brand) => {
+                    const liveBrand = liveBrands.find(
+                      (b) => normalizeVietnameseText(b.name) === normalizeVietnameseText(brand)
+                    );
+                    return (
+                      <a
+                        key={brand}
+                        href={`/mua-sam-theo-thuong-hieu/${encodeURIComponent(
+                          normalizeVietnameseText(brand).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+                        )}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handlePickBrand(brand);
+                        }}
+                        className="group relative flex items-center gap-2.5 rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] px-3 py-2.5 text-left opacity-55 grayscale-[38%] transition-all duration-200 ease-out hover:z-10 hover:-translate-y-1.5 hover:scale-[1.03] hover:border-[#DC2626] hover:bg-white hover:opacity-100 hover:grayscale-0 hover:brightness-105 hover:shadow-[0_0_18px_rgba(220,38,38,0.32),0_10px_22px_-6px_rgba(0,0,0,0.18)] cursor-pointer"
+                      >
+                        <BrandLogoMark brand={brand} size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-[#0A0A0A] group-hover:text-[#DC2626]">
+                            {brand}
+                          </span>
+                          {liveBrand?.origin && (
+                            <span className="block truncate text-[11px] text-[#71717A]">
+                              {liveBrand.origin}
+                            </span>
+                          )}
+                        </div>
+                        <ChevronRight
+                          className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA] transition-transform group-hover:translate-x-0.5 group-hover:text-[#DC2626]"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    );
+                  })}
                 </div>
               </div>
             ) : (
@@ -439,14 +480,14 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
                             searchQuery: item.keyword ?? '',
                           });
                         }}
-                        className="group flex items-center gap-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-2.5 text-left transition-all hover:border-[#DC2626] hover:bg-[#FEF2F2]/60 hover:shadow-xs cursor-pointer"
+                        className="group relative flex items-center gap-3 rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] p-2.5 text-left opacity-55 grayscale-[38%] transition-all duration-200 ease-out hover:z-10 hover:-translate-y-1.5 hover:scale-[1.03] hover:border-[#DC2626] hover:bg-white hover:opacity-100 hover:grayscale-0 hover:brightness-105 hover:shadow-[0_0_18px_rgba(220,38,38,0.32),0_10px_22px_-6px_rgba(0,0,0,0.18)] cursor-pointer"
                       >
-                        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-[#E4E4E7] bg-white p-1">
+                        <div className="h-16 w-16 shrink-0 overflow-hidden bg-transparent p-0.5">
                           <ProductImage
                             src={thumbSrc}
                             alt={item.label}
                             visualKind={item.visualKind ?? visiblePanelCategory.visualKind}
-                            surface="white"
+                            surface="transparent"
                             compact
                             className="h-full w-full"
                           />
@@ -496,7 +537,7 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
                           event.preventDefault();
                           handlePickProduct(product);
                         }}
-                        className="group flex items-center gap-3 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-2.5 text-left transition-all hover:border-[#DC2626] hover:bg-white hover:shadow-sm cursor-pointer"
+                        className="group relative flex items-center gap-3 rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] p-2.5 text-left opacity-55 grayscale-[38%] transition-all duration-200 ease-out hover:z-10 hover:-translate-y-1.5 hover:scale-[1.03] hover:border-[#DC2626] hover:bg-white hover:opacity-100 hover:grayscale-0 hover:brightness-105 hover:shadow-[0_0_18px_rgba(220,38,38,0.32),0_10px_22px_-6px_rgba(0,0,0,0.18)] cursor-pointer"
                       >
                         <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
                           <ProductImage
@@ -529,6 +570,7 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
       )}
 
       {/* Phiên bản Mobile & Tablet (< lg) */}
+      {!desktopOnly && (
       <div className="space-y-2 lg:hidden">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           <button
@@ -603,11 +645,15 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
             {mobileActiveCategory.id === 'mua-sam-theo-thuong-hieu' ? (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5">
                 {showcaseBrands.map((brand) => (
-                  <BrandShowcaseCard
+                  <button
                     key={brand}
-                    brand={brand}
+                    type="button"
                     onClick={() => handlePickBrand(brand)}
-                  />
+                    className="flex items-center gap-2 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-2 text-left transition-colors hover:border-[#DC2626] hover:bg-[#FEF2F2]"
+                  >
+                    <BrandLogoMark brand={brand} size="sm" />
+                    <span className="truncate text-xs font-bold text-[#0A0A0A]">{brand}</span>
+                  </button>
                 ))}
               </div>
             ) : (
@@ -625,7 +671,7 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
                     }
                     className="flex items-center gap-2.5 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-2 text-left"
                   >
-                    <div className="h-11 w-11 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-lg border border-[#E4E4E7] bg-white p-1">
+                    <div className="h-11 w-11 sm:h-14 sm:w-14 shrink-0 overflow-hidden bg-transparent p-0.5">
                       <ProductImage
                         src={resolveSubItemImageUrl(
                           mobileActiveCategory.id,
@@ -635,7 +681,7 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
                         )}
                         alt={item.label}
                         visualKind={item.visualKind ?? mobileActiveCategory.visualKind}
-                        surface="white"
+                        surface="transparent"
                         compact
                         className="h-full w-full"
                       />
@@ -691,6 +737,7 @@ export const CategoryMegaMenu: React.FC<CategoryMegaMenuProps> = ({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };

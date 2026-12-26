@@ -228,14 +228,14 @@ const AdminShell: React.FC = () => {
       case 'banners':
       case 'articles':
       case 'video_reviews': {
-        const defaultTab: ContentHubTab =
+        const defaultTab: ContentHubTab | undefined =
           currentRoute.id === 'banners'
             ? 'banners'
             : currentRoute.id === 'articles'
               ? 'articles'
               : currentRoute.id === 'video_reviews'
                 ? 'video_other'
-                : 'layout';
+                : undefined;
         return (
           <ContentManagementPage
             onToast={showToast}
@@ -256,12 +256,12 @@ const AdminShell: React.FC = () => {
       case 'settings':
       case 'seo':
       case 'promotions': {
-        const defaultSettingsTab: SettingsHubTab =
+        const defaultSettingsTab: SettingsHubTab | undefined =
           currentRoute.id === 'seo'
             ? 'seo'
             : currentRoute.id === 'promotions'
               ? 'promotions'
-              : 'store';
+              : undefined;
         return (
           <SettingsPage
             onToast={showToast}

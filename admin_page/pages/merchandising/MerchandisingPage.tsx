@@ -22,6 +22,7 @@ import {
   Search,
   Settings2,
   Sparkles,
+  Star,
   Trash2,
   X,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ import {
   ConfirmDialog,
   ErrorBanner,
   LoadingState,
+  ToggleSwitch,
 } from '../../components/common/AdminUi';
 import { AdminThumbnail } from '../../components/common/AdminImageField';
 import { PaginationBar } from '../../components/tables/DataTable';
@@ -334,6 +336,42 @@ export const MerchandisingPage: React.FC<{
     }
   };
 
+  const handleQuickToggleZone = async (zone: MerchandisingZone) => {
+    const nextEnabled = !zone.isEnabled;
+    try {
+      const res = await adminFetch<{ item: MerchandisingZone }>(`/merchandising/${zone.id}`, {
+        method: 'PUT',
+        body: {
+          code: zone.code || '',
+          title: zone.title,
+          subtitle: zone.subtitle,
+          scope: zone.scope,
+          targetBrandSlug: zone.targetBrandSlug || '',
+          targetCategoryId: zone.targetCategoryId || '',
+          mode: zone.mode,
+          autoRule: zone.autoRule,
+          maxItems: zone.maxItems,
+          isEnabled: nextEnabled,
+          startAt: zone.startAt || '',
+          endAt: zone.endAt || '',
+          items: zone.items,
+        },
+      });
+      setZones((prev) => prev.map((z) => (z.id === res.item.id ? res.item : z)));
+      if (draftZone?.id === res.item.id) {
+        setDraftZone((prev) => (prev ? { ...prev, isEnabled: res.item.isEnabled } : prev));
+      }
+      onToast(
+        'success',
+        nextEnabled
+          ? `Đã bật hiển thị "${res.item.title}".`
+          : `Đã tắt hiển thị "${res.item.title}".`
+      );
+    } catch (err) {
+      onToast('error', err instanceof Error ? err.message : 'Không thể đổi trạng thái khu vực.');
+    }
+  };
+
   const handleMoveZone = async (zoneId: string, direction: -1 | 1) => {
     const idx = zones.findIndex((z) => z.id === zoneId);
     const targetIdx = idx + direction;
@@ -508,7 +546,7 @@ export const MerchandisingPage: React.FC<{
               Khối hiển thị sản phẩm trên trang chủ & danh mục
             </h2>
             <p className="mt-0.5 text-xs text-[#64748B]">
-              Kéo thả sắp xếp thứ tự khối, chọn chế độ tự động hoặc thủ công và gắn sản phẩm từ kho gốc.
+              Kéo thả sắp xếp thứ tự khối, chọn chế độ tự động hoặc thủ công và gắn sản phẩm từ kho gốc. Trang chủ đã ẩn khối 16 danh mục tròn và liên kết &ldquo;Xem tất cả ưu đãi&rdquo; ở Flash Sale.
             </p>
           </div>
           {can('merchandising', 'create') && (
@@ -615,6 +653,14 @@ export const MerchandisingPage: React.FC<{
                         <span className="font-mono text-[11px] font-semibold text-[#64748B] tabular-nums">
                           #{zone.sortOrder}
                         </span>
+                        {(zone.autoRule === 'featured' ||
+                          zone.key.includes('featured') ||
+                          zone.code?.includes('featured')) && (
+                          <Star
+                            className="h-3.5 w-3.5 shrink-0 fill-[#F59E0B] text-[#F59E0B]"
+                            aria-label="Khu vực nổi bật"
+                          />
+                        )}
                         <span className="truncate text-sm font-semibold text-[#0F172A]">
                           {zone.title}
                         </span>
@@ -643,9 +689,15 @@ export const MerchandisingPage: React.FC<{
 
                     {can('merchandising', 'edit') && (
                       <div
-                        className="flex shrink-0 flex-col gap-1"
+                        className="flex shrink-0 items-center gap-1.5"
                         onClick={(e) => e.stopPropagation()}
                       >
+                        <ToggleSwitch
+                          checked={zone.isEnabled}
+                          onChange={() => void handleQuickToggleZone(zone)}
+                          title={zone.isEnabled ? 'Tắt khu vực hiển thị' : 'Bật khu vực hiển thị'}
+                        />
+                        <div className="flex flex-col gap-1">
                         <button
                           type="button"
                           disabled={fullIdx <= 0}
@@ -664,6 +716,7 @@ export const MerchandisingPage: React.FC<{
                         >
                           <ArrowDown className="h-3 w-3" />
                         </button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -855,6 +908,9 @@ export const MerchandisingPage: React.FC<{
                               </option>
                             ))}
                           </select>
+                          <p className="mt-1 text-[11px] text-[#B45309]">
+                            Lưu ý: Trang thương hiệu trên web hiện chỉ hiển thị thông tin hãng và danh mục sản phẩm (không còn khối Sản phẩm đề xuất).
+                          </p>
                         </label>
                       )}
 
@@ -902,18 +958,17 @@ export const MerchandisingPage: React.FC<{
                         />
                       </label>
 
-                      <div className="flex items-end pb-1.5">
-                        <label className="flex items-center gap-2 font-semibold text-[#0F172A] cursor-pointer">
-                          <input
-                            type="checkbox"
+                      <div className="flex items-end pb-1">
+                        <div className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5">
+                          <span className="font-semibold text-[#0F172A]">
+                            Hiển thị khu vực trên website
+                          </span>
+                          <ToggleSwitch
                             checked={draftZone.isEnabled}
-                            onChange={(e) =>
-                              setDraftZone({ ...draftZone, isEnabled: e.target.checked })
-                            }
-                            className="h-4 w-4 accent-[#DC2626]"
+                            onChange={(next) => setDraftZone({ ...draftZone, isEnabled: next })}
+                            label={draftZone.isEnabled ? 'Bật' : 'Tắt'}
                           />
-                          <span>Bật hiển thị khu vực này trên website</span>
-                        </label>
+                        </div>
                       </div>
 
                       <label className="block">
@@ -1081,22 +1136,12 @@ export const MerchandisingPage: React.FC<{
                                       >
                                         <ArrowDown className="h-3.5 w-3.5" />
                                       </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => toggleDraftItem(it.productId)}
-                                        title={it.isEnabled ? 'Tạm ẩn khỏi vị trí này' : 'Bật hiển thị'}
-                                        className={`inline-flex h-7 w-7 items-center justify-center rounded border cursor-pointer ${
-                                          it.isEnabled
-                                            ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
-                                            : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]'
-                                        }`}
-                                      >
-                                        {it.isEnabled ? (
-                                          <Eye className="h-3.5 w-3.5" />
-                                        ) : (
-                                          <EyeOff className="h-3.5 w-3.5" />
-                                        )}
-                                      </button>
+                                      <ToggleSwitch
+                                        checked={it.isEnabled}
+                                        onChange={() => toggleDraftItem(it.productId)}
+                                        title={it.isEnabled ? 'Tắt hiển thị sản phẩm này' : 'Bật hiển thị sản phẩm này'}
+                                        className="mx-0.5"
+                                      />
                                       <button
                                         type="button"
                                         onClick={() => removeDraftItem(it.productId)}

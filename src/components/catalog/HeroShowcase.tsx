@@ -5,19 +5,19 @@
  * Related: App.tsx, BrandMarqueeStrip.tsx, data/products.ts.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
   Compass,
 } from 'lucide-react';
-import { HERO_BANNER_IMAGE } from '../../data/products';
 import { PUBLIC_IMAGES } from '../../data/imageAssets';
 import { PublicBannerItem, useLiveCatalog } from '../../data/liveCatalog';
 import { FilterState, Product } from '../../types/store';
 import { getCategoryUrl } from '../../utils/seoUrls';
 import { BrandMarqueeStrip } from './BrandMarqueeStrip';
+import { CategoryMegaMenu } from './CategoryMegaMenu';
 
 interface HeroShowcaseProps {
   activeCategoryId?: string;
@@ -28,6 +28,7 @@ interface HeroShowcaseProps {
   onSelectProduct?: (product: Product) => void;
   onSelectBrand: (brand: string) => void;
   onOpenAdvisor: () => void;
+  onOpenCatalogue?: () => void;
   onScrollToCatalog: (targetCategoryId?: string) => void;
 }
 
@@ -57,7 +58,7 @@ function isBannerWithinSchedule(banner: PublicBannerItem): boolean {
 
 function toHeroBanner(b: PublicBannerItem): HeroBanner {
   return {
-    image: b.imageUrl || HERO_BANNER_IMAGE,
+    image: b.imageUrl || PUBLIC_IMAGES.bannerHeroPowerTools,
     alt: b.title || b.eyebrow || 'Banner GPA Tools',
     eyebrow: b.eyebrow || 'Công cụ chính hãng',
     title: b.title,
@@ -70,71 +71,269 @@ function toHeroBanner(b: PublicBannerItem): HeroBanner {
 
 const HERO_BANNERS: HeroBanner[] = [
   {
-    image: HERO_BANNER_IMAGE,
-    alt: 'Bộ dụng cụ dùng pin trong xưởng làm việc',
-    eyebrow: 'Công cụ chính hãng',
-    title: 'Công cụ & thiết bị kỹ thuật cho mọi công việc',
+    image: PUBLIC_IMAGES.bannerHeroPowerTools,
+    alt: 'Bộ máy khoan pin, máy siết bu lông và máy mài công nghiệp trên nền thép tối',
+    eyebrow: 'Thiết bị công nghiệp chính hãng',
+    title: 'Sức mạnh cho mọi công trình',
     description:
-      'Đầy đủ dụng cụ dùng pin, dùng điện, đồ nghề cầm tay và thiết bị kỹ thuật cho thợ và gia đình.',
-    action: 'Khám phá sản phẩm',
+      'Đủ bộ máy khoan, siết bu lông, máy mài và dụng cụ thi công hạng nặng bảo hành chính hãng.',
+    action: 'Khám phá ngay',
+    linkUrl: '/san-pham',
   },
   {
-    image: PUBLIC_IMAGES.cordlessDrill,
-    alt: 'Máy khoan pin dùng cho công việc thi công',
-    eyebrow: 'Dụng cụ dùng pin',
-    title: 'Mạnh mẽ, linh hoạt, sẵn sàng thi công',
+    image: PUBLIC_IMAGES.bannerHeroCordlessCombo,
+    alt: 'Combo máy khoan, máy vặn vít, máy cưa đĩa và pin sạc không chổi than',
+    eyebrow: 'Hệ pin không chổi than',
+    title: 'Combo pin 18V - 40V siêu khỏe',
     description:
-      'Khám phá các dòng máy khoan pin và phụ kiện chính hãng phù hợp cho xưởng, công trình và gia đình.',
+      'Nâng cấp tốc độ thi công với động cơ không chổi than bền bỉ, pin dung lượng cao và sạc nhanh.',
     action: 'Xem máy dùng pin',
     targetCategoryId: 'dung-cu-dung-pin',
+    linkUrl: '/dung-cu-dung-pin',
   },
   {
-    image: PUBLIC_IMAGES.laserLevel,
-    alt: 'Máy cân bằng laser hỗ trợ đo đạc công trình',
-    eyebrow: 'Thiết bị đo lường',
-    title: 'Đo chính xác, thi công chuẩn từng milimet',
+    image: PUBLIC_IMAGES.bannerHeroWeldingCut,
+    alt: 'Máy hàn inverter công nghiệp, mỏ cắt plasma và mặt nạ hàn trong xưởng cơ khí',
+    eyebrow: 'Hàn cắt công nghiệp',
+    title: 'Máy hàn & cắt plasma chịu tải',
     description:
-      'Tìm thiết bị đo lường và máy cân bằng laser hỗ trợ căn chỉnh nhanh, rõ và chính xác.',
-    action: 'Khám phá thiết bị đo',
-    targetCategoryId: 'thiet-bi-kiem-tra-do-luong',
+      'Hồ quang ổn định, mối hàn ngấu sâu cho xưởng cơ khí, kết cấu thép và thợ thi công chuyên nghiệp.',
+    action: 'Xem máy hàn & cắt',
+    targetCategoryId: 'may-han-phu-kien',
+    linkUrl: '/may-han-phu-kien',
   },
   {
-    image: PUBLIC_IMAGES.pressureWasher,
-    alt: 'Máy rửa xe áp lực cao cho gia đình và xưởng dịch vụ',
-    eyebrow: 'Máy rửa áp lực',
-    title: 'Làm sạch nhanh với thiết bị phù hợp',
+    image: PUBLIC_IMAGES.bannerHeroLaserMeasure,
+    alt: 'Máy cân bằng laser tia xanh và thước đo khoảng cách laser trên công trường',
+    eyebrow: 'Đo lường tia xanh',
+    title: 'Cân bằng laser chuẩn từng milimet',
     description:
-      'Chọn máy rửa xe và thiết bị vệ sinh áp lực cho nhu cầu gia đình, gara và xưởng dịch vụ.',
-    action: 'Xem máy rửa áp lực',
+      'Tia laser xanh siêu nét cả ngoài trời, giúp căn chỉnh cốt nền và lắp đặt nhanh hơn gấp đôi.',
+    action: 'Xem thiết bị đo',
+    targetCategoryId: 'may-can-bang-laser',
+    linkUrl: '/may-can-bang-laser',
+  },
+  {
+    image: PUBLIC_IMAGES.bannerPromoDrillSale,
+    alt: 'Máy khoan búa và máy khoan động lực chính hãng đang ưu đãi',
+    eyebrow: 'Ưu đãi máy khoan',
+    title: 'Khoan búa & khoan động lực giá tốt',
+    description:
+      'Dòng máy chịu tải cao cho thợ điện nước, xây dựng và lắp đặt cơ khí với đầy đủ phụ kiện.',
+    action: 'Xem ưu đãi ngay',
+    linkUrl: '/uu-dai',
+  },
+  {
+    image: PUBLIC_IMAGES.bannerPromoVacuum,
+    alt: 'Máy hút bụi và thiết bị vệ sinh công nghiệp cho nhà xưởng',
+    eyebrow: 'Vệ sinh công nghiệp',
+    title: 'Máy hút bụi & làm sạch xưởng',
+    description:
+      'Công suất hút khỏe, lọc bụi mịn hiệu quả cho xưởng mộc, gara ô tô và công trình hoàn thiện.',
+    action: 'Xem thiết bị xưởng',
     targetCategoryId: 'may-rua-ap-luc',
+    linkUrl: '/may-rua-ap-luc',
+  },
+  {
+    image: PUBLIC_IMAGES.bannerPagePromotions,
+    alt: 'Chương trình khuyến mãi và chiết khấu cho xưởng cơ khí và nhà máy',
+    eyebrow: 'Chương trình khuyến mãi',
+    title: 'Chiết khấu cao cho xưởng & nhà máy',
+    description:
+      'Hỗ trợ báo giá số lượng lớn, xuất hóa đơn VAT đầy đủ và giao hàng nhanh toàn quốc.',
+    action: 'Xem khuyến mãi',
+    linkUrl: '/uu-dai',
+  },
+  {
+    image: PUBLIC_IMAGES.bannerPageCatalogue,
+    alt: 'Catalogue kỹ thuật chính hãng từ các thương hiệu dụng cụ công nghiệp',
+    eyebrow: 'Catalogue kỹ thuật',
+    title: 'Tra cứu thông số & bảng mã chính hãng',
+    description:
+      'Tổng hợp catalogue mới nhất giúp kỹ sư và phòng vật tư chọn đúng mã máy, đúng phụ kiện.',
+    action: 'Mở catalogue',
+    linkUrl: '/catalogue',
   },
 ];
 
 const HERO_SECONDARY_BANNERS: HeroBanner[] = [
+  // Bộ 1 (Slide 1: Thiết bị công nghiệp chính hãng)
+  {
+    image: PUBLIC_IMAGES.bannerSubHandTools,
+    alt: 'Bộ cờ lê, tuýp, kìm cách điện và tủ đồ nghề cơ khí chuyên nghiệp',
+    eyebrow: 'Đồ nghề cơ khí pro',
+    title: 'Bộ cờ lê & dụng cụ cầm tay',
+    description: 'Thép Cr-V tôi cứng, tủ đồ nghề xưởng chuẩn công nghiệp.',
+    action: 'Xem đồ nghề',
+    targetCategoryId: 'dung-cu-cam-tay',
+    linkUrl: '/dung-cu-cam-tay',
+  },
+  {
+    image: PUBLIC_IMAGES.bannerSubPressureClean,
+    alt: 'Máy rửa xe áp lực cao công nghiệp đang phun tia nước mạnh',
+    eyebrow: 'Áp lực siêu mạnh',
+    title: 'Máy rửa xe & vệ sinh xưởng',
+    description: 'Đánh bay bùn đất nhanh chóng cho gara, công trường và gia đình.',
+    action: 'Xem máy rửa áp lực',
+    targetCategoryId: 'may-rua-ap-luc',
+    linkUrl: '/may-rua-ap-luc',
+  },
+  // Bộ 2 (Slide 2: Combo pin 18V - 40V)
+  {
+    image: PUBLIC_IMAGES.cordlessDrill,
+    alt: 'Máy khoan pin không chổi than mô-men xoắn cao',
+    eyebrow: 'Máy khoan động lực pin',
+    title: 'Khoan pin Brushless lực siết lớn',
+    description: 'Nhẹ gọn, khoan tường, sắt, gỗ liên tục cả ngày không mỏi tay.',
+    action: 'Xem khoan pin',
+    targetCategoryId: 'dung-cu-dung-pin',
+    linkUrl: '/dung-cu-dung-pin',
+  },
+  {
+    image: PUBLIC_IMAGES.bannerPromoMember,
+    alt: 'Ưu đãi khách hàng doanh nghiệp và nhà máy tại GPA Tools',
+    eyebrow: 'Khách hàng xưởng & nhà máy',
+    title: 'Báo giá nhanh, chiết khấu theo lô',
+    description: 'Hỗ trợ xuất VAT đầy đủ, gửi báo giá PDF qua email và Zalo.',
+    action: 'Xem ưu đãi',
+    linkUrl: '/uu-dai',
+  },
+  // Bộ 3 (Slide 3: Hàn cắt công nghiệp)
+  {
+    image: PUBLIC_IMAGES.stickWelder,
+    alt: 'Máy hàn que inverter công nghiệp nhỏ gọn chịu tải cao',
+    eyebrow: 'Hàn que MMA',
+    title: 'Máy hàn que inverter bền bỉ',
+    description: 'Bắt hồ quang nhạy, mối hàn ngấu đẹp, ít bắn tóe xỉ hàn.',
+    action: 'Xem máy hàn que',
+    targetCategoryId: 'may-han-phu-kien',
+    linkUrl: '/may-han-phu-kien',
+  },
+  {
+    image: PUBLIC_IMAGES.migWelder,
+    alt: 'Máy hàn MIG dùng khí và không dùng khí cho xưởng cơ khí',
+    eyebrow: 'Hàn bán tự động MIG',
+    title: 'Máy hàn MIG tốc độ cao',
+    description: 'Phù hợp hàn tôn mỏng, thép hộp và sản xuất cơ khí hàng loạt.',
+    action: 'Xem máy hàn MIG',
+    targetCategoryId: 'may-han-phu-kien',
+    linkUrl: '/may-han-phu-kien',
+  },
+  // Bộ 4 (Slide 4: Cân bằng laser tia xanh)
+  {
+    image: PUBLIC_IMAGES.laserLevel,
+    alt: 'Máy cân bằng laser tia xanh 12 tia ngoài trời',
+    eyebrow: 'Laser 12 tia xanh',
+    title: 'Cân bằng cốt nền siêu nét',
+    description: 'Hiển thị rõ cả môi trường sáng mạnh, đi kèm chân đế và remote.',
+    action: 'Xem máy laser',
+    targetCategoryId: 'may-can-bang-laser',
+    linkUrl: '/may-can-bang-laser',
+  },
   {
     image: PUBLIC_IMAGES.angleGrinder,
-    alt: 'Máy mài góc dùng điện cho công việc gia công',
-    eyebrow: 'Dụng cụ dùng điện',
-    title: 'Máy mài góc chính hãng',
-    description: 'Gọn nhẹ, bền bỉ cho xưởng và công trình.',
-    action: 'Tìm hiểu thêm',
-    targetCategoryId: 'dung-cu-dung-dien',
+    alt: 'Máy mài góc cầm tay công suất lớn dùng đá cắt',
+    eyebrow: 'Cắt & mài kim loại',
+    title: 'Máy mài góc an toàn, khỏe máy',
+    description: 'Đa dạng cỡ đá 100mm – 180mm cho thợ sắt, đá hoa cương, xây dựng.',
+    action: 'Xem máy mài',
+    targetCategoryId: 'may-mai-goc',
+    linkUrl: '/may-mai-goc',
+  },
+  // Bộ 5 (Slide 5: Ưu đãi máy khoan)
+  {
+    image: PUBLIC_IMAGES.heroWorkshop,
+    alt: 'Trọn bộ thiết bị xưởng cơ khí chuyên nghiệp GPA Tools',
+    eyebrow: 'Trang bị xưởng mới',
+    title: 'Combo dụng cụ điện & pin tiết kiệm',
+    description: 'Lựa chọn đồng bộ từ máy chính đến pin sạc giúp tối ưu chi phí.',
+    action: 'Xem trọn bộ',
+    linkUrl: '/uu-dai',
+  },
+  {
+    image: PUBLIC_IMAGES.bannerPageBrands,
+    alt: 'Các thương hiệu dụng cụ cầm tay và máy móc công nghiệp chính hãng',
+    eyebrow: 'Thương hiệu ủy quyền',
+    title: '100% chính hãng có tem bảo hành',
+    description: 'Makita, Bosch, Milwaukee, DeWalt, Jasic, Total, Dekton sẵn kho.',
+    action: 'Xem thương hiệu',
+    linkUrl: '/mua-sam-theo-thuong-hieu',
+  },
+  // Bộ 6 (Slide 6: Máy hút bụi & làm sạch xưởng)
+  {
+    image: PUBLIC_IMAGES.pressureWasher,
+    alt: 'Máy rửa xe áp lực cao dây bố thép chuyên nghiệp',
+    eyebrow: 'Rửa xe & sân xưởng',
+    title: 'Máy rửa áp lực motor từ êm ái',
+    description: 'Tự hút nước mạnh mẽ, tiết kiệm điện nước cho gara và nhà xưởng.',
+    action: 'Xem máy rửa xe',
+    targetCategoryId: 'may-rua-ap-luc',
+    linkUrl: '/may-rua-ap-luc',
   },
   {
     image: PUBLIC_IMAGES.handToolSet,
-    alt: 'Bộ dụng cụ cầm tay và đồ nghề',
-    eyebrow: 'Dụng cụ cầm tay',
-    title: 'Đồ nghề cho mọi công việc',
-    description: 'Bộ tuýp, kìm và dụng cụ thiết yếu.',
-    action: 'Tìm hiểu thêm',
+    alt: 'Vali bộ dụng cụ đa năng cờ lê tuýp tua vít cơ khí',
+    eyebrow: 'Vali đồ nghề đồng bộ',
+    title: 'Bộ tuýp & cờ lê đa năng Cr-V',
+    description: 'Sắp xếp gọn gàng, chống gỉ sét, lý tưởng cho đội bảo trì lưu động.',
+    action: 'Xem bộ đồ nghề',
     targetCategoryId: 'dung-cu-cam-tay',
+    linkUrl: '/dung-cu-cam-tay',
+  },
+  // Bộ 7 (Slide 7: Chiết khấu cao cho xưởng & nhà máy)
+  {
+    image: PUBLIC_IMAGES.tigWelder,
+    alt: 'Máy hàn TIG hàn inox mối hàn sáng mịn chuẩn công nghiệp',
+    eyebrow: 'Hàn TIG Inox',
+    title: 'Máy hàn TIG mối hàn thẩm mỹ cao',
+    description: 'Điều khiển dòng hàn chính xác cho bồn inox, nội thất và đường ống.',
+    action: 'Xem máy hàn TIG',
+    targetCategoryId: 'may-han-phu-kien',
+    linkUrl: '/may-han-phu-kien',
+  },
+  {
+    image: PUBLIC_IMAGES.plasmaCutter,
+    alt: 'Máy cắt plasma inverter cắt sắt thép nhanh sắc nét',
+    eyebrow: 'Cắt Plasma tốc độ',
+    title: 'Máy cắt plasma sắc gọn ít ba via',
+    description: 'Cắt thép, inox, nhôm nhanh gấp nhiều lần so với cắt oxy-gas.',
+    action: 'Xem máy cắt plasma',
+    targetCategoryId: 'may-han-phu-kien',
+    linkUrl: '/may-han-phu-kien',
+  },
+  // Bộ 8 (Slide 8: Catalogue kỹ thuật)
+  {
+    image: PUBLIC_IMAGES.weldingAccessories,
+    alt: 'Bộ phụ kiện hàn mỏ hàn kẹp mass mặt nạ hàn điện tử',
+    eyebrow: 'Vật tư & phụ kiện hàn',
+    title: 'Mỏ hàn, kẹp mass & mặt nạ hàn',
+    description: 'Đầy đủ linh kiện thay thế chính hãng giúp xưởng hoạt động liên tục.',
+    action: 'Xem phụ kiện',
+    targetCategoryId: 'may-han-phu-kien',
+    linkUrl: '/may-han-phu-kien',
+  },
+  {
+    image: PUBLIC_IMAGES.weldingWire,
+    alt: 'Cuộn dây hàn lõi thuốc và vật tư tiêu hao xưởng cơ khí',
+    eyebrow: 'Vật tư tiêu hao xưởng',
+    title: 'Cuộn dây hàn & que hàn chính hãng',
+    description: 'Nguồn cung ổn định, giá sỉ cạnh tranh cho xưởng cơ khí và nhà thầu.',
+    action: 'Xem vật tư',
+    targetCategoryId: 'may-han-phu-kien',
+    linkUrl: '/may-han-phu-kien',
   },
 ];
 
 export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
+  activeCategoryId = 'all',
   activeBrand,
+  suppressCategoryHover = false,
+  onCategoryHoverSuppressionEnd = () => {},
+  onSelectFilter,
+  onSelectProduct,
   onSelectBrand,
   onOpenAdvisor,
+  onOpenCatalogue,
   onScrollToCatalog,
 }) => {
   const { banners: liveBanners } = useLiveCatalog();
@@ -145,7 +344,11 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
       .filter((b) => b.position === 'hero' && isBannerWithinSchedule(b))
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .map(toHeroBanner);
-    return dynamic.length > 0 ? dynamic : HERO_BANNERS;
+    if (dynamic.length >= 8) return dynamic;
+    if (dynamic.length > 0) {
+      return [...dynamic, ...HERO_BANNERS.slice(dynamic.length)];
+    }
+    return HERO_BANNERS;
   }, [liveBanners]);
 
   const activeSecondaryBanners = useMemo(() => {
@@ -153,21 +356,31 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
       .filter((b) => b.position === 'sub_banner' && isBannerWithinSchedule(b))
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .map(toHeroBanner);
-    return dynamic.length > 0 ? dynamic : HERO_SECONDARY_BANNERS;
+    if (dynamic.length >= 16) return dynamic;
+    if (dynamic.length > 0) {
+      return [...dynamic, ...HERO_SECONDARY_BANNERS.slice(dynamic.length)];
+    }
+    return HERO_SECONDARY_BANNERS;
   }, [liveBanners]);
 
   const safeBannerIndex = activeBannerIndex % activeHeroBanners.length;
   const currentBanner = activeHeroBanners[safeBannerIndex];
 
-  useEffect(() => {
-    if (activeHeroBanners.length <= 1) return;
-    const timerId = window.setInterval(() => {
-      setActiveBannerIndex((current) => (current + 1) % activeHeroBanners.length);
-    }, 5000);
-    return () => window.clearInterval(timerId);
-  }, [activeHeroBanners.length]);
+  const currentSecondaryBanners = useMemo(() => {
+    const firstIdx = (safeBannerIndex * 2) % activeSecondaryBanners.length;
+    const secondIdx = (firstIdx + 1) % activeSecondaryBanners.length;
+    return [activeSecondaryBanners[firstIdx], activeSecondaryBanners[secondIdx]];
+  }, [activeSecondaryBanners, safeBannerIndex]);
 
   const handleBannerAction = (banner: HeroBanner) => {
+    if (banner.linkUrl === '/catalogue' && onOpenCatalogue) {
+      onOpenCatalogue();
+      return;
+    }
+    if (banner.linkUrl === '/mua-sam-theo-thuong-hieu') {
+      onSelectBrand('all');
+      return;
+    }
     if (banner.targetCategoryId) {
       onScrollToCatalog(banner.targetCategoryId);
       return;
@@ -187,207 +400,259 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({
       aria-label="Hero Banner và Thương hiệu"
       className="mx-auto max-w-[1360px] px-3 pt-2.5 pb-3 sm:px-6 sm:pt-3.5 sm:pb-4 lg:px-8"
     >
-      <div className="space-y-2.5 sm:space-y-3">
-        <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-xs">
-          <div className="flex items-center border-b border-[#E4E4E7]">
-            <button
-              type="button"
-              onClick={() =>
-                setActiveBannerIndex(
-                  (current) =>
-                    (current - 1 + activeHeroBanners.length) % activeHeroBanners.length
-                )
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[248px_minmax(0,1fr)] lg:items-stretch">
+        {/* Cột danh mục sản phẩm có bảng Mega-Menu xổ ngang khi trỏ chuột (gồm Mua sắm theo thương hiệu) */}
+        <div className="hidden lg:block">
+          <CategoryMegaMenu
+            desktopOnly
+            activeCategoryId={activeCategoryId}
+            suppressHoverUntilExit={suppressCategoryHover}
+            onHoverSuppressionEnd={onCategoryHoverSuppressionEnd}
+            onSelectFilter={(partial) => {
+              if (onSelectFilter) {
+                onSelectFilter(partial);
+              } else {
+                onScrollToCatalog(partial.categoryId);
               }
-              aria-label="Xem banner trước"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#DC2626]"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <div
-              role="tablist"
-              aria-label="Chọn banner giới thiệu"
-              className="flex min-w-0 flex-1 overflow-x-auto no-scrollbar"
-            >
-              {activeHeroBanners.map((banner, index) => (
-                <button
-                  key={`${banner.eyebrow}-${index}`}
-                  id={`hero-banner-tab-${index}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={safeBannerIndex === index}
-                  aria-controls="hero-banner-panel"
-                  onClick={() => setActiveBannerIndex(index)}
-                  className={`min-w-[100px] flex-1 border-b-2 px-1.5 py-1 text-center transition-colors sm:min-w-0 sm:px-2 sm:py-1.5 cursor-pointer ${
-                    safeBannerIndex === index
-                      ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]'
-                      : 'border-transparent text-[#52525B] hover:bg-[#FAFAFA] hover:text-[#0A0A0A]'
-                  }`}
-                >
-                  <span className="block truncate text-[10px] font-bold uppercase tracking-wide">
-                    {banner.eyebrow}
-                  </span>
-                  <span className="mt-0.5 block truncate text-[9px]">
-                    {banner.action}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                setActiveBannerIndex((current) => (current + 1) % activeHeroBanners.length)
-              }
-              aria-label="Xem banner tiếp theo"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#DC2626]"
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+            }}
+            onSelectProduct={(product) => onSelectProduct?.(product)}
+            onSelectBrand={onSelectBrand}
+          />
+        </div>
 
-          <div
-            role="region"
-            aria-roledescription="carousel"
-            aria-label="Banner giới thiệu sản phẩm"
-            id="hero-banner-panel"
-            aria-labelledby={`hero-banner-tab-${safeBannerIndex}`}
-            className="group relative grid grid-cols-1 overflow-hidden bg-[#111113] md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:items-stretch"
-          >
-            {/* Cột chữ & nút hành động bên trái */}
-            <div className="relative z-10 flex flex-col justify-between bg-gradient-to-br from-[#0A0A0A] via-[#18181B] to-[#3B0A0A] px-4 py-4 sm:px-8 sm:py-6">
-              <div>
-                <span className="inline-block rounded-md bg-[#DC2626] px-2 py-0.5 text-[10px] font-semibold text-white sm:px-2.5 sm:text-[11px]">
-                  {currentBanner.eyebrow}
-                </span>
-              </div>
+        <div className="min-w-0 space-y-3">
+          {/* Nhóm chung cả 3 banner tĩnh (1 Hero banner + 2 Sub banner) */}
+          <div id="hero-banner-panel" role="region" aria-label="Nhóm banner giới thiệu sản phẩm" className="space-y-3">
+          {/* Banner chính toàn khung kiểu công nghiệp tương phản cao */}
+          <div className="relative overflow-hidden rounded-2xl border border-[#27272A] bg-[#101012] shadow-lg">
+            {/* Ảnh nền tràn viền sắc nét (tĩnh, cố định chiều cao không co giãn khi đổi slide) */}
+            <div className="relative h-[296px] overflow-hidden sm:h-[330px] lg:h-[355px]">
+              <img
+                src={currentBanner.image}
+                alt={currentBanner.alt}
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 h-full w-full object-cover object-right sm:object-[right_center]"
+              />
 
-              <div className="mt-2.5 space-y-2 sm:mt-3 sm:space-y-2.5" aria-live="off">
-                <h1
-                  className="text-lg font-bold leading-snug tracking-tight text-white sm:text-2xl xl:text-[32px] xl:leading-[1.16]"
-                  style={{ textWrap: 'balance' }}
-                >
-                  {currentBanner.title}
-                </h1>
-                <p className="line-clamp-2 max-w-xl text-xs leading-relaxed text-[#E4E4E7] sm:text-sm">
-                  {currentBanner.description}
-                </p>
+              {/* Lớp phủ chuyển sắc mượt mà giúp chữ cực kỳ sắc nét và xóa hoàn toàn đường nối ảnh */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#101012] via-[#101012]/90 via-45% to-[#101012]/35 sm:via-[#101012]/92 sm:via-46% sm:to-transparent"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101012]/65 via-transparent to-[#101012]/20"
+              />
 
-                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:pt-1.5">
-                  <a
-                    href={
-                      currentBanner.targetCategoryId
-                        ? getCategoryUrl(currentBanner.targetCategoryId)
-                        : currentBanner.linkUrl || '/deal-hoi-hom-nay'
-                    }
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleBannerAction(currentBanner);
-                    }}
-                    className="group/cta inline-flex min-h-[36px] items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#DC2626] px-3.5 py-1.5 text-xs sm:min-h-[40px] sm:px-4 sm:py-2 sm:text-sm font-semibold text-white transition-all hover:bg-[#EF4444] hover:shadow-[0_0_22px_rgba(239,68,68,0.8)] hover:ring-2 hover:ring-white/70"
-                  >
-                    <span>{currentBanner.action}</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={onOpenAdvisor}
-                    className="inline-flex min-h-[36px] items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/35 bg-white/10 px-3.5 py-1.5 text-xs sm:min-h-[40px] sm:px-4 sm:py-2 sm:text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20 cursor-pointer"
-                  >
-                    <Compass className="h-4 w-4" aria-hidden="true" />
-                    <span>Tư vấn chọn máy</span>
-                  </button>
+              {/* Điểm nhấn vát chéo đỏ công nghiệp ở góc trên */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-[#DC2626] via-[#EF4444]/80 to-transparent"
+              />
+
+              {/* Nội dung nổi bật bên trái với khung góc kiểu poster Acme Tools */}
+              <div className="relative z-10 flex h-full flex-col justify-center overflow-hidden px-5 py-6 sm:px-9 sm:py-8 lg:max-w-[58%] lg:px-10">
+                <div className="space-y-2.5 sm:space-y-3" aria-live="off">
+                  <div className="inline-flex max-w-full items-center gap-2.5">
+                    <span className="h-[3px] w-6 shrink-0 bg-[#DC2626]" aria-hidden="true" />
+                    <span className="truncate text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#FBBF24] sm:text-xs">
+                      {currentBanner.eyebrow}
+                    </span>
+                  </div>
+
+                  {/* Khung góc chữ display tạo cảm giác mạnh mẽ */}
+                  <div className="relative inline-block py-1 pr-3 sm:py-1.5 sm:pr-5">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 left-0 h-3 w-3 border-t-2 border-l-2 border-white/65 sm:h-4 sm:w-4"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r-2 border-b-2 border-[#DC2626] sm:h-4 sm:w-4"
+                    />
+                    <h1
+                      className="line-clamp-2 max-w-[17ch] pl-2.5 text-[24px] font-black uppercase leading-[1.08] tracking-tight text-white drop-shadow-sm sm:pl-3 sm:text-[34px] xl:text-[42px]"
+                      style={{ textWrap: 'balance' }}
+                    >
+                      {currentBanner.title}
+                    </h1>
+                  </div>
+
+                  <p className="line-clamp-2 max-w-md text-xs font-medium leading-relaxed text-[#E4E4E7] sm:text-[15px]">
+                    {currentBanner.description}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1.5 sm:gap-3 sm:pt-2">
+                    <a
+                      href={
+                        currentBanner.targetCategoryId
+                          ? getCategoryUrl(currentBanner.targetCategoryId)
+                          : currentBanner.linkUrl || '/san-pham'
+                      }
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleBannerAction(currentBanner);
+                      }}
+                      className="group/cta inline-flex min-h-[40px] items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#DC2626] py-1.5 pl-5 pr-2 text-xs font-black uppercase tracking-wide text-white shadow-[0_6px_22px_rgba(220,38,38,0.45)] transition-all hover:bg-[#EF4444] hover:shadow-[0_8px_28px_rgba(239,68,68,0.65)] active:bg-[#B91C1C] sm:min-h-[44px] sm:pl-6 sm:pr-2.5 sm:text-sm"
+                    >
+                      <span>{currentBanner.action}</span>
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#DC2626] transition-transform duration-200 group-hover/cta:translate-x-0.5 sm:h-7.5 sm:w-7.5">
+                        <ArrowRight className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+                      </span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={onOpenAdvisor}
+                      className="inline-flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/30 bg-black/45 px-4 py-1.5 text-xs font-bold text-white backdrop-blur-sm transition-colors hover:border-white/60 hover:bg-white/15 cursor-pointer sm:min-h-[44px] sm:px-5 sm:text-sm"
+                    >
+                      <Compass className="h-4 w-4" aria-hidden="true" />
+                      <span>Tư vấn chọn máy</span>
+                    </button>
+                  </div>
                 </div>
               </div>
-
-              <div className="mt-3 flex items-center gap-2 sm:mt-4">
-                {activeHeroBanners.map((banner, index) => (
-                  <button
-                    key={`${banner.eyebrow}-${index}`}
-                    type="button"
-                    onClick={() => setActiveBannerIndex(index)}
-                    aria-label={`Chuyển đến banner ${index + 1}`}
-                    aria-pressed={safeBannerIndex === index}
-                    className={`h-2 rounded-full border border-white/80 transition-all cursor-pointer sm:h-2.5 ${
-                      safeBannerIndex === index
-                        ? 'w-5 bg-white sm:w-6'
-                        : 'w-2 bg-white/35 hover:bg-white/70 sm:w-2.5'
-                    }`}
-                  />
-                ))}
-              </div>
             </div>
+          </div>
 
-            {/* Khung ảnh phải */}
-            <div className="relative h-[180px] overflow-hidden bg-[#18181B] sm:h-[260px] md:h-[300px] lg:h-[325px]">
-              {activeHeroBanners.map((banner, index) => (
-                <div
-                  key={`${banner.eyebrow}-${index}`}
-                  aria-hidden={safeBannerIndex !== index}
-                  className={`absolute inset-0 flex items-center justify-center transition-opacity duration-700 ${
-                    safeBannerIndex === index ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                  }`}
+          {/* 2 Banner phụ đi cùng thành phần chung với banner chính */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {currentSecondaryBanners.map((banner, idx) => {
+              const isWhiteCta = idx % 2 === 0;
+              return (
+                <a
+                  key={`${safeBannerIndex}-${banner.eyebrow}-${idx}`}
+                  href={
+                    banner.targetCategoryId
+                      ? getCategoryUrl(banner.targetCategoryId)
+                      : banner.linkUrl || '/san-pham'
+                  }
+                  onClick={(event) => {
+                    event.preventDefault();
+                    handleBannerAction(banner);
+                  }}
+                  className="group relative flex h-[162px] flex-col justify-between overflow-hidden rounded-xl border border-[#27272A] bg-[#141416] p-4 text-white shadow-sm transition-colors hover:border-[#DC2626]/75 sm:h-[176px] sm:p-5"
                 >
                   <img
                     src={banner.image}
-                    alt=""
+                    alt={banner.alt}
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 h-full w-full object-cover object-right"
+                  />
+                  {/* Scrim xóa đường nối & giữ chữ tương phản cao */}
+                  <span
                     aria-hidden="true"
-                    className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-xl"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#111113] via-[#111113]/92 via-48% to-[#111113]/15"
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-r from-[#18181B]/75 via-transparent to-black/25"
+                    className={`pointer-events-none absolute top-0 left-0 h-full w-1 transition-colors ${
+                      isWhiteCta ? 'bg-[#FBBF24]' : 'bg-[#DC2626]'
+                    }`}
                   />
-                  <img
-                    src={banner.image}
-                    alt={safeBannerIndex === index ? banner.alt : ''}
-                    className="relative z-10 h-full w-full object-contain object-center p-2 sm:p-4"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {activeSecondaryBanners.map((banner, idx) => (
-            <a
-              key={`${banner.eyebrow}-${idx}`}
-              href={
-                banner.targetCategoryId
-                  ? getCategoryUrl(banner.targetCategoryId)
-                  : banner.linkUrl || '/deal-hoi-hom-nay'
-              }
-              onClick={(event) => {
-                event.preventDefault();
-                handleBannerAction(banner);
-              }}
-              className="group relative grid grid-cols-[minmax(0,1fr)_96px] items-stretch overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#141416] text-white transition-colors hover:border-[#DC2626]/60 sm:grid-cols-[minmax(0,1fr)_160px]"
-            >
-              <span className="flex flex-col items-start justify-between gap-1 p-2.5 sm:p-3.5">
-                <span className="space-y-0.5">
-                  <span className="block text-[9px] font-bold uppercase tracking-wide text-[#FCA5A5] sm:text-[10px]">
-                    {banner.eyebrow}
+                  <span className="relative z-10 max-w-[70%] space-y-1">
+                    <span
+                      className={`block truncate text-[10px] font-extrabold uppercase tracking-[0.12em] sm:text-[11px] ${
+                        isWhiteCta ? 'text-[#FBBF24]' : 'text-[#FCA5A5]'
+                      }`}
+                    >
+                      {banner.eyebrow}
+                    </span>
+                    <span className="block line-clamp-2 text-[16px] font-black uppercase leading-[1.15] tracking-tight text-white sm:text-[19px]">
+                      {banner.title}
+                    </span>
+                    <span className="block line-clamp-2 text-[11px] leading-snug text-[#D4D4D8] sm:text-xs">
+                      {banner.description}
+                    </span>
                   </span>
-                  <span className="block line-clamp-1 text-xs font-bold leading-tight text-white sm:text-sm">
-                    {banner.title}
+
+                  <span className="relative z-10 mt-2 inline-flex shrink-0 items-center">
+                    <span
+                      className={`inline-flex min-h-[32px] items-center gap-2 rounded-full py-1 pl-4 pr-1.5 text-[11px] font-black uppercase tracking-wide transition-all ${
+                        isWhiteCta
+                          ? 'bg-white text-[#111113] group-hover:bg-[#F4F4F5]'
+                          : 'bg-[#DC2626] text-white group-hover:bg-[#EF4444]'
+                      }`}
+                    >
+                      <span>{banner.action}</span>
+                      <span
+                        className={`inline-flex h-5 w-5 items-center justify-center rounded-full transition-transform duration-200 group-hover:translate-x-0.5 ${
+                          isWhiteCta ? 'bg-[#111113] text-white' : 'bg-white text-[#DC2626]'
+                        }`}
+                      >
+                        <ArrowRight className="h-3 w-3 stroke-[2.75]" aria-hidden="true" />
+                      </span>
+                    </span>
                   </span>
-                  <span className="block line-clamp-1 text-[10px] leading-snug text-white/80 sm:text-xs">
-                    {banner.description}
-                  </span>
-                </span>
-                <span className="mt-1 inline-flex min-h-7 items-center rounded-md bg-[#DC2626] px-2.5 py-0.5 text-[10px] font-bold text-white transition-all group-hover:bg-[#EF4444] sm:text-xs">
-                  {banner.action}
-                </span>
-              </span>
-              <span className="relative flex h-[92px] items-center justify-center overflow-hidden bg-[#F4F4F5] p-1 sm:h-[112px]">
-                <img
-                  src={banner.image}
-                  alt={banner.alt}
-                  loading="lazy"
-                  className="h-full w-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
-                />
-              </span>
-            </a>
-          ))}
+                </a>
+              );
+            })}
+          </div>
+          </div>
+
+          {/* Thanh chọn chuyển qua lại giữa 8 banner tĩnh (< — — — — — — — — >) tách riêng nằm dưới cả 3 banner */}
+          {activeHeroBanners.length > 1 && (
+            <div className="flex items-center justify-center gap-2.5 py-1 sm:gap-4 sm:py-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveBannerIndex(
+                    (current) =>
+                      (current - 1 + activeHeroBanners.length) % activeHeroBanners.length
+                  )
+                }
+                aria-label="Xem banner trước"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#DC2626] cursor-pointer sm:h-8 sm:w-8"
+              >
+                <ChevronLeft className="h-5 w-5 stroke-[2.2]" aria-hidden="true" />
+              </button>
+
+              <div
+                role="tablist"
+                aria-label="Chọn banner giới thiệu"
+                className="flex max-w-full items-center gap-1.5 overflow-x-auto py-1 no-scrollbar sm:gap-2"
+              >
+                {activeHeroBanners.map((banner, index) => {
+                  const isActive = safeBannerIndex === index;
+                  return (
+                    <button
+                      key={`${banner.eyebrow}-${index}`}
+                      id={`hero-banner-tab-${index}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-controls="hero-banner-panel"
+                      aria-label={`Banner ${index + 1}: ${banner.title || banner.eyebrow}`}
+                      title={`${index + 1}. ${banner.title || banner.eyebrow}`}
+                      onClick={() => setActiveBannerIndex(index)}
+                      className="group/dash inline-flex h-6 shrink-0 items-center px-0.5 cursor-pointer"
+                    >
+                      <span
+                        className={`block h-[4px] rounded-full transition-all duration-300 ${
+                          isActive
+                            ? 'w-7 bg-[#DC2626] sm:w-10'
+                            : 'w-5 bg-[#D4D4D8] group-hover/dash:bg-[#71717A] sm:w-8'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveBannerIndex((current) => (current + 1) % activeHeroBanners.length)
+                }
+                aria-label="Xem banner tiếp theo"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#DC2626] cursor-pointer sm:h-8 sm:w-8"
+              >
+                <ChevronRight className="h-5 w-5 stroke-[2.2]" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

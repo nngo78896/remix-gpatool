@@ -56,8 +56,8 @@ export const ADMIN_ROUTES: AdminRouteConfig[] = [
   {
     id: 'inventory',
     path: '/admin/inventory',
-    label: 'Kho hàng & Nhà cung cấp',
-    description: 'Tồn kho thực tế, phiếu nhập/xuất/điều chỉnh và nhà cung cấp',
+    label: 'Kho hàng',
+    description: 'Tồn kho thực tế và phiếu nhập/xuất/điều chỉnh',
     showInSidebar: true,
   },
   {
@@ -75,7 +75,7 @@ export const ADMIN_ROUTES: AdminRouteConfig[] = [
     id: 'brands',
     path: '/admin/brands',
     label: 'Danh mục & Thương hiệu',
-    description: 'Quản lý thương hiệu, logo, banner và sản phẩm nổi bật của hãng',
+    description: 'Quản lý thương hiệu, logo, banner và lưới danh mục của hãng',
     showInSidebar: false,
     sidebarAliasId: 'categories',
   },

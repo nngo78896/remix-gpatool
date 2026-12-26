@@ -15,6 +15,7 @@ import {
   FormField,
   LoadingState,
   StatusBadge,
+  ToggleSwitch,
   UnsavedChangesDialog,
   useBeforeUnloadWarning,
 } from '../../components/common/AdminUi';
@@ -62,7 +63,6 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
   const [saving, setSaving] = useState(false);
 
   const [previewBrand, setPreviewBrand] = useState<AdminBrand | null>(null);
-  const [recQuery, setRecQuery] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<AdminBrand | null>(null);
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
 
@@ -75,7 +75,6 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
 
   const openEditor = useCallback(
     (brand?: Partial<AdminBrand>) => {
-      setRecQuery('');
       setModalTab('basic');
       const draft: Partial<AdminBrand> = brand
         ? { ...brand }
@@ -174,23 +173,6 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
     return map;
   }, [products]);
 
-  const candidateRecommendedProducts = useMemo(() => {
-    if (!editing) return [];
-    const targetSlug = toSlug(editing.slug?.trim() || editing.name || '');
-    const q = normalizeTextVN(recQuery);
-    return products
-      .filter((p) => {
-        if (!targetSlug) return true;
-        const pBrands = [p.brand, ...(p.brands ?? [])].filter(Boolean).map((b) => toSlug(b));
-        return pBrands.includes(targetSlug);
-      })
-      .filter((p) => {
-        if (!q) return true;
-        return normalizeTextVN(`${p.name} ${p.sku}`).includes(q);
-      })
-      .slice(0, 24);
-  }, [editing, products, recQuery]);
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editing?.name?.trim()) {
@@ -260,6 +242,27 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
       setDeleteTarget(null);
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : 'Không thể xóa thương hiệu.');
+    }
+  };
+
+  const handleToggleFeatured = async (brand: AdminBrand) => {
+    const nextFeatured = !brand.isFeatured;
+    try {
+      await adminFetch(`/brands/${brand.id}`, {
+        method: 'PUT',
+        body: { isFeatured: nextFeatured },
+      });
+      setBrands((prev) =>
+        prev.map((b) => (b.id === brand.id ? { ...b, isFeatured: nextFeatured } : b))
+      );
+      onToast(
+        'success',
+        nextFeatured
+          ? `Đã đánh dấu "${brand.name}" là thương hiệu nổi bật.`
+          : `Đã bỏ nổi bật thương hiệu "${brand.name}".`
+      );
+    } catch (err) {
+      onToast('error', err instanceof Error ? err.message : 'Không thể cập nhật trạng thái nổi bật.');
     }
   };
 
@@ -372,14 +375,36 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
     },
     {
       key: 'featured',
-      header: 'Trạng thái',
+      header: 'Nổi bật',
       align: 'center',
-      render: (brand) => (
-        <StatusBadge
-          tone={brand.isFeatured ? 'active' : 'draft'}
-          label={brand.isFeatured ? 'Nổi bật' : 'Tiêu chuẩn'}
-        />
-      ),
+      render: (brand) =>
+        can('brands', 'edit') ? (
+          <div className="inline-flex items-center justify-center gap-1.5">
+            <Star
+              className={`h-4 w-4 shrink-0 ${
+                brand.isFeatured
+                  ? 'fill-[#F59E0B] text-[#F59E0B]'
+                  : 'text-[#CBD5E1]'
+              }`}
+            />
+            <ToggleSwitch
+              checked={Boolean(brand.isFeatured)}
+              onChange={() => void handleToggleFeatured(brand)}
+              ariaLabel={brand.isFeatured ? 'Bỏ nổi bật' : 'Đặt nổi bật'}
+              title={brand.isFeatured ? 'Đang nổi bật — nhấn để tắt' : 'Nhấn để đặt nổi bật'}
+            />
+          </div>
+        ) : brand.isFeatured ? (
+          <span
+            className="inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-[11px] font-semibold text-[#B45309]"
+            title="Thương hiệu nổi bật"
+          >
+            <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+            <span>Nổi bật</span>
+          </span>
+        ) : (
+          <Star className="mx-auto h-4 w-4 text-[#CBD5E1]" />
+        ),
     },
     {
       key: 'actions',
@@ -462,7 +487,7 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <p className="text-xs text-[#64748B]">
-            Trang thương hiệu tự động hiển thị toàn bộ sản phẩm đang bán của hãng và các sản phẩm ghim nổi bật.
+            Trang thương hiệu hiển thị thông tin hãng và lưới danh mục sản phẩm của thương hiệu (không hiển thị khối Sản phẩm đề xuất và danh sách Tất cả sản phẩm).
           </p>
           {can('brands', 'create') && (
             <button
@@ -501,13 +526,16 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
               key={f.id}
               type="button"
               onClick={() => setFeaturedFilter(f.id)}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
                 featuredFilter === f.id
                   ? 'border-[#0F172A] bg-[#0F172A] text-white'
                   : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:text-[#0F172A]'
               }`}
             >
-              {f.label}
+              {f.id === 'featured' && (
+                <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+              )}
+              <span>{f.label}</span>
             </button>
           ))}
         </div>
@@ -528,7 +556,7 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
                   onClick={() => void handleBulkFeatured(true)}
                   className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#0F172A] hover:border-[#0F172A] cursor-pointer whitespace-nowrap"
                 >
-                  <Star className="h-3.5 w-3.5 text-[#DC2626]" />
+                  <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
                   <span>Đặt nổi bật</span>
                 </button>
                 <button
@@ -605,10 +633,26 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
                       <span className="font-semibold text-xs text-[#0F172A] truncate">
                         {brand.name}
                       </span>
-                      <StatusBadge
-                        tone={brand.isFeatured ? 'active' : 'draft'}
-                        label={brand.isFeatured ? 'Nổi bật' : 'Tiêu chuẩn'}
-                      />
+                      {can('brands', 'edit') ? (
+                        <div className="inline-flex items-center gap-1">
+                          <Star
+                            className={`h-3.5 w-3.5 ${
+                              brand.isFeatured
+                                ? 'fill-[#F59E0B] text-[#F59E0B]'
+                                : 'text-[#CBD5E1]'
+                            }`}
+                          />
+                          <ToggleSwitch
+                            checked={Boolean(brand.isFeatured)}
+                            onChange={() => void handleToggleFeatured(brand)}
+                            ariaLabel={brand.isFeatured ? 'Bỏ nổi bật' : 'Đặt nổi bật'}
+                          />
+                        </div>
+                      ) : brand.isFeatured ? (
+                        <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" />
+                      ) : (
+                        <StatusBadge tone="draft" label="Tiêu chuẩn" />
+                      )}
                     </div>
                     <div className="mt-0.5 text-[11px] text-[#64748B]">
                       {brand.origin || 'Chính hãng'} · {linked.length} sản phẩm
@@ -686,7 +730,7 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
             <div className="flex items-center gap-1 border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-2">
               {(
                 [
-                  { id: 'basic', label: '1. Thông tin & Sản phẩm nổi bật' },
+                  { id: 'basic', label: '1. Thông tin & Nhận diện' },
                   { id: 'seo_where', label: '2. SEO & Hiển thị tại' },
                 ] as const
               ).map((tab) => (
@@ -772,70 +816,22 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
                     />
                   </FormField>
 
-                  <label className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 font-medium text-[#0F172A] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={editing.isFeatured ?? false}
-                      onChange={(e) => setEditing({ ...editing, isFeatured: e.target.checked })}
-                      className="h-4 w-4 accent-[#DC2626]"
-                    />
-                    <span>Hiển thị ở dải thương hiệu nổi bật trang chủ</span>
-                  </label>
-
-                  {/* Sản phẩm nổi bật ghim đầu trang hãng */}
-                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-1">
-                      <span className="font-semibold text-[#0F172A]">
-                        Sản phẩm nổi bật của thương hiệu ({(editing.recommendedProductIds ?? []).length})
-                      </span>
-                      <span className="text-[11px] text-[#64748B]">Ghim đầu trang thương hiệu</span>
-                    </div>
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
-                      <input
-                        type="search"
-                        value={recQuery}
-                        onChange={(e) => setRecQuery(e.target.value)}
-                        placeholder="Tìm SKU hoặc tên sản phẩm thuộc thương hiệu..."
-                        className="h-8 w-full rounded-lg border border-[#CBD5E1] bg-white pr-3 pl-8 text-xs"
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5">
+                    <div className="flex items-center gap-2 font-medium text-[#0F172A]">
+                      <Star
+                        className={`h-4 w-4 ${
+                          editing.isFeatured
+                            ? 'fill-[#F59E0B] text-[#F59E0B]'
+                            : 'text-[#94A3B8]'
+                        }`}
                       />
+                      <span>Hiển thị ở dải thương hiệu nổi bật trang chủ</span>
                     </div>
-                    <div className="max-h-40 overflow-y-auto rounded-lg border border-[#E2E8F0] bg-white divide-y divide-[#F1F5F9]">
-                      {candidateRecommendedProducts.length === 0 ? (
-                        <div className="py-4 text-center text-[11px] text-[#64748B]">
-                          Chưa có sản phẩm liên kết với thương hiệu này.
-                        </div>
-                      ) : (
-                        candidateRecommendedProducts.map((p) => {
-                          const checked = (editing.recommendedProductIds ?? []).includes(p.id);
-                          return (
-                            <label
-                              key={p.id}
-                              className="flex items-center gap-2 px-3 py-2 hover:bg-[#F8FAFC] cursor-pointer"
-                            >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => {
-                                  const curr = editing.recommendedProductIds ?? [];
-                                  setEditing({
-                                    ...editing,
-                                    recommendedProductIds: checked
-                                      ? curr.filter((id) => id !== p.id)
-                                      : [...curr, p.id],
-                                  });
-                                }}
-                                className="h-3.5 w-3.5 accent-[#DC2626]"
-                              />
-                              <span className="font-mono text-[11px] font-semibold text-[#64748B]">
-                                {p.sku}
-                              </span>
-                              <span className="truncate text-[#0F172A]">{p.name}</span>
-                            </label>
-                          );
-                        })
-                      )}
-                    </div>
+                    <ToggleSwitch
+                      checked={editing.isFeatured ?? false}
+                      onChange={(next) => setEditing({ ...editing, isFeatured: next })}
+                      label={editing.isFeatured ? 'Bật' : 'Tắt'}
+                    />
                   </div>
                 </>
               )}
@@ -905,7 +901,7 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
                           id: `brand-page-${editing.id}`,
                           groupLabel: 'Trang thương hiệu riêng',
                           title: `/mua-sam-theo-thuong-hieu/${editing.slug || toSlug(editing.name || '')}`,
-                          subtitle: `Tự động gom ${(productsByBrandSlug.get(editing.slug || toSlug(editing.name || '')) ?? []).length} sản phẩm`,
+                          subtitle: `Hiển thị lưới danh mục từ ${(productsByBrandSlug.get(editing.slug || toSlug(editing.name || '')) ?? []).length} sản phẩm thuộc hãng`,
                         },
                         ...zones
                           .filter(
@@ -1029,55 +1025,58 @@ export const BrandsPage: React.FC<BrandsPageProps> = ({
 
               {(() => {
                 const brandProducts = productsByBrandSlug.get(previewBrand.slug) ?? [];
-                const featuredIds = new Set(previewBrand.recommendedProductIds ?? []);
+                const categoryMap = new Map<
+                  string,
+                  { name: string; count: number; sampleProduct: AdminProduct }
+                >();
+                for (const p of brandProducts) {
+                  const subName = p.subCategory?.trim() || 'Danh mục khác';
+                  const existing = categoryMap.get(subName);
+                  if (existing) {
+                    existing.count += 1;
+                  } else {
+                    categoryMap.set(subName, { name: subName, count: 1, sampleProduct: p });
+                  }
+                }
+                const groupedCategories = Array.from(categoryMap.values()).sort(
+                  (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'vi')
+                );
                 return (
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold text-[#0F172A]">
-                        Sản phẩm tự động hiển thị trên trang hãng ({brandProducts.length})
+                        Danh mục sản phẩm {previewBrand.name} ({groupedCategories.length})
                       </span>
                       <span className="text-[11px] text-[#64748B]">
-                        {featuredIds.size} sản phẩm ghim nổi bật
+                        {brandProducts.length} sản phẩm thuộc hãng (đã bỏ khối Đề xuất & Tất cả sản phẩm)
                       </span>
                     </div>
-                    {brandProducts.length === 0 ? (
+                    {groupedCategories.length === 0 ? (
                       <div className="rounded-xl border border-dashed border-[#CBD5E1] py-8 text-center text-[#64748B]">
-                        Chưa có sản phẩm nào được gắn thương hiệu {previewBrand.name}.
+                        Chưa có danh mục sản phẩm nào được gắn thương hiệu {previewBrand.name}.
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        {brandProducts.map((p) => (
+                        {groupedCategories.map((cat) => (
                           <div
-                            key={p.id}
+                            key={cat.name}
                             className="flex items-center justify-between gap-2.5 rounded-xl border border-[#E2E8F0] p-2.5"
                           >
                             <div className="flex min-w-0 items-center gap-2.5">
-                              <AdminThumbnail src={p.imageUrl} alt={p.name} size="sm" />
+                              <AdminThumbnail
+                                src={cat.sampleProduct.imageUrl}
+                                alt={cat.name}
+                                size="sm"
+                              />
                               <div className="min-w-0">
-                                <div className="truncate font-semibold text-[#0F172A]">{p.name}</div>
-                                <div className="text-[11px] text-[#DC2626] font-semibold tabular-nums">
-                                  {formatCurrencyVND(p.price)}
-                                  {featuredIds.has(p.id) && (
-                                    <span className="ml-1 text-[#B45309]">· Nổi bật</span>
-                                  )}
-                                  {!p.isPublished && (
-                                    <span className="ml-1 text-[#64748B]">· Đang ẩn</span>
-                                  )}
+                                <div className="truncate font-semibold text-[#0F172A]">
+                                  {cat.name}
+                                </div>
+                                <div className="text-[11px] text-[#64748B] tabular-nums">
+                                  {cat.count} sản phẩm
                                 </div>
                               </div>
                             </div>
-                            {onNavigate && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPreviewBrand(null);
-                                  onNavigate('/admin/products', { itemId: p.id });
-                                }}
-                                className="shrink-0 rounded-lg border border-[#E2E8F0] px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer"
-                              >
-                                Mở sản phẩm
-                              </button>
-                            )}
                           </div>
                         ))}
                       </div>

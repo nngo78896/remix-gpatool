@@ -339,7 +339,10 @@ export function buildSitemapXml(
     });
   }
 
-  // Các nhóm chuyên mục nổi bật & trang Deal / Combo (khớp 100% route storefront)
+  // Các nhóm chuyên mục nổi bật, trang Deal / Combo / Catalogue / Vị trí cửa hàng (khớp 100% route storefront)
+  addEntry('/danh-muc', { lastmod: today, changefreq: 'daily', priority: '0.9' });
+  addEntry('/catalogue', { lastmod: today, changefreq: 'weekly', priority: '0.85' });
+  addEntry('/vi-tri-cua-hang', { lastmod: today, changefreq: 'monthly', priority: '0.8' });
   addEntry('/deal-hoi-hom-nay', { lastmod: today, changefreq: 'daily', priority: '0.9' });
   addEntry('/combo-gia-tot', { lastmod: today, changefreq: 'daily', priority: '0.85' });
 

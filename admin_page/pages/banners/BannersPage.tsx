@@ -27,6 +27,7 @@ import {
   LoadingState,
   StatCard,
   StatusBadge,
+  ToggleSwitch,
   UnsavedChangesDialog,
   useBeforeUnloadWarning,
 } from '../../components/common/AdminUi';
@@ -451,14 +452,22 @@ export const BannersPage: React.FC<{
     },
     {
       key: 'status',
-      header: 'Trạng thái',
+      header: 'Hiển thị',
       align: 'center',
-      render: (banner) => (
-        <StatusBadge
-          tone={banner.isVisible ? 'active' : 'hidden'}
-          label={banner.isVisible ? 'Đang hiển thị' : 'Đang ẩn'}
-        />
-      ),
+      render: (banner) =>
+        can('banners', 'edit') ? (
+          <ToggleSwitch
+            checked={banner.isVisible}
+            onChange={() => void handleToggleVisible(banner)}
+            label={banner.isVisible ? 'Bật' : 'Tắt'}
+            title={banner.isVisible ? 'Tắt hiển thị banner' : 'Bật hiển thị banner'}
+          />
+        ) : (
+          <StatusBadge
+            tone={banner.isVisible ? 'active' : 'hidden'}
+            label={banner.isVisible ? 'Đang hiển thị' : 'Đang ẩn'}
+          />
+        ),
     },
     {
       key: 'actions',
@@ -478,33 +487,14 @@ export const BannersPage: React.FC<{
             <span>Xem</span>
           </button>
           {can('banners', 'edit') && (
-            <>
-              <button
-                type="button"
-                onClick={() => openEditor(banner)}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#0F172A] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer whitespace-nowrap"
-              >
-                <Edit3 className="h-3.5 w-3.5" />
-                <span>Sửa</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleToggleVisible(banner)}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#475569] hover:border-[#0F172A] hover:text-[#0F172A] cursor-pointer whitespace-nowrap"
-              >
-                {banner.isVisible ? (
-                  <>
-                    <EyeOff className="h-3.5 w-3.5" />
-                    <span>Ẩn</span>
-                  </>
-                ) : (
-                  <>
-                    <Eye className="h-3.5 w-3.5 text-[#15803D]" />
-                    <span>Hiện</span>
-                  </>
-                )}
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => openEditor(banner)}
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#0F172A] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer whitespace-nowrap"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              <span>Sửa</span>
+            </button>
           )}
           {can('banners', 'delete') && (
             <button
@@ -736,10 +726,18 @@ export const BannersPage: React.FC<{
                       <span className="font-semibold text-xs text-[#0F172A] truncate">
                         {banner.title}
                       </span>
-                      <StatusBadge
-                        tone={banner.isVisible ? 'active' : 'hidden'}
-                        label={banner.isVisible ? 'Hiển thị' : 'Đang ẩn'}
-                      />
+                      {can('banners', 'edit') ? (
+                        <ToggleSwitch
+                          checked={banner.isVisible}
+                          onChange={() => void handleToggleVisible(banner)}
+                          label={banner.isVisible ? 'Bật' : 'Tắt'}
+                        />
+                      ) : (
+                        <StatusBadge
+                          tone={banner.isVisible ? 'active' : 'hidden'}
+                          label={banner.isVisible ? 'Hiển thị' : 'Đang ẩn'}
+                        />
+                      )}
                     </div>
                     <div className="mt-0.5 text-[11px] text-[#64748B]">
                       {posMeta.label} · #{banner.sortOrder}

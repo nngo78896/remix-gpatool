@@ -260,10 +260,14 @@ export const BrandTileGraphic: React.FC<{ brand: string }> = ({ brand }) => {
     >
       {isYellowBadge ? (
         <span
-          className="inline-flex max-w-full items-center justify-center rounded px-2.5 py-1.5 font-sans text-sm font-black tracking-wider uppercase shadow-2xs sm:px-3.5 sm:py-2 sm:text-lg"
+          className="inline-flex w-full max-w-[168px] flex-col items-stretch justify-center rounded-sm px-2.5 py-1.5 text-center font-sans font-black tracking-wider uppercase shadow-2xs sm:px-3.5 sm:py-2"
           style={{ backgroundColor: meta.bgHex, color: '#0A0A0A' }}
         >
-          {upperBrand}
+          <span className="h-[2px] w-full bg-[#0A0A0A]" />
+          <span className="py-0.5 text-base leading-none tracking-[0.04em] sm:text-[22px]">
+            {upperBrand}
+          </span>
+          <span className="h-[2px] w-full bg-[#0A0A0A]" />
         </span>
       ) : (
         <div className="flex max-w-full flex-col items-center">

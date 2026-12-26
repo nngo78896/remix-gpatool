@@ -324,7 +324,7 @@ export const DashboardOverviewPage: React.FC<{
                   onClick={() => onNavigate('/admin/inventory')}
                   className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-left text-xs hover:border-[#0F172A] cursor-pointer"
                 >
-                  <span className="font-semibold text-[#0F172A]">Nhập kho & Nhà cung cấp</span>
+                  <span className="font-semibold text-[#0F172A]">Quản lý kho hàng</span>
                   <ArrowUpRight className="h-4 w-4 text-[#64748B]" />
                 </button>
               </div>

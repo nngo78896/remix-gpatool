@@ -46,7 +46,7 @@ export const CatalogClassificationPage: React.FC<CatalogClassificationPageProps>
     <div className="space-y-4 sm:space-y-5">
       <AdminPageHeader
         title="Danh mục & Thương hiệu"
-        subtitle="Tổ chức cây danh mục không giới hạn cấp và quản lý trang thương hiệu tự động lấy sản phẩm liên kết."
+        subtitle="Tổ chức cây danh mục không giới hạn cấp và quản lý trang thương hiệu (hiển thị thông tin hãng & lưới danh mục sản phẩm)."
       />
 
       <div className="flex w-full sm:inline-flex sm:w-auto items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white p-1">

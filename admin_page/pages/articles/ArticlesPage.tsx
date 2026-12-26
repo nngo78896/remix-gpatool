@@ -16,6 +16,7 @@ import {
   Newspaper,
   Plus,
   Search,
+  Star,
   Trash2,
   X,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ import {
   LoadingState,
   StatCard,
   StatusBadge,
+  ToggleSwitch,
   UnsavedChangesDialog,
   useBeforeUnloadWarning,
 } from '../../components/common/AdminUi';
@@ -651,14 +653,22 @@ export const ArticlesPage: React.FC<{
     },
     {
       key: 'status',
-      header: 'Trạng thái',
+      header: 'Hiển thị',
       align: 'center',
-      render: (article) => (
-        <StatusBadge
-          tone={article.isPublished ? 'published' : 'draft'}
-          label={article.isPublished ? 'Đã xuất bản' : 'Bản nháp'}
-        />
-      ),
+      render: (article) =>
+        can('articles', 'edit') ? (
+          <ToggleSwitch
+            checked={article.isPublished}
+            onChange={() => void handleTogglePublished(article)}
+            label={article.isPublished ? 'Bật' : 'Tắt'}
+            title={article.isPublished ? 'Chuyển về bản nháp (ẩn)' : 'Xuất bản bài viết'}
+          />
+        ) : (
+          <StatusBadge
+            tone={article.isPublished ? 'published' : 'draft'}
+            label={article.isPublished ? 'Đã xuất bản' : 'Bản nháp'}
+          />
+        ),
     },
     {
       key: 'actions',
@@ -835,8 +845,8 @@ export const ArticlesPage: React.FC<{
         <StatCard
           label="Tin tức nổi bật"
           value={String(stats.newsCount)}
-          tone="red"
-          icon={<Newspaper className="h-4 w-4" />}
+          tone="amber"
+          icon={<Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" />}
         />
         <StatCard
           label="Đã xuất bản"
@@ -860,13 +870,16 @@ export const ArticlesPage: React.FC<{
               key={tab.id}
               type="button"
               onClick={() => setCategoryFilter(tab.id)}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
                 categoryFilter === tab.id
                   ? 'border-[#0F172A] bg-[#0F172A] text-white'
                   : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:text-[#0F172A]'
               }`}
             >
-              {tab.label}
+              {tab.id === 'news' && (
+                <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
+              )}
+              <span>{tab.label}</span>
             </button>
           ))}
         </div>
@@ -987,10 +1000,18 @@ export const ArticlesPage: React.FC<{
                     <span className="font-semibold text-xs text-[#0F172A] line-clamp-1">
                       {article.title}
                     </span>
-                    <StatusBadge
-                      tone={article.isPublished ? 'published' : 'draft'}
-                      label={article.isPublished ? 'Đã xuất bản' : 'Bản nháp'}
-                    />
+                    {can('articles', 'edit') ? (
+                      <ToggleSwitch
+                        checked={article.isPublished}
+                        onChange={() => void handleTogglePublished(article)}
+                        label={article.isPublished ? 'Bật' : 'Tắt'}
+                      />
+                    ) : (
+                      <StatusBadge
+                        tone={article.isPublished ? 'published' : 'draft'}
+                        label={article.isPublished ? 'Đã xuất bản' : 'Bản nháp'}
+                      />
+                    )}
                   </div>
                   <div className="mt-0.5 text-[11px] text-[#64748B]">
                     {CATEGORY_META[article.category]?.label} · {article.publishedAt}

@@ -4,7 +4,7 @@
  * Tab A: Bố cục website | Tab B: Banner | Tab C: Bài viết | Tab D: Video & Nội dung khác | Tab E: Thư viện media.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -26,6 +26,7 @@ import {
   ConfirmDialog,
   ErrorBanner,
   LoadingState,
+  ToggleSwitch,
 } from '../../components/common/AdminUi';
 import { AdminThumbnail, ImageInputField } from '../../components/common/AdminImageField';
 import { PaginationBar } from '../../components/tables/DataTable';
@@ -96,7 +97,7 @@ export const ContentManagementPage: React.FC<{
   onNavigate?: (path: string, intent?: { tab?: string; itemId?: string }) => void;
   initialTab?: ContentHubTab;
   focusItemId?: string;
-}> = ({ onToast, onNavigate, initialTab = 'layout', focusItemId }) => {
+}> = ({ onToast, onNavigate, initialTab, focusItemId }) => {
   const { can, canView } = useAdminAuth();
 
   const availableTabs = useMemo(() => {
@@ -145,14 +146,24 @@ export const ContentManagementPage: React.FC<{
     return availableTabs[0]?.id ?? 'layout';
   });
 
+  // Chỉ đồng bộ khi initialTab thực sự thay đổi từ điều hướng bên ngoài (tránh ghi đè tab người dùng vừa bấm)
+  const prevInitialTabRef = useRef<ContentHubTab | undefined>(initialTab);
   useEffect(() => {
+    if (prevInitialTabRef.current === initialTab) return;
+    prevInitialTabRef.current = initialTab;
+    if (!initialTab) return;
     const target = normalizeContentTab(initialTab);
     if (availableTabs.some((t) => t.id === target)) {
       setActiveTab(target);
-    } else if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === activeTab)) {
+    }
+  }, [initialTab, availableTabs]);
+
+  // Nếu tab hiện tại không còn nằm trong quyền xem thì chuyển về tab đầu tiên hợp lệ
+  useEffect(() => {
+    if (availableTabs.length > 0 && !availableTabs.some((t) => t.id === activeTab)) {
       setActiveTab(availableTabs[0].id);
     }
-  }, [initialTab, availableTabs, activeTab]);
+  }, [availableTabs, activeTab]);
 
   const [blocks, setBlocks] = useState<WebsiteContentBlock[]>([]);
   const [loadingBlocks, setLoadingBlocks] = useState(false);
@@ -287,15 +298,24 @@ export const ContentManagementPage: React.FC<{
                   </p>
                 </td>
                 <td className="px-2.5 py-2.5 sm:px-4 sm:py-3">
-                  <span
-                    className={`whitespace-nowrap rounded border px-2 py-0.5 text-[11px] font-medium ${
-                      block.isVisible
-                        ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
-                        : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]'
-                    }`}
-                  >
-                    {block.isVisible ? 'Đang hiển thị' : 'Đang ẩn'}
-                  </span>
+                  {can('content', 'edit') ? (
+                    <ToggleSwitch
+                      checked={block.isVisible}
+                      onChange={() => void handleToggleVisible(block)}
+                      label={block.isVisible ? 'Bật' : 'Tắt'}
+                      title={block.isVisible ? 'Tắt hiển thị khối nội dung' : 'Bật hiển thị khối nội dung'}
+                    />
+                  ) : (
+                    <span
+                      className={`whitespace-nowrap rounded border px-2 py-0.5 text-[11px] font-medium ${
+                        block.isVisible
+                          ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
+                          : 'border-[#E4E4E7] bg-[#F4F4F5] text-[#52525B]'
+                      }`}
+                    >
+                      {block.isVisible ? 'Đang hiển thị' : 'Đang ẩn'}
+                    </span>
+                  )}
                 </td>
                 <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-[11px] text-[#71717A]">
                   <div className="font-medium text-[#0A0A0A]">{block.updatedBy}</div>
@@ -312,33 +332,14 @@ export const ContentManagementPage: React.FC<{
                       <span>Xem</span>
                     </button>
                     {can('content', 'edit') && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setEditing(block)}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 font-medium text-[#0F172A] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer whitespace-nowrap"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                          <span>Sửa</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleVisible(block)}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 font-medium text-[#475569] hover:border-[#0F172A] cursor-pointer whitespace-nowrap"
-                        >
-                          {block.isVisible ? (
-                            <>
-                              <EyeOff className="h-3.5 w-3.5" />
-                              <span>Ẩn</span>
-                            </>
-                          ) : (
-                            <>
-                              <Eye className="h-3.5 w-3.5 text-[#15803D]" />
-                              <span>Hiện</span>
-                            </>
-                          )}
-                        </button>
-                      </>
+                      <button
+                        type="button"
+                        onClick={() => setEditing(block)}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 font-medium text-[#0F172A] hover:border-[#DC2626] hover:text-[#DC2626] cursor-pointer whitespace-nowrap"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        <span>Sửa</span>
+                      </button>
                     )}
                     {can('content', 'delete') && (
                       <button
@@ -415,7 +416,7 @@ export const ContentManagementPage: React.FC<{
                     Khối cấu trúc Header / Footer / Menu / Popup ({structuralBlocks.length})
                   </h3>
                   <p className="text-xs text-[#64748B]">
-                    Quản lý các thành phần cố định có cấu trúc sẵn trên giao diện website.
+                    Thanh thông báo đầu trang tự động chạy chữ (có nút đóng). Menu Danh mục trên mobile cao full màn hình (gồm Tin tức &amp; Về công ty). Footer Liên kết nhanh đã ẩn Tin tức và Liên hệ.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

@@ -29,6 +29,7 @@ import {
   FormField,
   LoadingState,
   StatusBadge,
+  ToggleSwitch,
   UnsavedChangesDialog,
   useBeforeUnloadWarning,
 } from '../../components/common/AdminUi';
@@ -1361,14 +1362,22 @@ export const ProductsPage: React.FC<{
     },
     {
       key: 'status',
-      header: 'Trạng thái',
+      header: 'Hiển thị',
       align: 'center',
-      render: (p) => (
-        <StatusBadge
-          tone={p.isPublished ? 'published' : 'draft'}
-          label={p.isPublished ? 'Đang hoạt động' : 'Bản nháp'}
-        />
-      ),
+      render: (p) =>
+        can('products', 'edit') ? (
+          <ToggleSwitch
+            checked={p.isPublished}
+            onChange={() => void handleTogglePublished(p)}
+            label={p.isPublished ? 'Bật' : 'Tắt'}
+            title={p.isPublished ? 'Chuyển sang bản nháp (ẩn)' : 'Bật hiển thị sản phẩm'}
+          />
+        ) : (
+          <StatusBadge
+            tone={p.isPublished ? 'published' : 'draft'}
+            label={p.isPublished ? 'Đang hoạt động' : 'Bản nháp'}
+          />
+        ),
     },
     {
       key: 'actions',
@@ -1698,10 +1707,18 @@ export const ProductsPage: React.FC<{
                     <span className="font-bold text-[#DC2626] tabular-nums">
                       {formatCurrencyVND(p.price)}
                     </span>
-                    <StatusBadge
-                      tone={p.isPublished ? 'published' : 'draft'}
-                      label={p.isPublished ? 'Đang hoạt động' : 'Bản nháp'}
-                    />
+                    {can('products', 'edit') ? (
+                      <ToggleSwitch
+                        checked={p.isPublished}
+                        onChange={() => void handleTogglePublished(p)}
+                        label={p.isPublished ? 'Bật' : 'Tắt'}
+                      />
+                    ) : (
+                      <StatusBadge
+                        tone={p.isPublished ? 'published' : 'draft'}
+                        label={p.isPublished ? 'Đang hoạt động' : 'Bản nháp'}
+                      />
+                    )}
                   </div>
                 </div>
               </div>
@@ -2659,20 +2676,16 @@ export const ProductsPage: React.FC<{
                 return (
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white p-3.5">
-                      <label className="flex items-center gap-2.5 font-semibold text-[#0F172A] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isPublished}
-                          onChange={(e) =>
-                            setEditingProduct({ ...editingProduct, isPublished: e.target.checked })
-                          }
-                          className="h-4 w-4 accent-[#DC2626]"
-                        />
-                        <span>Hiển thị sản phẩm công khai trên website</span>
-                      </label>
-                      <StatusBadge
-                        tone={isPublished ? 'published' : 'draft'}
-                        label={isPublished ? 'Đang hoạt động' : 'Bản nháp'}
+                      <span className="font-semibold text-[#0F172A]">
+                        Hiển thị sản phẩm công khai trên website
+                      </span>
+                      <ToggleSwitch
+                        size="md"
+                        checked={isPublished}
+                        onChange={(next) =>
+                          setEditingProduct({ ...editingProduct, isPublished: next })
+                        }
+                        label={isPublished ? 'Đang bật' : 'Đang tắt'}
                       />
                     </div>
 

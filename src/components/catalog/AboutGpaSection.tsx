@@ -42,19 +42,19 @@ interface AboutGpaSectionProps {
  */
 const WORKSHOP_REEL_SLIDES = [
   {
-    src: PUBLIC_IMAGES.heroWorkshop,
+    src: PUBLIC_IMAGES.bannerHeroPowerTools,
     caption: 'Showroom & Kho thiết bị GPA Tools chính hãng',
   },
   {
-    src: PUBLIC_IMAGES.cordlessDrill,
+    src: PUBLIC_IMAGES.bannerHeroCordlessCombo,
     caption: 'Kiểm định lực siết & pin dòng xả cao tại xưởng',
   },
   {
-    src: PUBLIC_IMAGES.angleGrinder,
-    caption: 'Thử tải máy mài, máy cắt công nghiệp thực tế',
+    src: PUBLIC_IMAGES.bannerHeroWeldingCut,
+    caption: 'Thử tải máy hàn, cắt plasma & máy mài công nghiệp thực tế',
   },
   {
-    src: PUBLIC_IMAGES.laserLevel,
+    src: PUBLIC_IMAGES.bannerHeroLaserMeasure,
     caption: 'Căn chỉnh tia laser xanh ngoài công trình',
   },
 ];

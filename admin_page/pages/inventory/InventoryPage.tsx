@@ -1,11 +1,11 @@
 /**
  * @file frontend/admin_page/pages/inventory/InventoryPage.tsx
  * @description Quản lý kho: Tồn kho, Phiếu nhập/xuất/điều chỉnh/kiểm kê (bắt buộc người thực hiện + lý do),
- * Nhà cung cấp, Giá vốn và Báo cáo hàng bán chậm / tồn lâu.
+ * Giá vốn và Báo cáo hàng bán chậm / tồn lâu.
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, Building, ClipboardCheck, Plus, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, X } from 'lucide-react';
 import {
   DemoDataNotice,
   ErrorBanner,
@@ -21,7 +21,6 @@ import {
   AdminProduct,
   InventoryMovementType,
   InventorySlip,
-  Supplier,
 } from '../../types/admin';
 import { formatCurrencyVND, formatDateTimeVN } from '../../utils/formatters';
 
@@ -37,12 +36,11 @@ export const InventoryPage: React.FC<{
 }> = ({ onToast }) => {
   const { can } = useAdminAuth();
   const [products, setProducts] = useState<AdminProduct[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [slips, setSlips] = useState<InventorySlip[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [tab, setTab] = useState<'stock' | 'slips' | 'suppliers' | 'slow'>('stock');
+  const [tab, setTab] = useState<'stock' | 'slips' | 'slow'>('stock');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
 
   // Modal tạo phiếu nhập / xuất / điều chỉnh / kiểm kê
@@ -52,18 +50,7 @@ export const InventoryPage: React.FC<{
     productId: '',
     quantity: 10,
     unitCost: '',
-    supplierId: '',
     reason: '',
-  });
-
-  // Modal thêm nhà cung cấp
-  const [supModalOpen, setSupModalOpen] = useState(false);
-  const [supForm, setSupForm] = useState({
-    name: '',
-    contactName: '',
-    phone: '',
-    email: '',
-    address: '',
   });
 
   const loadData = useCallback(async () => {
@@ -72,17 +59,14 @@ export const InventoryPage: React.FC<{
     try {
       const res = await adminFetch<{
         products: AdminProduct[];
-        suppliers: Supplier[];
         slips: InventorySlip[];
       }>('/inventory');
       setProducts(res.products);
-      setSuppliers(res.suppliers);
       setSlips(res.slips);
       if (res.products.length > 0 && !slipForm.productId) {
         setSlipForm((prev) => ({
           ...prev,
           productId: res.products[0].id,
-          supplierId: res.suppliers[0]?.id ?? '',
         }));
       }
     } catch (err) {
@@ -134,7 +118,6 @@ export const InventoryPage: React.FC<{
 
   const stockPagination = usePagination(filteredStock);
   const slipsPagination = usePagination(slips);
-  const suppliersPagination = usePagination(suppliers);
   const slowPagination = usePagination(slowMovingProducts);
 
   useEffect(() => {
@@ -153,7 +136,6 @@ export const InventoryPage: React.FC<{
             productId: slipForm.productId,
             quantity: Number(slipForm.quantity),
             unitCost: slipForm.unitCost === '' ? null : Number(slipForm.unitCost),
-            supplierId: slipForm.supplierId || undefined,
             reason: slipForm.reason,
           },
         }
@@ -165,22 +147,6 @@ export const InventoryPage: React.FC<{
       onToast('success', `Đã lập phiếu ${res.slip.slipCode} (${res.slip.sku}).`);
     } catch (err) {
       onToast('error', err instanceof Error ? err.message : 'Không thể lập phiếu kho.');
-    }
-  };
-
-  const handleCreateSupplier = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const res = await adminFetch<{ item: Supplier }>('/inventory/suppliers', {
-        method: 'POST',
-        body: supForm,
-      });
-      setSuppliers((prev) => [res.item, ...prev]);
-      setSupModalOpen(false);
-      setSupForm({ name: '', contactName: '', phone: '', email: '', address: '' });
-      onToast('success', `Đã thêm nhà cung cấp "${res.item.name}".`);
-    } catch (err) {
-      onToast('error', err instanceof Error ? err.message : 'Không thể thêm nhà cung cấp.');
     }
   };
 
@@ -206,19 +172,11 @@ export const InventoryPage: React.FC<{
               <ArrowDownToLine className="h-4 w-4" />
               <span>Lập phiếu nhập / điều chỉnh</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setSupModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D8] bg-white px-3.5 py-2 text-xs font-medium hover:bg-[#F4F4F5] cursor-pointer"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Thêm nhà cung cấp</span>
-            </button>
           </div>
         )}
       </div>
 
-      <DemoDataNotice message="Phiếu kho khởi tạo và nhà cung cấp ban đầu là dữ liệu mẫu. Các phiếu mới bạn tạo sẽ lưu trực tiếp trên máy chủ." />
+      <DemoDataNotice message="Phiếu kho khởi tạo ban đầu là dữ liệu mẫu. Các phiếu mới bạn tạo sẽ lưu trực tiếp trên máy chủ." />
 
       <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Tổng đơn vị tồn kho" value={String(metrics.totalUnits)} />
@@ -244,7 +202,6 @@ export const InventoryPage: React.FC<{
         {[
           { id: 'stock', label: 'Tồn kho hiện tại' },
           { id: 'slips', label: `Lịch sử phiếu nhập/xuất (${slips.length})` },
-          { id: 'suppliers', label: `Nhà cung cấp (${suppliers.length})` },
           { id: 'slow', label: `Hàng bán chậm / tồn lâu (${slowMovingProducts.length})` },
         ].map((t) => (
           <button
@@ -338,7 +295,6 @@ export const InventoryPage: React.FC<{
                                 productId: p.id,
                                 quantity: 10,
                                 unitCost: p.costPrice ? String(p.costPrice) : '',
-                                supplierId: suppliers[0]?.id ?? '',
                                 reason: '',
                               });
                               setSlipModalOpen(true);
@@ -373,7 +329,7 @@ export const InventoryPage: React.FC<{
                   <th className="px-2.5 py-2.5 sm:px-4 sm:py-3">Hình ảnh</th>
                   <th className="px-2.5 py-2.5 sm:px-4 sm:py-3">Sản phẩm / SKU</th>
                   <th className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-center">Biến động</th>
-                  <th className="px-2.5 py-2.5 sm:px-4 sm:py-3">Lý do & Nhà cung cấp</th>
+                  <th className="px-2.5 py-2.5 sm:px-4 sm:py-3">Lý do</th>
                   <th className="px-2.5 py-2.5 sm:px-4 sm:py-3">Người thực hiện & Thời gian</th>
                 </tr>
               </thead>
@@ -411,9 +367,6 @@ export const InventoryPage: React.FC<{
                     </td>
                     <td className="px-2.5 py-2.5 sm:px-4 sm:py-3">
                       <div className="text-[#0A0A0A]">{s.reason}</div>
-                      {s.supplierName && (
-                        <div className="text-[11px] text-[#71717A]">NCC: {s.supplierName}</div>
-                      )}
                     </td>
                     <td className="px-2.5 py-2.5 sm:px-4 sm:py-3">
                       <div className="font-medium text-[#0A0A0A]">{s.performedBy}</div>
@@ -431,33 +384,6 @@ export const InventoryPage: React.FC<{
             onPageChange={slipsPagination.setPage}
             unitLabel="phiếu kho"
           />
-        </div>
-      ) : tab === 'suppliers' ? (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2">
-            {suppliersPagination.pagedItems.map((sup) => (
-              <div key={sup.id} className="rounded-xl border border-[#E4E4E7] bg-white p-3.5 sm:p-5 text-xs space-y-1.5">
-                <div className="flex items-center gap-2 text-sm font-bold text-[#0A0A0A]">
-                  <Building className="h-4 w-4 text-[#DC2626]" />
-                  <span>{sup.name}</span>
-                </div>
-                <div>Liên hệ: <strong>{sup.contactName}</strong> · {sup.phone}</div>
-                {sup.email && <div className="text-[#52525B]">Email: {sup.email}</div>}
-                <div className="text-[#52525B]">Địa chỉ: {sup.address}</div>
-              </div>
-            ))}
-          </div>
-          {suppliers.length > 0 && (
-            <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-              <PaginationBar
-                page={suppliersPagination.page}
-                pageSize={suppliersPagination.pageSize}
-                totalItems={suppliersPagination.totalItems}
-                onPageChange={suppliersPagination.setPage}
-                unitLabel="nhà cung cấp"
-              />
-            </div>
-          )}
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
@@ -595,24 +521,6 @@ export const InventoryPage: React.FC<{
               </label>
             </div>
 
-            {slipForm.type === 'stock_in' && (
-              <label className="block">
-                <span className="mb-1 block font-medium">Nhà cung cấp</span>
-                <select
-                  value={slipForm.supplierId}
-                  onChange={(e) => setSlipForm({ ...slipForm, supplierId: e.target.value })}
-                  className="h-9 w-full rounded-lg border border-[#D4D4D8] px-2.5"
-                >
-                  <option value="">Không chọn</option>
-                  {suppliers.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
             <label className="block">
               <span className="mb-1 block font-medium">
                 Lý do nhập / xuất / điều chỉnh (Bắt buộc) *
@@ -640,65 +548,6 @@ export const InventoryPage: React.FC<{
                 className="rounded-lg bg-[#DC2626] px-4 py-2 font-medium text-white hover:bg-[#B91C1C] cursor-pointer"
               >
                 Xác nhận phiếu kho
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Modal thêm nhà cung cấp */}
-      {supModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-2.5 sm:p-4"
-          onClick={() => setSupModalOpen(false)}
-        >
-          <form
-            onSubmit={handleCreateSupplier}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border border-[#E4E4E7] bg-white p-4 sm:p-6 shadow-2xl space-y-3 text-xs"
-          >
-            <h2 className="text-sm sm:text-base font-bold">Thêm nhà cung cấp</h2>
-            <input
-              required
-              placeholder="Tên công ty / Nhà cung cấp *"
-              value={supForm.name}
-              onChange={(e) => setSupForm({ ...supForm, name: e.target.value })}
-              className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3"
-            />
-            <input
-              placeholder="Người liên hệ"
-              value={supForm.contactName}
-              onChange={(e) => setSupForm({ ...supForm, contactName: e.target.value })}
-              className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3"
-            />
-            <input
-              required
-              placeholder="Số điện thoại *"
-              value={supForm.phone}
-              onChange={(e) => setSupForm({ ...supForm, phone: e.target.value })}
-              className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3"
-            />
-            <input
-              placeholder="Địa chỉ kho / văn phòng"
-              value={supForm.address}
-              onChange={(e) => setSupForm({ ...supForm, address: e.target.value })}
-              className="h-9 w-full rounded-lg border border-[#D4D4D8] px-3"
-            />
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setSupModalOpen(false)}
-                className="rounded-lg border border-[#D4D4D8] px-4 py-2 cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                className="rounded-lg bg-[#DC2626] px-4 py-2 text-white cursor-pointer"
-              >
-                Lưu NCC
               </button>
             </div>
           </form>

@@ -1,10 +1,35 @@
 import React from 'react';
 import { getCategoryEditorialCopy } from '../../data/categoryGuides';
+import { PUBLIC_IMAGES } from '../../data/imageAssets';
 import { FeaturedCategoryItem } from '../../types/store';
 import { CategoryDirectoryItem } from '../../utils/categoryHierarchy';
 import { getCategoryChildUrl } from '../../utils/seoUrls';
 import { BrandTileGraphic } from '../common/BrandThumb';
+import { IndustrialPageBanner } from '../common/IndustrialPageBanner';
 import { ProductImage } from '../common/ProductImage';
+
+function resolveCategoryBannerImage(category: FeaturedCategoryItem): string {
+  const key = `${category.id} ${category.categoryId ?? ''} ${category.visualKind ?? ''}`.toLowerCase();
+  if (key.includes('han') || key.includes('welder') || key.includes('plasma')) {
+    return PUBLIC_IMAGES.bannerHeroWeldingCut;
+  }
+  if (key.includes('laser') || key.includes('do-luong') || key.includes('kiem-tra')) {
+    return PUBLIC_IMAGES.bannerHeroLaserMeasure;
+  }
+  if (key.includes('rua') || key.includes('washer') || key.includes('ap-luc')) {
+    return PUBLIC_IMAGES.bannerSubPressureClean;
+  }
+  if (key.includes('hut-bui') || key.includes('vacuum')) {
+    return PUBLIC_IMAGES.bannerSubPressureClean;
+  }
+  if (key.includes('cam-tay') || key.includes('handtool') || key.includes('tuyp') || key.includes('co-le')) {
+    return PUBLIC_IMAGES.bannerSubHandTools;
+  }
+  if (key.includes('pin') || key.includes('drill') || key.includes('khoan') || key.includes('battery')) {
+    return PUBLIC_IMAGES.bannerHeroCordlessCombo;
+  }
+  return PUBLIC_IMAGES.bannerHeroPowerTools;
+}
 
 interface CategoryLandingPageProps {
   category: FeaturedCategoryItem;
@@ -29,12 +54,36 @@ export const CategoryLandingPage: React.FC<CategoryLandingPageProps> = ({
 
   return (
     <section className="mx-auto min-h-[60vh] w-full max-w-[1360px] flex-1 px-3 py-4 pb-16 sm:px-6 sm:py-8 sm:pb-20 md:pb-12 lg:px-8">
-      <header className="mb-4 sm:mb-6">
-        <h1 className="text-xl font-bold text-[#172033] sm:text-3xl">
-          {editorial.headingTitle}
-        </h1>
-        <div className="mt-2 max-w-4xl space-y-1.5 text-xs leading-5 text-[#334155] sm:mt-3 sm:space-y-2 sm:text-sm sm:leading-6">
-          {editorial.introParagraphs.map((paragraph, index) => (
+      <IndustrialPageBanner
+        imageUrl={resolveCategoryBannerImage(category)}
+        imageAlt={`Danh mục ${editorial.headingTitle} chính hãng GPA Tools`}
+        eyebrow="Danh mục chính hãng GPA Tools"
+        title={editorial.headingTitle}
+        description={
+          editorial.introParagraphs[0] ||
+          `Khám phá các dòng ${editorial.headingTitle} chính hãng từ ${editorial.brandsHighlight}.`
+        }
+        accent="red"
+        className="mb-4 sm:mb-6"
+        rightSlot={
+          subCategories.length > 0 ? (
+            <div className="inline-flex items-center gap-3 rounded-xl border border-white/20 bg-black/55 px-4 py-2.5 backdrop-blur-sm">
+              <div className="font-mono text-2xl font-black leading-none text-[#FDE047] tabular-nums">
+                {subCategories.length}
+              </div>
+              <div className="text-[10px] font-bold uppercase leading-tight tracking-wider text-[#E4E4E7]">
+                Nhóm con
+                <br />
+                chính hãng
+              </div>
+            </div>
+          ) : undefined
+        }
+      />
+
+      {editorial.introParagraphs.length > 1 && (
+        <div className="mb-4 max-w-4xl space-y-1.5 text-xs leading-5 text-[#334155] sm:mb-5 sm:space-y-2 sm:text-sm sm:leading-6">
+          {editorial.introParagraphs.slice(1).map((paragraph, index) => (
             <p key={index}>{paragraph}</p>
           ))}
           <p>
@@ -43,7 +92,7 @@ export const CategoryLandingPage: React.FC<CategoryLandingPageProps> = ({
             với đầy đủ bảo hành chính hãng và giao hàng toàn quốc.
           </p>
         </div>
-      </header>
+      )}
 
       {/* Các ô thương hiệu dạng ô vuông lớn thuộc danh mục */}
       {brandOptions.length > 0 && onSelectBrand && (
@@ -54,7 +103,7 @@ export const CategoryLandingPage: React.FC<CategoryLandingPageProps> = ({
                 key={brand}
                 type="button"
                 onClick={() => onSelectBrand(brand)}
-                className="group flex min-w-0 flex-col items-center justify-between border-r border-b border-[#E2E8F0] bg-white p-2.5 text-center transition-colors hover:bg-[#FEF2F2]/40 hover:text-[#DC2626] cursor-pointer sm:p-4"
+                className="group relative flex min-w-0 flex-col items-center justify-between border-r border-b border-[#E2E8F0] bg-[#FAFAFA] p-2.5 text-center opacity-55 grayscale-[38%] transition-all duration-200 ease-out hover:z-20 hover:-translate-y-1.5 hover:scale-[1.03] hover:border-[#DC2626] hover:bg-white hover:text-[#DC2626] hover:opacity-100 hover:grayscale-0 hover:brightness-105 hover:shadow-[0_0_18px_rgba(220,38,38,0.32),0_10px_22px_-6px_rgba(0,0,0,0.18)] cursor-pointer sm:p-4"
               >
                 <div className="flex aspect-square w-full max-w-[88px] items-center justify-center overflow-hidden bg-white p-1 sm:max-w-[124px] sm:p-2">
                   <BrandTileGraphic brand={brand} />
@@ -70,9 +119,9 @@ export const CategoryLandingPage: React.FC<CategoryLandingPageProps> = ({
         </section>
       )}
 
-      {/* Bảng 6 cột chứa đầy đủ các mục con của danh mục (bấm vào từng ô để lọc thẳng danh sách sản phẩm) */}
+      {/* Lưới danh mục con hòa thẳng vào nền web với ảnh xóa nền trong suốt */}
       <section aria-label={`Danh mục con ${editorial.headingTitle}`}>
-        <div className="grid grid-cols-2 border-t border-l border-[#E2E8F0] bg-white sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {subCategories.map(
             ({ subCategory, productCount, representativeProduct, thumbnailUrl, visualKind }) => (
               <a
@@ -82,23 +131,24 @@ export const CategoryLandingPage: React.FC<CategoryLandingPageProps> = ({
                   event.preventDefault();
                   onSelectSubCategory(subCategory);
                 }}
-                className="group flex min-w-0 flex-col items-center justify-between border-r border-b border-[#E2E8F0] bg-white p-2.5 text-center transition-colors hover:bg-[#FEF2F2]/40 hover:text-[#DC2626] sm:p-4"
+                className="group relative flex min-w-0 flex-col items-center text-center cursor-pointer"
               >
-                <div className="aspect-square w-full max-w-[88px] overflow-hidden bg-white p-0.5 sm:max-w-[124px] sm:p-1">
+                <div className="flex aspect-square w-full max-w-[132px] items-center justify-center bg-transparent p-1">
                   <ProductImage
                     src={thumbnailUrl ?? (productCount > 0 ? representativeProduct?.imageUrl : undefined)}
                     alt={subCategory}
                     visualKind={visualKind ?? representativeProduct?.visualKind ?? category.visualKind}
                     accentColor={representativeProduct?.colorHex ?? category.accentColor}
-                    surface="white"
+                    surface="transparent"
                     loading="lazy"
+                    compact
                     className="h-full w-full transition-transform duration-200 group-hover:scale-105"
                   />
                 </div>
-                <div className="mt-2 w-full sm:mt-3">
-                  <span className="block text-xs font-semibold leading-snug text-[#172033] group-hover:text-[#DC2626] sm:text-[13px]">
+                <div className="mt-2 w-full">
+                  <span className="line-clamp-2 text-[12.5px] font-semibold leading-snug text-[#18181B] transition-colors group-hover:text-[#DC2626] sm:text-[13px]">
                     {subCategory}{' '}
-                    <span className="font-normal text-[#64748B]">({productCount})</span>
+                    <span className="font-normal text-[#71717A] tabular-nums">({productCount})</span>
                   </span>
                 </div>
                 <span className="sr-only">

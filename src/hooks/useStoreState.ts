@@ -169,10 +169,7 @@ export function useStoreState() {
     document.documentElement.classList.remove('easy-read');
   }, []);
 
-  // 4. Danh sách so sánh (tối đa 3 sản phẩm)
-  const [compareIds, setCompareIds] = useState<string[]>([]);
-
-  // 5. Danh sách sản phẩm yêu thích (lưu bền vững vào localStorage)
+  // 4. Danh sách sản phẩm yêu thích (lưu bền vững vào localStorage)
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
@@ -330,6 +327,7 @@ export function useStoreState() {
     (payload: {
       customerName: string;
       customerPhone: string;
+      customerEmail?: string;
       shippingAddress: string;
       note: string;
       paymentMethod: PaymentMethod;
@@ -349,6 +347,7 @@ export function useStoreState() {
         createdAt: new Date().toISOString(),
         customerName: payload.customerName,
         customerPhone: payload.customerPhone,
+        customerEmail: payload.customerEmail?.trim() || undefined,
         shippingAddress: payload.shippingAddress,
         note: payload.note,
         paymentMethod: payload.paymentMethod,
@@ -386,22 +385,6 @@ export function useStoreState() {
     },
     [cartItems]
   );
-
-  /** Bật/tắt sản phẩm trong danh sách so sánh (tối đa 3 máy) */
-  const toggleCompare = useCallback((productId: string) => {
-    setCompareIds((prev) => {
-      if (prev.includes(productId)) {
-        return prev.filter((id) => id !== productId);
-      }
-      if (prev.length >= 3) {
-        // Giữ tối đa 3 sản phẩm bằng cách thay thế phần tử cũ nhất
-        return [...prev.slice(1), productId];
-      }
-      return [...prev, productId];
-    });
-  }, []);
-
-  const clearCompare = useCallback(() => setCompareIds([]), []);
 
   /** Đặt lại toàn bộ bộ lọc về mặc định */
   const resetFilters = useCallback(() => {
@@ -452,11 +435,6 @@ export function useStoreState() {
     return sorted;
   }, [filters, liveCategories, liveProducts]);
 
-  const compareProducts = useMemo(
-    () => liveProducts.filter((p) => compareIds.includes(p.id)),
-    [compareIds, liveProducts]
-  );
-
   const totalCartItems = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
     [cartItems]
@@ -481,10 +459,6 @@ export function useStoreState() {
     removeFromCart,
     placeOrder,
     orders,
-    compareIds,
-    compareProducts,
-    toggleCompare,
-    clearCompare,
     favoriteIds,
     favoriteProducts,
     toggleFavorite,

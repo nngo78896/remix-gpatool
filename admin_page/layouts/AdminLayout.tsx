@@ -10,6 +10,7 @@ import {
   BarChart3,
   Bell,
   Boxes,
+  CheckCheck,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -85,6 +86,73 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   const [showNotif, setShowNotif] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const notifContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const readStorageKey = `gpa_admin_read_alerts_${user?.id || 'default'}`;
+  const getAlertKey = (alert: { title: string; detail: string; path: string }) =>
+    `${alert.path}|${alert.title}|${alert.detail}`;
+
+  const [readAlertKeys, setReadAlertKeys] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(readStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(readStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setReadAlertKeys(
+        Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+      );
+    } catch {
+      setReadAlertKeys([]);
+    }
+  }, [readStorageKey]);
+
+  const readAlertKeySet = useMemo(() => new Set(readAlertKeys), [readAlertKeys]);
+
+  const unreadCount = useMemo(
+    () => alerts.filter((a) => !readAlertKeySet.has(getAlertKey(a))).length,
+    [alerts, readAlertKeySet]
+  );
+
+  const persistReadKeys = (nextKeys: string[]) => {
+    const deduped = Array.from(new Set(nextKeys)).slice(-100);
+    setReadAlertKeys(deduped);
+    try {
+      window.localStorage.setItem(readStorageKey, JSON.stringify(deduped));
+    } catch {
+      // Bỏ qua lỗi lưu trữ trình duyệt
+    }
+  };
+
+  const handleMarkAllRead = () => {
+    if (alerts.length === 0) return;
+    persistReadKeys([...readAlertKeys, ...alerts.map(getAlertKey)]);
+  };
+
+  const handleMarkOneRead = (alert: { title: string; detail: string; path: string }) => {
+    const key = getAlertKey(alert);
+    if (!readAlertKeySet.has(key)) {
+      persistReadKeys([...readAlertKeys, key]);
+    }
+  };
+
+  useEffect(() => {
+    if (!showNotif) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (notifContainerRef.current && !notifContainerRef.current.contains(e.target as Node)) {
+        setShowNotif(false);
+      }
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    return () => window.removeEventListener('mousedown', onPointerDown);
+  }, [showNotif]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -379,7 +447,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               </div>
 
               {/* Chuông thông báo vận hành */}
-              <div className="relative">
+              <div ref={notifContainerRef} className="relative">
                 <button
                   type="button"
                   onClick={() => {
@@ -390,25 +458,42 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                   className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
                 >
                   <Bell className="h-4 w-4" />
-                  {alerts.length > 0 && (
+                  {unreadCount > 0 && (
                     <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold text-white tabular-nums">
-                      {alerts.length}
+                      {unreadCount}
                     </span>
                   )}
                 </button>
                 {showNotif && (
-                  <div className="fixed inset-x-3 top-16 z-40 rounded-xl border border-[#E2E8F0] bg-white p-3 shadow-md sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-80">
-                    <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-2">
-                      <span className="text-xs font-semibold text-[#0F172A]">
-                        Cảnh báo vận hành ({alerts.length})
+                  <div className="fixed inset-x-3 top-16 z-40 rounded-xl border border-[#E2E8F0] bg-white p-3 shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[372px]">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#F1F5F9] pb-2">
+                      <span className="text-xs font-semibold text-[#0F172A] whitespace-nowrap">
+                        Cảnh báo vận hành ({unreadCount})
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowNotif(false)}
-                        className="text-xs text-[#64748B] hover:text-[#0F172A] cursor-pointer"
-                      >
-                        Đóng
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {alerts.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleMarkAllRead}
+                            disabled={unreadCount === 0}
+                            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                              unreadCount > 0
+                                ? 'bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer'
+                                : 'bg-[#F8FAFC] text-[#94A3B8] cursor-default'
+                            }`}
+                          >
+                            <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{unreadCount > 0 ? 'Đã đọc hết tất cả' : 'Đã đọc hết'}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setShowNotif(false)}
+                          className="text-xs text-[#64748B] hover:text-[#0F172A] cursor-pointer whitespace-nowrap"
+                        >
+                          Đóng
+                        </button>
+                      </div>
                     </div>
                     <div className="mt-2 max-h-64 space-y-1.5 overflow-y-auto">
                       {alerts.length === 0 ? (
@@ -416,20 +501,48 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                           Chưa có cảnh báo mới.
                         </p>
                       ) : (
-                        alerts.map((a, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => {
-                              setShowNotif(false);
-                              onNavigate(a.path);
-                            }}
-                            className="block w-full rounded-lg border border-[#F1F5F9] bg-[#F8FAFC] p-2.5 text-left hover:border-[#DC2626] cursor-pointer"
-                          >
-                            <div className="text-xs font-semibold text-[#0F172A]">{a.title}</div>
-                            <div className="mt-0.5 text-[11px] text-[#475569]">{a.detail}</div>
-                          </button>
-                        ))
+                        alerts.map((a, idx) => {
+                          const isRead = readAlertKeySet.has(getAlertKey(a));
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => {
+                                handleMarkOneRead(a);
+                                setShowNotif(false);
+                                onNavigate(a.path);
+                              }}
+                              className={`block w-full rounded-lg border p-2.5 text-left transition-colors cursor-pointer ${
+                                isRead
+                                  ? 'border-[#F1F5F9] bg-[#F8FAFC] opacity-70 hover:border-[#CBD5E1] hover:opacity-100'
+                                  : 'border-[#E2E8F0] bg-white hover:border-[#DC2626]'
+                              }`}
+                            >
+                              <div className="flex items-start gap-2">
+                                {!isRead && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#DC2626]"
+                                  />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div
+                                    className={`text-xs ${
+                                      isRead
+                                        ? 'font-medium text-[#475569]'
+                                        : 'font-semibold text-[#0F172A]'
+                                    }`}
+                                  >
+                                    {a.title}
+                                  </div>
+                                  <div className="mt-0.5 text-[11px] text-[#64748B]">
+                                    {a.detail}
+                                  </div>
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })
                       )}
                     </div>
                   </div>

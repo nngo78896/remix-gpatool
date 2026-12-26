@@ -9,10 +9,13 @@ import React, { useState } from 'react';
 import {
   Clock,
   ExternalLink,
+  FileText,
   Mail,
   MapPin,
+  Minus,
   Phone,
-  PhoneCall,
+  Plus,
+  Send,
   X,
 } from 'lucide-react';
 import { useLiveCatalog } from '../../data/liveCatalog';
@@ -26,6 +29,9 @@ interface FooterProps {
   onSearchKeyword?: (keyword: string) => void;
   onOpenWarranty: () => void;
   onOpenAdvisor: () => void;
+  onOpenStoreLocations?: () => void;
+  onOpenCatalogue?: () => void;
+  onOpenQuoteRequest?: () => void;
 }
 
 /**
@@ -91,113 +97,14 @@ const POLICY_DETAILS: Record<string, string> = {
 };
 
 /**
- * Chức năng: Component hiển thị biểu tượng 6 phương thức thanh toán theo mẫu (AlePay, VNPAY, MoMo, mPOS.vn, VISA, ZaloPay).
- * Liên quan: Cột 3 trong `Footer`.
- * Vị trí: frontend/src/components/layout/Footer.tsx
- */
-const PaymentMethodTiles: React.FC = () => {
-  return (
-    <div
-      className="mt-3 flex flex-wrap items-center gap-2"
-      aria-label="Các hình thức thanh toán được chấp nhận"
-    >
-      {/* Chức năng: Thẻ logo AlePay (thanh toán trả góp & cổng thanh toán trực tuyến). */}
-      {/* Liên quan: `PaymentMethodTiles` trong `Footer`. */}
-      {/* Vị trí: frontend/src/components/layout/Footer.tsx */}
-      <div
-        title="AlePay"
-        className="flex h-11 w-11 flex-col items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-1 shadow-xs"
-      >
-        <div className="flex items-center text-[10px] font-extrabold leading-none tracking-tight">
-          <span className="text-[#F59E0B]">Ale</span>
-          <span className="text-[#0284C7]">Pay</span>
-        </div>
-        <span className="mt-0.5 text-[5.5px] font-medium leading-none text-[#71717A]">
-          payment simplified
-        </span>
-      </div>
-
-      {/* Chức năng: Thẻ logo VNPAY (quét mã QR VNPAY). */}
-      {/* Liên quan: `PaymentMethodTiles` trong `Footer`. */}
-      {/* Vị trí: frontend/src/components/layout/Footer.tsx */}
-      <div
-        title="VNPAY"
-        className="flex h-11 w-11 flex-col items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-1 shadow-xs"
-      >
-        <div className="flex items-center justify-center">
-          <span className="inline-block h-2.5 w-2.5 -rotate-45 rounded-[2px] bg-[#005BAA]" />
-          <span className="-ml-1 inline-block h-2.5 w-2.5 -rotate-45 rounded-[2px] bg-[#ED1C24]" />
-        </div>
-        <div className="mt-1 text-[8px] font-black leading-none tracking-tight">
-          <span className="text-[#ED1C24]">VN</span>
-          <span className="text-[#005BAA]">PAY</span>
-        </div>
-      </div>
-
-      {/* Chức năng: Thẻ logo ví điện tử MoMo nền hồng đặc trưng. */}
-      {/* Liên quan: `PaymentMethodTiles` trong `Footer`. */}
-      {/* Vị trí: frontend/src/components/layout/Footer.tsx */}
-      <div
-        title="MoMo"
-        className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white p-1.5 shadow-xs"
-      >
-        <div className="flex h-full w-full flex-col items-center justify-center rounded-[5px] bg-[#A50064] text-[9px] font-black leading-[0.88] text-white">
-          <span>mo</span>
-          <span>mo</span>
-        </div>
-      </div>
-
-      {/* Chức năng: Thẻ logo máy quẹt thẻ trả góp mPOS.vn. */}
-      {/* Liên quan: `PaymentMethodTiles` trong `Footer`. */}
-      {/* Vị trí: frontend/src/components/layout/Footer.tsx */}
-      <div
-        title="mPOS.vn"
-        className="flex h-11 w-11 flex-col items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-0.5 shadow-xs"
-      >
-        <div className="flex items-center gap-0.5 text-[7.5px] font-black leading-none">
-          <span className="rounded-[2px] bg-[#EA580C] px-1 py-0.5 text-white">m</span>
-          <span className="text-[#D97706]">POS</span>
-          <span className="text-[6px] font-semibold text-[#71717A]">.vn</span>
-        </div>
-      </div>
-
-      {/* Chức năng: Thẻ logo thanh toán quốc tế VISA nền xanh đậm. */}
-      {/* Liên quan: `PaymentMethodTiles` trong `Footer`. */}
-      {/* Vị trí: frontend/src/components/layout/Footer.tsx */}
-      <div
-        title="VISA"
-        className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#1E3A8A] bg-[#1434CB] shadow-xs"
-      >
-        <span className="text-[11px] font-black italic tracking-wider text-white">VISA</span>
-      </div>
-
-      {/* Chức năng: Thẻ logo ví điện tử ZaloPay. */}
-      {/* Liên quan: `PaymentMethodTiles` trong `Footer`. */}
-      {/* Vị trí: frontend/src/components/layout/Footer.tsx */}
-      <div
-        title="ZaloPay"
-        className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#0068FF] bg-[#0068FF] p-[3px] shadow-xs"
-      >
-        <div className="flex h-full w-full flex-col items-center justify-center rounded-[5px] bg-white leading-none">
-          <span className="text-[8.5px] font-extrabold text-[#0068FF]">Zalo</span>
-          <span className="mt-0.5 rounded-[2px] bg-[#00B14F] px-1 py-[1px] text-[7.5px] font-extrabold text-white">
-            Pay
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/**
  * Chức năng: Component hiển thị footer hoàn chỉnh cho GPA Tools theo thông tin Công Ty TNHH Gia Phúc Ân và các ảnh mẫu đính kèm.
- * Liên quan: frontend/src/App.tsx, `SHOWROOMS`, `POLICY_DETAILS`, `PaymentMethodTiles`.
+ * Liên quan: frontend/src/App.tsx, `SHOWROOMS`, `POLICY_DETAILS`.
  * Vị trí: frontend/src/components/layout/Footer.tsx
  */
 export const Footer: React.FC<FooterProps> = ({
   onSearchKeyword,
-  onOpenWarranty,
   onOpenAdvisor,
+  onOpenQuoteRequest,
 }) => {
   const { settings: liveSettings, contentBlocks: liveContentBlocks } = useLiveCatalog();
 
@@ -242,8 +149,9 @@ export const Footer: React.FC<FooterProps> = ({
   } | null>(null);
 
   const activeShowroom = SHOWROOMS[0];
-  const osmEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${activeShowroom.bbox}&layer=mapnik&marker=${activeShowroom.lat}%2C${activeShowroom.lng}`;
-  const externalMapUrl = `https://www.openstreetmap.org/?mlat=${activeShowroom.lat}&mlon=${activeShowroom.lng}#map=17/${activeShowroom.lat}/${activeShowroom.lng}`;
+  const [mapZoom, setMapZoom] = useState(16);
+  const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${activeShowroom.lat},${activeShowroom.lng}&t=&z=${mapZoom}&ie=UTF8&iwloc=&output=embed`;
+  const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${activeShowroom.lat},${activeShowroom.lng}`;
 
   // Chức năng: Kiểm tra định dạng email/số điện thoại và phản hồi trạng thái khi khách gửi form Đăng ký nhận tin khuyến mãi.
   // Liên quan: Form `Đăng ký nhận tin khuyến mãi` và state `promoFeedback`.
@@ -355,28 +263,33 @@ export const Footer: React.FC<FooterProps> = ({
               </ul>
             </div>
 
-            {/* Chức năng: Khối "Kết nối với GPA Tools" hiển thị 2 nút Facebook và Zalo theo yêu cầu mới nhất. */}
-            {/* Liên quan: Hàm `openPolicyInfo` cho Facebook và Zalo của GPA Tools. */}
-            {/* Vị trí: frontend/src/components/layout/Footer.tsx */}
+            {/* Chức năng: Khối "Kết nối với GPA Tools" điều hướng trực tiếp tới từng trang mạng xã hội */}
             <div>
               <h3 className="text-[14px] font-bold text-[#0A0A0A]">Kết nối với GPA Tools</h3>
               <div className="mt-2.5 flex items-center gap-2.5">
-                <button
-                  type="button"
-                  aria-label="Kết nối GPA Tools trên Facebook"
-                  onClick={() => openPolicyInfo('Kênh Facebook chính thức GPA Tools')}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#1877F2] text-white shadow-xs transition-opacity hover:opacity-90 cursor-pointer"
+                <a
+                  href={liveSettings?.socialFacebook?.trim() || 'https://www.facebook.com'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Mở trang Facebook chính thức của GPA Tools"
+                  title="Facebook GPA Tools"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#1877F2] text-white shadow-xs transition-all hover:opacity-90 hover:scale-105 cursor-pointer"
                 >
                   <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
                     <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.5-1.5h1.7V4.9c-.3 0-1.3-.1-2.5-.1-2.4 0-4.1 1.5-4.1 4.2V11H7.5v3h2.6v8h3.4z" />
                   </svg>
-                </button>
+                </a>
 
-                <button
-                  type="button"
-                  aria-label="Kết nối GPA Tools trên Zalo"
-                  onClick={() => openPolicyInfo('Kênh Zalo chính thức GPA Tools')}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#0068FF] text-white shadow-xs transition-opacity hover:opacity-90 cursor-pointer"
+                <a
+                  href={
+                    liveSettings?.socialZalo?.trim() ||
+                    `https://zalo.me/${displayPhone.replace(/\D/g, '') || '0977446556'}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Mở trang Zalo chính thức của GPA Tools"
+                  title="Zalo GPA Tools"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#0068FF] text-white shadow-xs transition-all hover:opacity-90 hover:scale-105 cursor-pointer"
                 >
                   <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
                     <path
@@ -395,7 +308,37 @@ export const Footer: React.FC<FooterProps> = ({
                       Zalo
                     </text>
                   </svg>
-                </button>
+                </a>
+
+                {liveSettings?.socialTiktok?.trim() && (
+                  <a
+                    href={liveSettings.socialTiktok.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Mở kênh TikTok chính thức của GPA Tools"
+                    title="TikTok GPA Tools"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0A0A0A] text-white shadow-xs transition-all hover:opacity-90 hover:scale-105 cursor-pointer"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+                    </svg>
+                  </a>
+                )}
+
+                {liveSettings?.socialYoutube?.trim() && (
+                  <a
+                    href={liveSettings.socialYoutube.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Mở kênh YouTube chính thức của GPA Tools"
+                    title="YouTube GPA Tools"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#FF0000] text-white shadow-xs transition-all hover:opacity-90 hover:scale-105 cursor-pointer"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                      <path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.56A3.02 3.02 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14c1.88.56 9.38.56 9.38.56s7.5 0 9.38-.56a3.02 3.02 0 0 0 2.12-2.14A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.75 15.5v-7l6.25 3.5-6.25 3.5z" />
+                    </svg>
+                  </a>
+                )}
               </div>
             </div>
 
@@ -483,13 +426,6 @@ export const Footer: React.FC<FooterProps> = ({
             <div className="flex flex-wrap gap-2 pt-1">
               <button
                 type="button"
-                onClick={onOpenWarranty}
-                className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-xs font-semibold text-[#27272A] hover:border-[#DC2626] hover:text-[#DC2626] transition-colors cursor-pointer"
-              >
-                Tra cứu bảo hành
-              </button>
-              <button
-                type="button"
                 onClick={onOpenAdvisor}
                 className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 text-xs font-semibold text-[#27272A] hover:border-[#DC2626] hover:text-[#DC2626] transition-colors cursor-pointer"
               >
@@ -505,20 +441,6 @@ export const Footer: React.FC<FooterProps> = ({
             <div>
               <h2 className="text-[16px] font-bold text-[#0A0A0A]">Liên kết nhanh</h2>
               <ul className="mt-3 space-y-2.5 text-[13.5px] text-[#3F3F46]">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      scrollToElement(
-                        '[aria-label="Tin tức nổi bật"]',
-                        'Tin tức & Kinh nghiệm kỹ thuật GPA Tools'
-                      )
-                    }
-                    className="text-left hover:text-[#DC2626] hover:underline transition-colors cursor-pointer"
-                  >
-                    Tin tức
-                  </button>
-                </li>
                 <li>
                   <button
                     type="button"
@@ -542,24 +464,28 @@ export const Footer: React.FC<FooterProps> = ({
                     Đối tác & Khách hàng
                   </button>
                 </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => scrollToElement('#showrooms')}
-                    className="text-left hover:text-[#DC2626] hover:underline transition-colors cursor-pointer"
-                  >
-                    Liên hệ
-                  </button>
-                </li>
               </ul>
             </div>
 
-            {/* Chức năng: Hiển thị 6 biểu tượng hình thức thanh toán giống ảnh mẫu số 4. */}
-            {/* Liên quan: Component `PaymentMethodTiles` ở trên. */}
+            {/* Chức năng: Mục Phiếu báo giá thay thế Hình thức thanh toán, kèm nút Gửi báo giá điều hướng sang trang /bao-gia. */}
+            {/* Liên quan: Callback `onOpenQuoteRequest` từ frontend/src/App.tsx. */}
             {/* Vị trí: frontend/src/components/layout/Footer.tsx */}
             <div>
-              <h3 className="text-[15px] font-bold text-[#0A0A0A]">Hình thức thanh toán</h3>
-              <PaymentMethodTiles />
+              <h3 className="text-[15px] font-bold text-[#0A0A0A]">Phiếu báo giá</h3>
+              <div className="mt-2.5 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3 space-y-2.5">
+                <div className="flex items-start gap-2 text-xs leading-relaxed text-[#52525B]">
+                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
+                  <span>Nhận bảng báo giá cả đơn đã gồm VAT nhanh qua Zalo hoặc điện thoại.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenQuoteRequest?.()}
+                  className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#DC2626] px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-[#B91C1C] cursor-pointer"
+                >
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Gửi báo giá</span>
+                </button>
+              </div>
             </div>
 
             {/* Chức năng: Hiển thị mục Cửa hàng uỷ quyền (JASIC và DEKTON by Robert Metabo) thay thế hoàn toàn mục tải app cũ, giống ảnh mẫu số 5. */}
@@ -701,58 +627,60 @@ export const Footer: React.FC<FooterProps> = ({
           className="mt-6 rounded-2xl border border-[#E4E4E7] bg-[#FAFAFA] p-3 sm:mt-8 sm:p-5"
         >
           <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="space-y-2 lg:max-w-md">
+            <div className="flex flex-row items-center justify-between gap-3 lg:w-64 lg:shrink-0 lg:flex-col lg:items-start lg:justify-center lg:gap-4">
               <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-[#DC2626]" aria-hidden="true" />
-                <h3 className="text-sm font-bold text-[#0A0A0A]">Cửa hàng gần bạn</h3>
-              </div>
-              <p className="text-xs leading-relaxed text-[#52525B]">
-                Quý khách có thể đến trực tiếp cửa hàng để cầm thử máy, kiểm tra lực siết, test mối
-                hàn và nhận hỗ trợ kỹ thuật tận tình.
-              </p>
-
-              {/* Chức năng: Hiển thị nhãn chi nhánh duy nhất tại TX Phú Mỹ (đã xóa TP.HCM và Hà Nội khỏi danh sách cửa hàng gần bạn). */}
-              {/* Liên quan: Mảng `SHOWROOMS` và `activeShowroom` trong `Footer`. */}
-              {/* Vị trí: frontend/src/components/layout/Footer.tsx */}
-              <div className="inline-flex items-center rounded-lg bg-[#DC2626] px-3 py-1.5 text-xs font-semibold text-white">
-                {activeShowroom.label}
+                <MapPin className="h-4.5 w-4.5 text-[#DC2626]" aria-hidden="true" />
+                <h3 className="text-sm font-bold text-[#0A0A0A] sm:text-base">Vị trí cửa hàng</h3>
               </div>
 
-              <div className="rounded-xl border border-[#E4E4E7] bg-white p-2.5 sm:p-3 text-xs space-y-1.5">
-                <div className="font-bold text-[#0A0A0A]">{activeShowroom.address}</div>
-                <div className="flex items-center gap-1.5 text-[#52525B]">
-                  <Clock className="h-3.5 w-3.5 shrink-0 text-[#DC2626]" aria-hidden="true" />
-                  <span>{activeShowroom.hours}</span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <a
-                    href={`tel:${activeShowroom.phone}`}
-                    className="inline-flex items-center gap-1 font-mono font-bold text-[#0A0A0A] hover:text-[#DC2626]"
-                  >
-                    <PhoneCall className="h-3.5 w-3.5 text-[#DC2626]" aria-hidden="true" />
-                    <span>{activeShowroom.phone}</span>
-                  </a>
-                  <a
-                    href={externalMapUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#0A0A0A] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#DC2626] transition-colors"
-                  >
-                    <span>Mở bản đồ lớn</span>
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
+              <a
+                href={googleMapsDirectionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#DC2626] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#B91C1C]"
+              >
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Chỉ đường Google Maps</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
             </div>
 
-            <div className="flex-1 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
+            <div className="relative flex-1 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white">
               <iframe
-                key={activeShowroom.id}
-                title={`Bản đồ Showroom GPA Tools ${activeShowroom.city}`}
-                src={osmEmbedUrl}
+                key={`${activeShowroom.id}-${mapZoom}`}
+                title="Bản đồ Google Maps GPA Tools"
+                src={googleMapsEmbedUrl}
                 loading="lazy"
-                className="h-40 sm:h-56 w-full border-0"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-44 sm:h-60 w-full border-0"
               />
+
+              {/* Nút phóng to / thu nhỏ bản đồ (+ / -) */}
+              <div
+                aria-label="Điều khiển thu phóng bản đồ"
+                className="absolute top-3 right-3 z-10 flex flex-col overflow-hidden rounded-lg border border-[#D4D4D8] bg-white shadow-md"
+              >
+                <button
+                  type="button"
+                  onClick={() => setMapZoom((z) => Math.min(20, z + 1))}
+                  disabled={mapZoom >= 20}
+                  aria-label="Phóng to bản đồ"
+                  title="Phóng to"
+                  className="inline-flex h-8 w-8 items-center justify-center border-b border-[#E4E4E7] text-[#18181B] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMapZoom((z) => Math.max(11, z - 1))}
+                  disabled={mapZoom <= 11}
+                  aria-label="Thu nhỏ bản đồ"
+                  title="Thu nhỏ"
+                  className="inline-flex h-8 w-8 items-center justify-center text-[#18181B] transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                >
+                  <Minus className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -833,18 +761,6 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
             <p className="mt-3 text-sm leading-relaxed text-[#3F3F46]">{activePolicyModal.body}</p>
             <div className="mt-4 flex justify-end gap-2">
-              {activePolicyModal.showWarrantyButton && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActivePolicyModal(null);
-                    onOpenWarranty();
-                  }}
-                  className="min-h-[38px] rounded-lg border border-[#DC2626] bg-[#FEF2F2] px-4 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-[#DC2626] hover:text-white transition-colors cursor-pointer"
-                >
-                  Tra cứu bảo hành
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => setActivePolicyModal(null)}

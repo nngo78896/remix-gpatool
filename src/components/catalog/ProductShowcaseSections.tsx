@@ -5,8 +5,8 @@
  * Vị trí: frontend/src/components/catalog/ProductShowcaseSections.tsx
  */
 
-import React, { useMemo, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Layers, Zap } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, Zap } from 'lucide-react';
 import { PUBLIC_IMAGES } from '../../data/imageAssets';
 import { isZoneScheduleActive, useLiveCatalog } from '../../data/liveCatalog';
 import { FEATURED_CATEGORIES_16 } from '../../data/storeShowcase';
@@ -19,6 +19,8 @@ import {
 } from '../../utils/categoryHierarchy';
 import { getFeaturedCategoryUrl } from '../../utils/seoUrls';
 import { ProductImage } from '../common/ProductImage';
+import { SectionHeadingBar } from '../common/SectionHeadingBar';
+import { MemberPrivilegeBanner } from './MemberPrivilegeBanner';
 import { ProductCard } from './ProductCard';
 
 /**
@@ -68,60 +70,9 @@ const TAB_ACCENT_COLORS: Record<string, string> = {
   'Đo lường & Thang': '#16A34A',
 };
 
-interface DrillQuickFilter {
-  id: string;
-  label: string;
-  group: 'performance' | 'power' | 'type';
-  voltage?: string;
-  powerSource?: Product['powerSource'];
-  keywords?: string[];
-  popular?: boolean;
-}
-
-const DRILL_QUICK_FILTERS: DrillQuickFilter[] = [
-  { id: 'performance-40v', label: 'Máy Khoan Pin 40V', group: 'performance', voltage: '40v' },
-  { id: 'performance-10-8v', label: 'Máy Khoan Pin 10.8V', group: 'performance', voltage: '10.8v' },
-  { id: 'performance-12v', label: 'Máy Khoan Pin 12V', group: 'performance', voltage: '12v' },
-  { id: 'performance-14-4v', label: 'Máy Khoan Pin 14.4V', group: 'performance', voltage: '14.4v' },
-  { id: 'performance-18v', label: 'Máy Khoan Pin 18V', group: 'performance', voltage: '18v' },
-  { id: 'performance-20v', label: 'Máy Khoan Pin 20V', group: 'performance', voltage: '20v' },
-  { id: 'power-battery', label: 'Dùng pin', group: 'power', powerSource: 'pin' },
-  { id: 'power-electric', label: 'Dùng điện', group: 'power', powerSource: 'dien' },
-  {
-    id: 'type-battery-hammer',
-    label: 'Máy Khoan Búa Dùng Pin',
-    group: 'type',
-    keywords: ['khoan búa'],
-  },
-  { id: 'type-steel', label: 'Máy khoan sắt', group: 'type', keywords: ['sắt'] },
-  { id: 'type-popular', label: 'Máy Khoan Bán Chạy', group: 'type', popular: true },
-  { id: 'type-wall', label: 'Máy khoan tường', group: 'type', keywords: ['khoan tường'] },
-  { id: 'type-hammer', label: 'Máy Khoan Búa', group: 'type', keywords: ['khoan búa'] },
-  { id: 'type-bench', label: 'Máy Khoan Bàn', group: 'type', keywords: ['khoan bàn'] },
-  { id: 'type-rock', label: 'Máy khoan đá', group: 'type', keywords: ['khoan đá'] },
-  { id: 'type-wood', label: 'Máy Khoan Gỗ', group: 'type', keywords: ['khoan gỗ', 'gỗ'] },
-  { id: 'type-impact', label: 'Máy Khoan Động Lực', group: 'type', keywords: ['khoan động lực'] },
-  { id: 'type-angle', label: 'Máy Khoan Góc', group: 'type', keywords: ['khoan góc'] },
-  {
-    id: 'type-concrete',
-    label: 'Máy Khoan Bê Tông',
-    group: 'type',
-    keywords: ['khoan bê tông', 'bê tông'],
-  },
-  { id: 'type-kit', label: 'Bộ Máy Khoan', group: 'type', keywords: ['combo khoan', 'bộ khoan'] },
-  { id: 'type-magnetic', label: 'Máy khoan từ', group: 'type', keywords: ['khoan từ'] },
-];
-
-const DRILL_FILTER_GROUP_LABELS: Record<DrillQuickFilter['group'], string> = {
-  performance: 'Hiệu năng',
-  power: 'Nguồn điện',
-  type: 'Dòng máy',
-};
-
-function matchesDrillQuickFilter(product: Product, filter: DrillQuickFilter): boolean {
-  if (filter.powerSource) return product.powerSource === filter.powerSource;
-  if (filter.popular) return true;
-  if (filter.voltage && doesProductMatchSubLabel(product, `Máy khoan pin ${filter.voltage}`)) {
+function matchesDrillVoltage(product: Product, voltageLabel: string): boolean {
+  const voltage = voltageLabel.trim().toLowerCase();
+  if (doesProductMatchSubLabel(product, `Máy khoan pin ${voltage}`)) {
     return true;
   }
 
@@ -142,8 +93,7 @@ function matchesDrillQuickFilter(product: Product, filter: DrillQuickFilter): bo
     .join(' ')
     .toLowerCase();
 
-  if (filter.voltage) return searchText.includes(filter.voltage);
-  return filter.keywords?.some((keyword) => searchText.includes(keyword)) ?? false;
+  return searchText.includes(voltage);
 }
 
 const WELDING_ACCESSORY_CONFIG: ShowcaseConfig = {
@@ -249,7 +199,7 @@ const SHOWCASE_BANDS: ShowcaseConfig[] = [
     id: 'khu-may-khoan-pin',
     title: 'Máy khoan pin',
     featuredGroupId: 'may-khoan-pin',
-    tabs: ['Tất cả', 'Makita', 'DeWalt', 'Dekton', 'Hukan', 'Total', 'Milwaukee', 'Bosch'],
+    tabs: ['Tất cả', '10.8V', '12V', '14.4V', '18V', '20V', '40V'],
     matchProduct: (p, tab) => {
       const isCordlessDrill =
         p.featuredGroup === 'may-khoan-pin' || doesProductMatchSubLabel(p, 'Máy Khoan Pin');
@@ -259,7 +209,7 @@ const SHOWCASE_BANDS: ShowcaseConfig[] = [
         p.name.toLowerCase().includes('máy khoan');
       if (!isCordlessDrill && !isElectricDrill) return false;
       if (tab === 'Tất cả') return true;
-      return hasBrandMembership(p, tab);
+      return matchesDrillVoltage(p, tab);
     },
   },
   {
@@ -319,13 +269,11 @@ const SHOWCASE_BANDS: ShowcaseConfig[] = [
  */
 interface ShowcaseBandProps {
   config: ShowcaseConfig;
-  compareIds: string[];
   favoriteIds: string[];
   extraViewsById: Record<string, number>;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (product: Product, quantity: number) => void;
   onBuyNow: (product: Product, quantity: number) => void;
-  onToggleCompare: (productId: string) => void;
   onToggleFavorite: (productId: string) => void;
   onExploreGroup: (featuredGroupId: string) => void;
 }
@@ -337,13 +285,11 @@ interface ShowcaseBandProps {
  */
 const ShowcaseBand: React.FC<ShowcaseBandProps> = ({
   config,
-  compareIds,
   favoriteIds,
   extraViewsById,
   onSelectProduct,
   onAddToCart,
   onBuyNow,
-  onToggleCompare,
   onToggleFavorite,
   onExploreGroup,
 }) => {
@@ -356,46 +302,27 @@ const ShowcaseBand: React.FC<ShowcaseBandProps> = ({
     loaded: liveCatalogLoaded,
   } = useLiveCatalog();
   const [activeTab, setActiveTab] = useState<string>('Tất cả');
-  const [selectedDrillFilterId, setSelectedDrillFilterId] = useState('all');
   const [activeWeldingSection, setActiveWeldingSection] = useState<'machines' | 'accessories'>(
     'machines'
   );
   const isComboBand = config.id === 'combo-gia-tot';
   const isDrillBand = config.id === 'khu-may-khoan-pin';
   const isWeldingBand = config.id === 'khu-may-han';
-  const drillFilterTrackRef = useRef<HTMLDivElement | null>(null);
   const activeConfig =
     isWeldingBand && activeWeldingSection === 'accessories'
       ? WELDING_ACCESSORY_CONFIG
       : config;
 
-  const selectedDrillFilter = DRILL_QUICK_FILTERS.find(
-    (filter) => filter.id === selectedDrillFilterId
-  );
-
   // Chức năng: Lọc tối đa 8 sản phẩm phù hợp với `activeTab` hiện tại.
   // Liên quan: `config.matchProduct` và `liveProducts`.
   // Vị trí: frontend/src/components/catalog/ProductShowcaseSections.tsx
-  const items = useMemo(() => {
-    let matched = liveProducts.filter(
-      (product) =>
-        activeConfig.matchProduct(product, activeTab) &&
-        (!isDrillBand ||
-          !selectedDrillFilter ||
-          matchesDrillQuickFilter(product, selectedDrillFilter))
-    );
-
-    if (selectedDrillFilter?.popular) {
-      matched = matched.sort(
-        (left, right) =>
-          (right.viewCount ?? right.reviewCount * 16 + 340) -
-            (left.viewCount ?? left.reviewCount * 16 + 340) ||
-          right.rating - left.rating
-      );
-    }
-
-    return matched.slice(0, activeConfig.maxProducts ?? 8);
-  }, [activeConfig, activeTab, isDrillBand, liveProducts, selectedDrillFilter]);
+  const items = useMemo(
+    () =>
+      liveProducts
+        .filter((product) => activeConfig.matchProduct(product, activeTab))
+        .slice(0, activeConfig.maxProducts ?? 8),
+    [activeConfig, activeTab, liveProducts]
+  );
 
   // Chức năng: Lấy thông tin chuyên mục gốc để tạo đường dẫn "Xem tất cả" chuẩn SEO và thumbnail dự phòng.
   // Liên quan: `FEATURED_CATEGORIES_16` (frontend/src/data/storeShowcase.ts) và `getFeaturedCategoryUrl` (frontend/src/utils/seoUrls.ts).
@@ -420,38 +347,7 @@ const ShowcaseBand: React.FC<ShowcaseBandProps> = ({
     [activeConfig, groupMeta, liveProducts]
   );
 
-  const scrollDrillFilters = (direction: 'left' | 'right') => {
-    const track = drillFilterTrackRef.current;
-    if (!track) return;
-    track.scrollBy({
-      left: direction === 'left' ? -track.clientWidth * 0.75 : track.clientWidth * 0.75,
-      behavior: 'smooth',
-    });
-  };
-
-  const renderDrillFilter = (filter: DrillQuickFilter) => {
-    const selected = selectedDrillFilterId === filter.id;
-    return (
-      <button
-        key={filter.id}
-        type="button"
-        aria-pressed={selected}
-        onClick={() =>
-          setSelectedDrillFilterId((current) => (current === filter.id ? 'all' : filter.id))
-        }
-        className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors ${
-          selected
-            ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]'
-            : 'border-[#D4D4D8] bg-white text-[#3F3F46] hover:border-[#DC2626] hover:text-[#DC2626]'
-        }`}
-      >
-        {filter.label}
-      </button>
-    );
-  };
-
-  const activeFilterLabel =
-    isDrillBand && selectedDrillFilter ? selectedDrillFilter.label : activeTab;
+  const activeFilterLabel = activeTab;
   const isVacuumVerticalBand = config.id === 'khu-may-hut-bui';
 
   return (
@@ -478,48 +374,52 @@ const ShowcaseBand: React.FC<ShowcaseBandProps> = ({
             <button
               type="button"
               onClick={() => onExploreGroup(config.featuredGroupId)}
-              className="group relative flex w-full shrink-0 flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-b from-[#3E2716] via-[#26180E] to-[#111827] p-3.5 sm:p-4 text-center text-white shadow-sm transition-transform hover:-translate-y-0.5 lg:w-[235px] xl:w-[255px] cursor-pointer"
+              className="group relative flex min-h-[280px] w-full shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#27272A] bg-[#101012] p-5 text-center text-white shadow-md transition-all hover:border-[#DC2626]/75 hover:shadow-lg lg:min-h-[380px] lg:w-[248px] xl:w-[264px] cursor-pointer"
             >
-              <div>
-                <h3 className="text-lg sm:text-2xl font-extrabold leading-tight tracking-tight text-white">
-                  Máy Hút Bụi
-                  <span className="block">Công Nghiệp</span>
+              <img
+                src={PUBLIC_IMAGES.bannerPromoVacuum}
+                alt="Máy hút bụi công nghiệp GPA Tools"
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#101012]/92 via-[#101012]/20 to-[#101012]/92"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-[#DC2626] via-[#FBBF24] to-[#DC2626]"
+              />
+
+              <div className="relative z-10 flex flex-col items-center">
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#FBBF24]">
+                  Chuyên dụng nhà xưởng
+                </span>
+                <h3 className="mt-1 text-xl font-black uppercase leading-[1.08] tracking-tight text-white sm:text-2xl">
+                  Máy hút bụi
+                  <span className="block text-[#FDE047]">công nghiệp</span>
                 </h3>
 
-                <div className="mx-auto mt-2 sm:mt-3 inline-flex items-baseline gap-1 rounded-full bg-[#FEF9C3] px-3 sm:px-3.5 py-0.5 sm:py-1 text-[#0A0A0A] shadow-xs">
-                  <span className="text-[10px] sm:text-[11px] font-bold">Chỉ từ</span>
-                  <span className="font-mono text-base sm:text-xl font-black tracking-tight tabular-nums">
+                <div className="mt-2.5 inline-flex items-baseline gap-1 rounded-full bg-[#FBBF24] px-3.5 py-1 text-[#111113] shadow-sm">
+                  <span className="text-[10px] font-extrabold uppercase">Chỉ từ</span>
+                  <span className="font-mono text-lg font-black leading-none tracking-tight tabular-nums">
                     1.19
                   </span>
-                  <span className="text-[11px] sm:text-xs font-extrabold">Triệu</span>
-                </div>
-
-                <div className="mt-2 space-y-0.5 text-[11px] sm:text-xs font-semibold text-white/95">
-                  <div>Giao - Lắp tận nơi</div>
-                  <div>Bảo hành 12–24 tháng</div>
+                  <span className="text-[11px] font-black">TR</span>
                 </div>
               </div>
 
-              {/* Chức năng: Hình sản phẩm minh họa đặt giữa banner dọc. */}
-              {/* Liên quan: `ProductImage` (loại `vacuum`) ở frontend/src/components/common/ProductImage.tsx. */}
-              {/* Vị trí: frontend/src/components/catalog/ProductShowcaseSections.tsx */}
-              <div className="my-2.5 sm:my-4 flex flex-1 items-center justify-center">
-                <div className="aspect-square w-24 sm:w-36 overflow-hidden rounded-2xl border border-white/15 bg-white p-1.5 sm:p-2 shadow-lg lg:w-44">
-                  <ProductImage
-                    alt="Máy hút bụi công nghiệp GPA Tools"
-                    visualKind="vacuum"
-                    accentColor="#0284C7"
-                    surface="white"
-                    className="h-full w-full"
-                  />
-                </div>
-              </div>
-
-              {/* Chức năng: Nút CTA "MUA NGAY" nổi bật ở đáy banner dọc theo ảnh mẫu 2. */}
-              {/* Liên quan: `onExploreGroup('may-hut-bui')`. */}
-              {/* Vị trí: frontend/src/components/catalog/ProductShowcaseSections.tsx */}
-              <div className="mx-auto border-y border-white/75 px-3.5 sm:px-4 py-1 text-xs sm:text-sm font-black tracking-wider text-white uppercase transition-colors group-hover:bg-white group-hover:text-[#0A0A0A]">
-                MUA NGAY
+              <div className="relative z-10 flex flex-col items-center gap-2 pt-20 sm:pt-28">
+                <p className="text-[11px] font-semibold text-[#E4E4E7]">
+                  Giao lắp tận nơi · Bảo hành 12–24 tháng
+                </p>
+                <span className="inline-flex min-h-[36px] items-center gap-2 rounded-full bg-white py-1 pl-5 pr-1.5 text-xs font-black uppercase tracking-wide text-[#111113] shadow-sm transition-colors group-hover:bg-[#DC2626] group-hover:text-white">
+                  <span>Mua ngay</span>
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#DC2626] text-white transition-colors group-hover:bg-white group-hover:text-[#DC2626]">
+                    <ArrowRight className="h-3.5 w-3.5 stroke-[2.75]" aria-hidden="true" />
+                  </span>
+                </span>
               </div>
             </button>
           )}
@@ -531,23 +431,22 @@ const ShowcaseBand: React.FC<ShowcaseBandProps> = ({
             {/* Chức năng: Thanh đầu khối hiển thị tiêu đề danh mục và liên kết "Xem tất cả". */}
             {/* Liên quan: `config.title`, `groupUrl`, callback `onExploreGroup`. */}
             {/* Vị trí: frontend/src/components/catalog/ProductShowcaseSections.tsx */}
-            <div className="mb-3 sm:mb-4 flex items-center justify-between gap-2 sm:gap-3 border-b border-[#F4F4F5] pb-2.5 sm:pb-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="h-5 sm:h-6 w-1 sm:w-1.5 shrink-0 rounded-full bg-[#DC2626]" aria-hidden="true" />
-                <h2 className="truncate text-base font-bold text-[#0A0A0A] sm:text-xl">{config.title}</h2>
-              </div>
-
-              <a
-                href={groupUrl}
-                onClick={(e) => {
-                  e.preventDefault();
-                  onExploreGroup(activeConfig.featuredGroupId);
-                }}
-                className="inline-flex shrink-0 items-center whitespace-nowrap text-xs sm:text-sm font-semibold text-[#DC2626] hover:underline cursor-pointer"
-              >
-                Xem tất cả →
-              </a>
-            </div>
+            <SectionHeadingBar
+              title={config.title}
+              className="mb-3 sm:mb-4"
+              rightSlot={
+                <a
+                  href={groupUrl}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onExploreGroup(activeConfig.featuredGroupId);
+                  }}
+                  className="inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-[#D4D4D8] bg-white px-3.5 py-1.5 text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#DC2626] hover:text-[#DC2626] sm:min-h-[38px] sm:px-4 sm:text-[13px]"
+                >
+                  Xem tất cả
+                </a>
+              }
+            />
 
             {isWeldingBand && (
               <div
@@ -580,67 +479,58 @@ const ShowcaseBand: React.FC<ShowcaseBandProps> = ({
               </div>
             )}
 
-            {isDrillBand && (
-              <div
-                role="group"
-                aria-label="Lọc nhanh máy khoan"
-                className="mb-4 flex min-w-0 items-center gap-1"
-              >
-                <button
-                  type="button"
-                  onClick={() => scrollDrillFilters('left')}
-                  aria-label="Cuộn bộ lọc sang trái"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#DC2626]"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <div
-                  ref={drillFilterTrackRef}
-                  className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 no-scrollbar"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={selectedDrillFilterId === 'all'}
-                    onClick={() => setSelectedDrillFilterId('all')}
-                    className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors ${
-                      selectedDrillFilterId === 'all'
-                        ? 'border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]'
-                        : 'border-[#D4D4D8] bg-white text-[#3F3F46] hover:border-[#DC2626] hover:text-[#DC2626]'
-                    }`}
-                  >
-                    Tất cả
-                  </button>
-                  {(['performance', 'power', 'type'] as const).map((group) => (
-                    <React.Fragment key={group}>
-                      <span className="mx-1 h-5 w-px shrink-0 bg-[#E4E4E7]" aria-hidden="true" />
-                      <span className="shrink-0 text-[10px] font-bold text-[#71717A]">
-                        {DRILL_FILTER_GROUP_LABELS[group]}
-                      </span>
-                      {DRILL_QUICK_FILTERS.filter((filter) => filter.group === group).map(
-                        renderDrillFilter
-                      )}
-                    </React.Fragment>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => scrollDrillFilters('right')}
-                  aria-label="Cuộn bộ lọc sang phải"
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#71717A] transition-colors hover:bg-[#F4F4F5] hover:text-[#DC2626]"
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-
             {!isComboBand && (
               <div
                 role="tablist"
-                aria-label={`Chọn nhanh trong mục ${config.title}`}
+                aria-label={
+                  isDrillBand
+                    ? 'Chọn hiệu năng điện áp máy khoan pin'
+                    : `Chọn nhanh trong mục ${config.title}`
+                }
                 className="mb-4 sm:mb-5 flex flex-nowrap overflow-x-auto no-scrollbar items-start justify-start pb-1 sm:flex-wrap sm:justify-center gap-2.5 sm:gap-6"
               >
                 {tabThumbnails.map(({ tab, thumb }) => {
                   const selected = activeTab === tab;
+                  if (isDrillBand) {
+                    const caption = tab === 'Tất cả' ? 'Tất cả' : `Khoan ${tab}`;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() =>
+                          setActiveTab(selected && tab !== 'Tất cả' ? 'Tất cả' : tab)
+                        }
+                        className="group flex w-[68px] shrink-0 cursor-pointer flex-col items-center text-center sm:w-[82px]"
+                      >
+                        <span
+                          className={`flex h-14 w-14 items-center justify-center rounded-full border-2 font-['Barlow_Condensed','Plus_Jakarta_Sans',sans-serif] text-[18px] font-extrabold tracking-tight tabular-nums transition-all duration-200 sm:h-[68px] sm:w-[68px] sm:text-[21px] ${
+                            selected
+                              ? 'border-[#DC2626] bg-[#DC2626] text-white shadow-[0_6px_16px_rgba(220,38,38,0.28)] ring-4 ring-[#DC2626]/12'
+                              : 'border-[#E4E4E7] bg-white text-[#18181B] shadow-2xs group-hover:-translate-y-0.5 group-hover:border-[#DC2626] group-hover:bg-[#FEF2F2] group-hover:text-[#DC2626]'
+                          }`}
+                        >
+                          {tab === 'Tất cả' ? (
+                            <span className="font-sans text-[11px] font-bold sm:text-xs">
+                              Tất cả
+                            </span>
+                          ) : (
+                            tab
+                          )}
+                        </span>
+                        <span
+                          className={`mt-1.5 line-clamp-1 text-[10.5px] leading-tight transition-colors sm:text-xs ${
+                            selected
+                              ? 'font-bold text-[#DC2626]'
+                              : 'font-medium text-[#3F3F46] group-hover:text-[#0A0A0A]'
+                          }`}
+                        >
+                          {caption}
+                        </span>
+                      </button>
+                    );
+                  }
                   return (
                     <button
                       key={tab}
@@ -653,10 +543,10 @@ const ShowcaseBand: React.FC<ShowcaseBandProps> = ({
                       className="group flex w-[66px] shrink-0 cursor-pointer flex-col items-center text-center sm:w-[88px]"
                     >
                       <span
-                        className={`flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-white p-1.5 transition-all duration-200 sm:h-16 sm:w-16 ${
+                        className={`flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-white p-1.5 transition-all duration-200 sm:h-[68px] sm:w-[68px] ${
                           selected
-                            ? 'border-2 border-[#DC2626] shadow-[0_6px_16px_rgba(220,38,38,0.18)] ring-4 ring-[#DC2626]/10'
-                            : 'border border-[#E4E4E7] shadow-[0_2px_10px_rgba(10,10,10,0.07)] group-hover:-translate-y-0.5 group-hover:border-[#DC2626] group-hover:shadow-[0_6px_14px_rgba(10,10,10,0.12)]'
+                            ? 'border-2 border-[#DC2626] shadow-[0_6px_16px_rgba(220,38,38,0.20)] ring-4 ring-[#DC2626]/10'
+                            : 'border border-[#E4E4E7] shadow-[0_2px_10px_rgba(10,10,10,0.06)] group-hover:-translate-y-0.5 group-hover:border-[#DC2626] group-hover:shadow-[0_6px_14px_rgba(10,10,10,0.12)]'
                         }`}
                       >
                         <ProductImage
@@ -665,7 +555,7 @@ const ShowcaseBand: React.FC<ShowcaseBandProps> = ({
                           visualKind={thumb.visualKind}
                           accentColor={thumb.accentColor}
                           compact
-                          surface="white"
+                          surface="transparent"
                           loading="lazy"
                           className="h-full w-full rounded-full"
                         />
@@ -696,7 +586,6 @@ const ShowcaseBand: React.FC<ShowcaseBandProps> = ({
                   type="button"
                   onClick={() => {
                     setActiveTab('Tất cả');
-                    setSelectedDrillFilterId('all');
                   }}
                   className="font-semibold text-[#DC2626] underline cursor-pointer"
                 >
@@ -718,13 +607,11 @@ const ShowcaseBand: React.FC<ShowcaseBandProps> = ({
                     <div key={product.id} className="min-w-0">
                       <ProductCard
                         product={product}
-                        isCompared={compareIds.includes(product.id)}
                         isFavorite={favoriteIds.includes(product.id)}
                         viewCount={liveViews}
                         onViewDetail={onSelectProduct}
                         onAddToCart={onAddToCart}
                         onBuyNow={onBuyNow}
-                        onToggleCompare={onToggleCompare}
                         onToggleFavorite={onToggleFavorite}
                       />
                     </div>
@@ -745,13 +632,11 @@ const ShowcaseBand: React.FC<ShowcaseBandProps> = ({
  * Vị trí: frontend/src/components/catalog/ProductShowcaseSections.tsx
  */
 interface ProductShowcaseSectionsProps {
-  compareIds: string[];
   favoriteIds: string[];
   extraViewsById: Record<string, number>;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (product: Product, quantity: number) => void;
   onBuyNow: (product: Product, quantity: number) => void;
-  onToggleCompare: (productId: string) => void;
   onToggleFavorite: (productId: string) => void;
   onExploreGroup: (featuredGroupId: string) => void;
 }
@@ -762,13 +647,11 @@ interface ProductShowcaseSectionsProps {
  * Vị trí: frontend/src/components/catalog/ProductShowcaseSections.tsx
  */
 export const ProductShowcaseSections: React.FC<ProductShowcaseSectionsProps> = ({
-  compareIds,
   favoriteIds,
   extraViewsById,
   onSelectProduct,
   onAddToCart,
   onBuyNow,
-  onToggleCompare,
   onToggleFavorite,
   onExploreGroup,
 }) => {
@@ -804,6 +687,13 @@ export const ProductShowcaseSections: React.FC<ProductShowcaseSectionsProps> = (
       .slice(0, activeZone.maxItems || 8);
   }, [activeZone, liveProducts]);
 
+  const formatZoneDisplayTitle = (rawTitle: string): string => {
+    const cleaned = rawTitle
+      .replace(/^\s*trang\s+chủ\s*[-–—:|·•]?\s*/i, '')
+      .trim();
+    return cleaned || 'Sản phẩm nổi bật';
+  };
+
   return (
     <div aria-label="Chuỗi danh mục máy móc nổi bật">
       {activeZone && activeZoneProducts.length > 0 && (
@@ -813,35 +703,27 @@ export const ProductShowcaseSections: React.FC<ProductShowcaseSectionsProps> = (
           className="scroll-mt-[100px] sm:scroll-mt-[124px] mx-auto max-w-[1360px] px-3 py-3 sm:px-6 sm:py-4 lg:px-8"
         >
           <div className="rounded-2xl border border-[#E4E4E7] bg-white p-3 sm:p-5">
-            <div className="mb-3 sm:mb-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-[#F4F4F5] pb-2.5 sm:pb-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="h-5 sm:h-6 w-1 sm:w-1.5 shrink-0 rounded-full bg-[#DC2626]" aria-hidden="true" />
-                <div className="min-w-0">
-                  <h2 className="flex items-center gap-1.5 sm:gap-2 text-base font-bold text-[#0A0A0A] sm:text-xl">
-                    <Layers className="h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
-                    <span className="truncate">{activeZone.title}</span>
-                  </h2>
-                  {activeZone.subtitle && (
-                    <p className="mt-0.5 text-[11px] sm:text-xs text-[#52525B]">{activeZone.subtitle}</p>
-                  )}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  onExploreGroup(
-                    activeZone.targetCategoryId ||
-                      (activeZone.autoRule === 'discounted'
-                        ? 'deal-hoi-hom-nay'
-                        : 'tat-ca-ket-qua')
-                  )
-                }
-                className="inline-flex shrink-0 items-center whitespace-nowrap text-xs font-semibold text-[#DC2626] hover:underline sm:text-sm cursor-pointer"
-              >
-                Xem tất cả →
-              </button>
-            </div>
+            <SectionHeadingBar
+              title={formatZoneDisplayTitle(activeZone.title)}
+              subtitle={activeZone.subtitle || undefined}
+              className="mb-3 sm:mb-4"
+              rightSlot={
+                <button
+                  type="button"
+                  onClick={() =>
+                    onExploreGroup(
+                      activeZone.targetCategoryId ||
+                        (activeZone.autoRule === 'discounted'
+                          ? 'deal-hoi-hom-nay'
+                          : 'tat-ca-ket-qua')
+                    )
+                  }
+                  className="inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-[#D4D4D8] bg-white px-3.5 py-1.5 text-xs font-bold text-[#0A0A0A] transition-colors hover:border-[#DC2626] hover:text-[#DC2626] sm:min-h-[38px] sm:px-4 sm:text-[13px] cursor-pointer"
+                >
+                  Xem tất cả
+                </button>
+              }
+            />
 
             {activeHomepageZones.length > 1 && (
               <div
@@ -864,7 +746,7 @@ export const ProductShowcaseSections: React.FC<ProductShowcaseSectionsProps> = (
                           : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#3F3F46] hover:border-[#DC2626] hover:text-[#DC2626]'
                       }`}
                     >
-                      <span>{zone.title}</span>
+                      <span>{formatZoneDisplayTitle(zone.title)}</span>
                       <span className="ml-1.5 font-mono text-[11px] tabular-nums opacity-75">
                         ({zone.productIds.length})
                       </span>
@@ -882,13 +764,11 @@ export const ProductShowcaseSections: React.FC<ProductShowcaseSectionsProps> = (
                   <div key={`${activeZone.id}-${product.id}`} className="min-w-0">
                     <ProductCard
                       product={product}
-                      isCompared={compareIds.includes(product.id)}
                       isFavorite={favoriteIds.includes(product.id)}
                       viewCount={liveViews}
                       onViewDetail={onSelectProduct}
                       onAddToCart={onAddToCart}
                       onBuyNow={onBuyNow}
-                      onToggleCompare={onToggleCompare}
                       onToggleFavorite={onToggleFavorite}
                     />
                   </div>
@@ -911,34 +791,54 @@ export const ProductShowcaseSections: React.FC<ProductShowcaseSectionsProps> = (
               <button
                 type="button"
                 onClick={() => onExploreGroup('may-khoan-pin')}
-                className="promo-banner-animate group relative mx-auto flex w-full max-w-[920px] flex-col items-start justify-between gap-2.5 sm:gap-3.5 rounded-2xl border border-[#FDE047]/45 bg-gradient-to-r from-[#0A0A0A] via-[#18181B] to-[#991B1B] px-3.5 py-2.5 text-left text-white shadow-sm transition-all hover:shadow-md sm:flex-row sm:items-center sm:px-6 sm:py-3 cursor-pointer"
+                className="group relative flex min-h-[146px] w-full flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-[#27272A] bg-[#101012] px-5 py-5 text-left text-white shadow-md transition-all hover:border-[#DC2626]/75 hover:shadow-lg sm:min-h-[172px] sm:flex-row sm:items-center sm:px-9 sm:py-6 cursor-pointer"
               >
-                <div className="flex items-center gap-3">
-                  <div className="hidden h-14 w-16 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-white sm:block">
-                    <img
-                      src={PUBLIC_IMAGES.cordlessDrill}
-                      alt="Máy khoan pin không chổi than chính hãng"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      loading="lazy"
+                <img
+                  src={PUBLIC_IMAGES.bannerPromoDrillSale}
+                  alt="Máy khoan pin không chổi than chính hãng"
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#101012] via-[#101012]/92 via-48% to-[#101012]/20"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 left-0 h-full w-1.5 bg-[#DC2626]"
+                />
+
+                <div className="relative z-10 max-w-xl space-y-1.5">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#FBBF24]">
+                    <Zap className="h-3.5 w-3.5 fill-[#FBBF24] text-[#FBBF24]" aria-hidden="true" />
+                    <span>Động cơ không chổi than 12V – 21V</span>
+                  </div>
+
+                  <div className="relative inline-block py-0.5 pr-3 sm:pr-4">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 left-0 h-3 w-3 border-t-2 border-l-2 border-white/60"
                     />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="promo-badge-blink inline-flex items-center gap-1 rounded bg-[#DC2626] px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-white uppercase">
-                      <Zap className="h-3 w-3 shrink-0 text-[#FDE047]" aria-hidden="true" />
-                      <span>ĐỘNG CƠ KHÔNG CHỔI THAN 12V – 21V</span>
-                    </div>
-                    <h3 className="mt-1 text-xs sm:text-base font-extrabold tracking-tight text-white">
-                      Siêu Sale Máy Khoan Pin Chính Hãng — Makita · DeWalt · Milwaukee · Dekton
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r-2 border-b-2 border-[#DC2626]"
+                    />
+                    <h3 className="pl-2.5 text-lg font-black uppercase leading-[1.1] tracking-tight text-white sm:text-2xl">
+                      Siêu sale máy khoan pin chính hãng
                     </h3>
-                    <p className="mt-0.5 text-[11px] text-white/80 sm:text-xs">
-                      Tặng kèm mũi khoan đa năng · Bảo hành 12–36 tháng · Đổi mới 15 ngày nếu lỗi kỹ thuật
-                    </p>
                   </div>
+
+                  <p className="text-xs font-medium text-[#E4E4E7] sm:text-sm">
+                    Makita · DeWalt · Milwaukee · Dekton — Tặng kèm mũi khoan, bảo hành 12–36 tháng.
+                  </p>
                 </div>
 
-                <span className="promo-badge-blink inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#FDE047] px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-extrabold text-[#7F1D1D] shadow-xs transition-colors group-hover:bg-white group-hover:text-[#DC2626]">
+                <span className="relative z-10 inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2.5 self-start rounded-full bg-[#DC2626] py-1.5 pl-5 pr-2 text-xs font-black uppercase tracking-wide text-white shadow-[0_6px_20px_rgba(220,38,38,0.4)] transition-all group-hover:bg-[#EF4444] sm:self-center">
                   <span>Khám phá ngay</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#DC2626] transition-transform duration-200 group-hover:translate-x-0.5">
+                    <ArrowRight className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+                  </span>
                 </span>
               </button>
             </section>
@@ -946,16 +846,21 @@ export const ProductShowcaseSections: React.FC<ProductShowcaseSectionsProps> = (
 
           <ShowcaseBand
             config={band}
-            compareIds={compareIds}
             favoriteIds={favoriteIds}
             extraViewsById={extraViewsById}
             onSelectProduct={onSelectProduct}
             onAddToCart={onAddToCart}
             onBuyNow={onBuyNow}
-            onToggleCompare={onToggleCompare}
             onToggleFavorite={onToggleFavorite}
             onExploreGroup={onExploreGroup}
           />
+
+          {/* Banner quảng cáo đặt ngay bên dưới mục Combo Giá tốt */}
+          {band.id === 'combo-gia-tot' && (
+            <MemberPrivilegeBanner
+              onViewDeals={() => onExploreGroup('deal-hoi-hom-nay')}
+            />
+          )}
 
         </React.Fragment>
       ))}

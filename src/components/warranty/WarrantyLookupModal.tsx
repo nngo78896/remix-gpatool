@@ -71,7 +71,7 @@ export const WarrantyLookupModal: React.FC<WarrantyLookupModalProps> = ({
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[#DC2626] sm:h-5 sm:w-5" aria-hidden="true" />
             <h2 id="warranty-title" className="truncate text-sm font-bold text-[#0F172A] sm:text-lg">
-              Tra cứu đơn hàng & Bảo hành điện tử
+              Tra cứu bảo hành điện tử
             </h2>
           </div>
           <button

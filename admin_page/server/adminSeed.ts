@@ -6,7 +6,7 @@
 
 import { FEATURED_8_BRANDS, STORE_CATEGORIES } from '../../src/data/categories';
 import { PUBLIC_IMAGES } from '../../src/data/imageAssets';
-import { HERO_BANNER_IMAGE, STORE_PRODUCTS } from '../../src/data/products';
+import { STORE_PRODUCTS } from '../../src/data/products';
 import { FEATURED_NEWS, KNOWLEDGE_GUIDES, TIKTOK_REVIEWS } from '../../src/data/storeShowcase';
 import {
   CATEGORY_DIRECTORY_SPECS,
@@ -71,13 +71,13 @@ export function createInitialBanners(now = new Date().toISOString()): AdminBanne
   return [
     {
       id: 'bn-hero-1',
-      title: 'Công cụ & thiết bị kỹ thuật cho mọi công việc',
-      eyebrow: 'Công cụ chính hãng',
+      title: 'Sức mạnh cho mọi công trình',
+      eyebrow: 'Thiết bị công nghiệp chính hãng',
       subtitle:
-        'Đầy đủ dụng cụ dùng pin, dùng điện, đồ nghề cầm tay và thiết bị kỹ thuật cho thợ và gia đình.',
-      imageUrl: HERO_BANNER_IMAGE,
+        'Đủ bộ máy khoan, siết bu lông, máy mài và dụng cụ thi công hạng nặng bảo hành chính hãng.',
+      imageUrl: PUBLIC_IMAGES.bannerHeroPowerTools,
       linkUrl: '/san-pham',
-      actionLabel: 'Khám phá sản phẩm',
+      actionLabel: 'Khám phá ngay',
       position: 'hero',
       sortOrder: 1,
       isVisible: true,
@@ -86,11 +86,11 @@ export function createInitialBanners(now = new Date().toISOString()): AdminBanne
     },
     {
       id: 'bn-hero-2',
-      title: 'Mạnh mẽ, linh hoạt, sẵn sàng thi công',
-      eyebrow: 'Dụng cụ dùng pin',
+      title: 'Combo pin 18V - 40V siêu khỏe',
+      eyebrow: 'Hệ pin không chổi than',
       subtitle:
-        'Khám phá các dòng máy khoan pin và phụ kiện chính hãng phù hợp cho xưởng, công trình và gia đình.',
-      imageUrl: PUBLIC_IMAGES.cordlessDrill,
+        'Nâng cấp tốc độ thi công với động cơ không chổi than bền bỉ, pin dung lượng cao và sạc nhanh.',
+      imageUrl: PUBLIC_IMAGES.bannerHeroCordlessCombo,
       linkUrl: '/dung-cu-dung-pin',
       actionLabel: 'Xem máy dùng pin',
       position: 'hero',
@@ -102,15 +102,15 @@ export function createInitialBanners(now = new Date().toISOString()): AdminBanne
     },
     {
       id: 'bn-hero-3',
-      title: 'Đo chính xác, thi công chuẩn từng milimet',
-      eyebrow: 'Thiết bị đo lường',
+      title: 'Máy hàn & cắt plasma chịu tải',
+      eyebrow: 'Hàn cắt công nghiệp',
       subtitle:
-        'Tìm thiết bị đo lường và máy cân bằng laser hỗ trợ căn chỉnh nhanh, rõ và chính xác.',
-      imageUrl: PUBLIC_IMAGES.laserLevel,
-      linkUrl: '/thiet-bi-kiem-tra-do-luong',
-      actionLabel: 'Khám phá thiết bị đo',
+        'Hồ quang ổn định, mối hàn ngấu sâu cho xưởng cơ khí, kết cấu thép và thợ thi công chuyên nghiệp.',
+      imageUrl: PUBLIC_IMAGES.bannerHeroWeldingCut,
+      linkUrl: '/may-han-phu-kien',
+      actionLabel: 'Xem máy hàn & cắt',
       position: 'hero',
-      targetCategoryId: 'thiet-bi-kiem-tra-do-luong',
+      targetCategoryId: 'may-han-phu-kien',
       sortOrder: 3,
       isVisible: true,
       updatedAt: now,
@@ -118,16 +118,46 @@ export function createInitialBanners(now = new Date().toISOString()): AdminBanne
     },
     {
       id: 'bn-hero-4',
-      title: 'Làm sạch nhanh với thiết bị phù hợp',
-      eyebrow: 'Máy rửa áp lực',
+      title: 'Cân bằng laser chuẩn từng milimet',
+      eyebrow: 'Đo lường tia xanh',
       subtitle:
-        'Chọn máy rửa xe và thiết bị vệ sinh áp lực cho nhu cầu gia đình, gara và xưởng dịch vụ.',
-      imageUrl: PUBLIC_IMAGES.pressureWasher,
+        'Tia laser xanh siêu nét cả ngoài trời, giúp căn chỉnh cốt nền và lắp đặt nhanh hơn gấp đôi.',
+      imageUrl: PUBLIC_IMAGES.bannerHeroLaserMeasure,
+      linkUrl: '/may-can-bang-laser',
+      actionLabel: 'Xem thiết bị đo',
+      position: 'hero',
+      targetCategoryId: 'may-can-bang-laser',
+      sortOrder: 4,
+      isVisible: true,
+      updatedAt: now,
+      updatedBy: 'Hệ thống',
+    },
+    {
+      id: 'bn-sub-1',
+      title: 'Bộ cờ lê & dụng cụ cầm tay',
+      eyebrow: 'Đồ nghề cơ khí pro',
+      subtitle: 'Thép Cr-V tôi cứng, tủ đồ nghề xưởng chuẩn công nghiệp.',
+      imageUrl: PUBLIC_IMAGES.bannerSubHandTools,
+      linkUrl: '/dung-cu-cam-tay',
+      actionLabel: 'Xem đồ nghề',
+      position: 'sub_banner',
+      targetCategoryId: 'dung-cu-cam-tay',
+      sortOrder: 5,
+      isVisible: true,
+      updatedAt: now,
+      updatedBy: 'Hệ thống',
+    },
+    {
+      id: 'bn-sub-2',
+      title: 'Máy rửa xe & vệ sinh xưởng',
+      eyebrow: 'Áp lực siêu mạnh',
+      subtitle: 'Đánh bay bùn đất nhanh chóng cho gara, công trường và gia đình.',
+      imageUrl: PUBLIC_IMAGES.bannerSubPressureClean,
       linkUrl: '/may-rua-ap-luc',
       actionLabel: 'Xem máy rửa áp lực',
-      position: 'hero',
+      position: 'sub_banner',
       targetCategoryId: 'may-rua-ap-luc',
-      sortOrder: 4,
+      sortOrder: 6,
       isVisible: true,
       updatedAt: now,
       updatedBy: 'Hệ thống',
@@ -685,27 +715,8 @@ export function createInitialAdminDatabase(): AdminDatabaseSchema {
     },
   ];
 
-  // 6. Nhà cung cấp & Phiếu kho [Dữ liệu demo]
-  const suppliers: Supplier[] = [
-    {
-      id: 'sup-01',
-      name: 'Công ty Phân phối Thiết bị Công nghiệp Á Châu',
-      contactName: 'Anh Hoàng Nam',
-      phone: '02838123456',
-      email: 'sales@achau-tools.demo.vn',
-      address: 'Khu Công Nghiệp Sóng Thần, Bình Dương',
-      note: 'Nhà cung cấp chính hãng Makita, Bosch, Milwaukee',
-    },
-    {
-      id: 'sup-02',
-      name: 'Tổng kho Dụng cụ Cầm tay & Hàn Điện Miền Nam',
-      contactName: 'Chị Thu Hà',
-      phone: '02839654321',
-      email: 'kho@miennamtools.demo.vn',
-      address: 'Quận Bình Tân, TP. Hồ Chí Minh',
-      note: 'Chuyên Total, Dekton, Hukan, DCK, Jasic',
-    },
-  ];
+  // 6. Phiếu kho [Dữ liệu demo]
+  const suppliers: Supplier[] = [];
 
   const inventorySlips: InventorySlip[] = [
     {
@@ -719,8 +730,6 @@ export function createInitialAdminDatabase(): AdminDatabaseSchema {
       previousStock: Math.max(0, p0.stockQuantity - 20),
       newStock: p0.stockQuantity,
       unitCost: p0.costPrice,
-      supplierId: 'sup-01',
-      supplierName: suppliers[0].name,
       reason: 'Nhập hàng định kỳ đầu tháng (Dữ liệu demo)',
       performedBy: 'Thủ kho GPA (Demo)',
       performedAt: daysAgo(7),
@@ -1524,36 +1533,6 @@ export function createInitialMerchandisingZones(
       updatedBy: 'Hệ thống',
     },
   ];
-
-  const featuredBrandSlugs = ['makita', 'bosch', 'milwaukee', 'jasic', 'dekton'];
-  featuredBrandSlugs.forEach((brandSlug, idx) => {
-    const matchedBrand = brands.find(
-      (b) => toSlug(b.slug || b.name) === brandSlug
-    );
-    const brandName = matchedBrand?.name ?? brandSlug.toUpperCase();
-    const brandProducts = published.filter(
-      (p) =>
-        toSlug(p.brand) === brandSlug ||
-        (p.brands ?? []).some((item) => toSlug(item) === brandSlug)
-    );
-    zones.push({
-      id: `zone-brand-${brandSlug}-recommended`,
-      key: `brand-${brandSlug}-recommended`,
-      code: `brand_${brandSlug.replace(/-/g, '_')}_recommended`,
-      title: `Trang ${brandName} – Sản phẩm đề xuất`,
-      subtitle: `Thiết bị ${brandName} chính hãng nổi bật trên trang thương hiệu.`,
-      scope: 'brand',
-      targetBrandSlug: brandSlug,
-      mode: 'hybrid',
-      autoRule: 'brand',
-      items: toItems(brandProducts, 8),
-      maxItems: 8,
-      sortOrder: 10 + idx,
-      isEnabled: true,
-      updatedAt: now,
-      updatedBy: 'Hệ thống',
-    });
-  });
 
   return zones;
 }

@@ -1,49 +1,28 @@
 /**
  * @file src/components/catalog/BrandCatalogLanding.tsx
- * @description Displays the brand directory, brand landing page (banner, recommended products, categories, full product grid), or compact brand-category header.
+ * @description Displays the brand directory, brand landing page (banner and brand categories), or compact brand-category header.
  */
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  BadgeCheck,
-  ChevronLeft,
-  ChevronRight,
-  LayoutGrid,
-  Package,
-  PackageSearch,
-  Sparkles,
-} from 'lucide-react';
+import React, { useMemo } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { FEATURED_8_BRANDS } from '../../data/categories';
-import {
-  fetchPublicProductsPage,
-  isZoneScheduleActive,
-  PublicProductsPageResponse,
-  useLiveCatalog,
-} from '../../data/liveCatalog';
-import { CATALOG_MAX_PRICE, getPriceBoundsForRange } from '../../hooks/useStoreState';
-import { FilterState, Product } from '../../types/store';
+import { PUBLIC_IMAGES } from '../../data/imageAssets';
+import { useLiveCatalog } from '../../data/liveCatalog';
+import { Product } from '../../types/store';
 import {
   buildCategoryDirectoryItems,
-  findMergedCategoryBySegment,
   hasBrandMembership,
 } from '../../utils/categoryHierarchy';
-import { normalizeVietnameseText } from '../../utils/formatters';
-import {
-  countActiveFilterCriteria,
-  getActivePowerSourcesList,
-  getActiveSpecsList,
-  getActiveSubCategoriesList,
-  matchesMultiCriteriaFilters,
-} from '../../utils/productFiltering';
 import { getBrandUrl, toSeoSlug } from '../../utils/seoUrls';
-import { BrandLogoMark, getBrandMeta } from '../common/BrandThumb';
+import { BrandLogoMark, BrandTileGraphic, getBrandMeta } from '../common/BrandThumb';
+import { IndustrialPageBanner } from '../common/IndustrialPageBanner';
 import { ProductImage } from '../common/ProductImage';
-import { ProductCard } from './ProductCard';
+import { SectionHeadingBar } from '../common/SectionHeadingBar';
+import { BrandPromoBanner } from './BrandPromoBanner';
+import { BrandSeoArticle } from './BrandSeoArticle';
 
 interface BrandCatalogLandingProps {
   brand?: string;
   selectedCategory?: string | null;
-  compareIds?: string[];
   favoriteIds?: string[];
   extraViewsById?: Record<string, number>;
   onSelectBrand: (brand: string) => void;
@@ -51,7 +30,6 @@ interface BrandCatalogLandingProps {
   onSelectProduct: (product: Product) => void;
   onAddToCart?: (product: Product, quantity: number) => void;
   onBuyNow?: (product: Product, quantity: number) => void;
-  onToggleCompare?: (productId: string) => void;
   onToggleFavorite?: (productId: string) => void;
 }
 
@@ -85,7 +63,6 @@ const BRAND_DESCRIPTIONS: Record<string, string> = {
 };
 
 const BRAND_ALPHABET = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
-const BRAND_PRODUCTS_PER_PAGE = 8;
 
 function getBrandDescription(brand: string): string {
   return (
@@ -100,65 +77,17 @@ function isSafeImageUrl(url?: string): url is string {
   return /^(\/(?!\/)|https?:\/\/)/i.test(trimmed);
 }
 
-function createBrandInitialFilters(brand?: string): FilterState {
-  return {
-    searchQuery: '',
-    categoryId: 'all',
-    subCategory: '',
-    brand: brand || 'all',
-    powerSource: 'all',
-    priceRange: 'all',
-    minPrice: 0,
-    maxPrice: CATALOG_MAX_PRICE,
-    specFilter: '',
-    selectedBrands: brand ? [brand] : [],
-    selectedSubCategories: [],
-    selectedPowerSources: [],
-    selectedSpecs: [],
-    inStockOnly: false,
-    onSaleOnly: false,
-    minRating: undefined,
-    sortBy: 'featured',
-  };
-}
-
 export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
   brand,
   selectedCategory,
-  compareIds = [],
-  favoriteIds = [],
-  extraViewsById = {},
   onSelectBrand,
   onSelectBrandCategory,
   onSelectProduct,
-  onAddToCart,
-  onBuyNow,
-  onToggleCompare,
-  onToggleFavorite,
 }) => {
   const {
     products: liveProducts,
     brands: liveBrands,
-    categories: liveCategories,
-    merchandisingZones,
-    loaded: liveCatalogLoaded,
   } = useLiveCatalog();
-
-  const [brandFilters, setBrandFilters] = useState<FilterState>(() =>
-    createBrandInitialFilters(brand)
-  );
-  const [page, setPage] = useState(1);
-  const [serverBrandPage, setServerBrandPage] = useState<PublicProductsPageResponse | null>(null);
-
-  useEffect(() => {
-    setPage(1);
-    setBrandFilters(createBrandInitialFilters(brand));
-    setServerBrandPage(null);
-  }, [brand, selectedCategory]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [brandFilters]);
 
   const liveBrandBySlug = useMemo(() => {
     const map = new Map<string, (typeof liveBrands)[number]>();
@@ -234,166 +163,20 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
 
   const currentLiveBrand = brand ? liveBrandBySlug.get(toSeoSlug(brand)) : undefined;
 
-  const recommendedBrandProducts = useMemo(() => {
-    if (!brand) return [];
-    const targetSlug = toSeoSlug(brand);
-    const productById = new Map(liveProducts.map((p) => [p.id, p]));
-    const activeBrandZone = merchandisingZones.find(
-      (z) =>
-        z.scope === 'brand' &&
-        isZoneScheduleActive(z) &&
-        toSeoSlug(z.targetBrandSlug || '') === targetSlug
-    );
-    const idPool =
-      activeBrandZone && activeBrandZone.productIds.length > 0
-        ? activeBrandZone.productIds
-        : currentLiveBrand?.recommendedProductIds ?? [];
-
-    const resolved = idPool
-      .map((id) => productById.get(id))
-      .filter((p): p is Product => Boolean(p));
-    if (resolved.length > 0) return resolved.slice(0, 4);
-    return [];
-  }, [brand, currentLiveBrand?.recommendedProductIds, liveProducts, merchandisingZones]);
-
-  const brandSpecGroups = useMemo(() => {
-    const byLabel = new Map<string, { displayLabel: string; counts: Map<string, number> }>();
-    for (const p of brandProducts) {
-      for (const spec of p.specs ?? []) {
-        const label = spec.label?.trim();
-        const value = spec.value?.trim();
-        if (!label || !value || value.length > 42) continue;
-        const key = normalizeVietnameseText(label);
-        let entry = byLabel.get(key);
-        if (!entry) {
-          entry = { displayLabel: label, counts: new Map<string, number>() };
-          byLabel.set(key, entry);
-        }
-        entry.counts.set(value, (entry.counts.get(value) ?? 0) + 1);
-      }
-    }
-    return Array.from(byLabel.values())
-      .map((entry) => ({
-        label: entry.displayLabel,
-        values: Array.from(entry.counts.entries())
-          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-          .slice(0, 6)
-          .map(([value, count]) => ({ value, count })),
-      }))
-      .filter((group) => group.values.length >= 2)
-      .sort((a, b) => {
-        const sumB = b.values.reduce((acc, v) => acc + v.count, 0);
-        const sumA = a.values.reduce((acc, v) => acc + v.count, 0);
-        return sumB - sumA;
-      })
-      .slice(0, 4);
-  }, [brandProducts]);
-
-  const sortedBrandProducts = useMemo(() => {
-    const brandMatchFilters: FilterState = {
-      ...brandFilters,
-      brand: 'all',
-      selectedBrands: [],
-    };
-    const filtered = brandProducts.filter((p) =>
-      matchesMultiCriteriaFilters(p, brandMatchFilters, liveCategories)
-    );
-
-    if (brandFilters.sortBy === 'price-asc') {
-      filtered.sort((a, b) => a.price - b.price);
-    } else if (brandFilters.sortBy === 'price-desc') {
-      filtered.sort((a, b) => b.price - a.price);
-    } else if (brandFilters.sortBy === 'rating') {
-      filtered.sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
-    }
-    return filtered;
-  }, [brandFilters, brandProducts, liveCategories]);
-
-  useEffect(() => {
-    if (!brand || selectedCategory) {
-      setServerBrandPage(null);
-      return;
-    }
-    let cancelled = false;
-    const priceBounds =
-      brandFilters.priceRange === 'custom'
-        ? { minPrice: brandFilters.minPrice, maxPrice: brandFilters.maxPrice }
-        : brandFilters.priceRange === 'under-1m'
-          ? { minPrice: 0, maxPrice: 999999 }
-          : brandFilters.priceRange === '1m-3m'
-            ? { minPrice: 1000000, maxPrice: 3000000 }
-            : brandFilters.priceRange === '3m-6m'
-              ? { minPrice: 3000001, maxPrice: 6000000 }
-              : brandFilters.priceRange === 'over-6m'
-                ? { minPrice: 6000001, maxPrice: undefined }
-                : { minPrice: undefined, maxPrice: undefined };
-
-    const activeSubs = getActiveSubCategoriesList(brandFilters, false);
-    const activePowerSources = getActivePowerSourcesList(brandFilters);
-    const activeSpecs = getActiveSpecsList(brandFilters);
-
-    void fetchPublicProductsPage({
-      brand,
-      subCategory: activeSubs.length > 0 ? activeSubs.join('|') : undefined,
-      powerSource: activePowerSources.length > 0 ? activePowerSources.join('|') : undefined,
-      spec: activeSpecs.length > 0 ? activeSpecs.join('|') : undefined,
-      inStock: brandFilters.inStockOnly ? true : undefined,
-      onSale: brandFilters.onSaleOnly ? true : undefined,
-      minRating:
-        brandFilters.minRating && brandFilters.minRating > 0 ? brandFilters.minRating : undefined,
-      minPrice: priceBounds.minPrice,
-      maxPrice: priceBounds.maxPrice,
-      sort: brandFilters.sortBy,
-      page,
-      limit: BRAND_PRODUCTS_PER_PAGE,
-    }).then((res) => {
-      if (!cancelled && res) setServerBrandPage(res);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [brand, brandFilters, liveCatalogLoaded, page, selectedCategory]);
-
-  const effectiveTotalBrandProducts = serverBrandPage
-    ? serverBrandPage.pagination.total
-    : sortedBrandProducts.length;
-  const totalPages = Math.max(
-    1,
-    serverBrandPage
-      ? serverBrandPage.pagination.totalPages
-      : Math.ceil(sortedBrandProducts.length / BRAND_PRODUCTS_PER_PAGE)
-  );
-  const safePage = Math.min(page, totalPages);
-  const pagedBrandProducts = useMemo(() => {
-    if (serverBrandPage && serverBrandPage.pagination.page === safePage) {
-      return serverBrandPage.items;
-    }
-    const start = (safePage - 1) * BRAND_PRODUCTS_PER_PAGE;
-    return sortedBrandProducts.slice(start, start + BRAND_PRODUCTS_PER_PAGE);
-  }, [safePage, serverBrandPage, sortedBrandProducts]);
-
   if (!brand) {
     return (
-      <section className="mx-auto max-w-[1360px] px-2.5 py-4 sm:px-6 sm:py-8 lg:px-8">
-        <div className="rounded-2xl border border-[#E4E4E7] bg-white p-2.5 sm:p-8">
-          <div className="flex items-start gap-2.5 sm:gap-3">
-            <BadgeCheck className="mt-0.5 sm:mt-1 h-5 w-5 sm:h-6 sm:w-6 shrink-0 text-[#15803D]" aria-hidden="true" />
-            <div>
-              <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#15803D]">
-                GPA (Gia Phúc Ân) Tools
-              </p>
-              <h1 className="mt-1 text-xl font-bold tracking-tight text-[#0A0A0A] sm:text-3xl">
-                Tất cả thương hiệu ủy quyền
-              </h1>
-              <p className="mt-1.5 sm:mt-2 max-w-3xl text-xs sm:text-sm leading-relaxed text-[#52525B]">
-                Lựa chọn sản phẩm chính hãng từ các thương hiệu dụng cụ được GPA Tools phân phối.
-                Nhấn vào thương hiệu để xem các danh mục và sản phẩm thuộc hãng đó.
-              </p>
-            </div>
-          </div>
+      <section className="mx-auto max-w-[1360px] space-y-4 px-2.5 py-4 sm:space-y-5 sm:px-6 sm:py-8 lg:px-8">
+        <IndustrialPageBanner
+          imageUrl={PUBLIC_IMAGES.bannerPageBrands}
+          imageAlt="Hệ thống thương hiệu dụng cụ chính hãng GPA Tools"
+          eyebrow="GPA (Gia Phúc Ân) Tools · Phân phối chính hãng"
+          title="Tất cả thương hiệu ủy quyền"
+          description="Lựa chọn sản phẩm chính hãng từ các thương hiệu dụng cụ hàng đầu. Nhấn vào từng hãng để khám phá danh mục và ưu đãi."
+          accent="amber"
+        />
 
-          <div className="mt-4 sm:mt-6 grid grid-cols-[1.65rem_minmax(0,1fr)] sm:grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-2 sm:gap-3">
+        <div className="rounded-2xl border border-[#E4E4E7] bg-white p-2.5 sm:p-6">
+          <div className="grid grid-cols-[1.65rem_minmax(0,1fr)] sm:grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-2 sm:gap-3">
             <nav
               aria-label="Điều hướng thương hiệu theo chữ cái"
               className="sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col overflow-y-auto no-scrollbar rounded-lg bg-[#F4F4F5] py-1 text-center sm:top-24 sm:max-h-[calc(100vh-7rem)] sm:p-1"
@@ -431,51 +214,22 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
                     <span>{letter}</span>
                     <span className="h-px flex-1 bg-[#E4E4E7]" />
                   </h2>
-                  <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-                    {(brandSections.get(letter) ?? []).map((brandName) => {
-                      const items = productsByBrandSlug.get(toSeoSlug(brandName)) ?? [];
-                      const categoryCount = buildCategoryDirectoryItems(items).length;
-                      const meta = getBrandMeta(brandName);
-                      const liveBrand = liveBrandBySlug.get(toSeoSlug(brandName));
-                      return (
-                        <a
-                          key={brandName}
-                          href={getBrandUrl(brandName)}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            onSelectBrand(brandName);
-                          }}
-                          className="group min-w-0 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-2.5 sm:p-4 text-left transition-colors hover:border-[#DC2626] hover:bg-[#FEF2F2]"
-                        >
-                          <span className="flex items-center gap-2 sm:gap-3">
-                            <span className="shrink-0 sm:hidden">
-                              <BrandLogoMark brand={brandName} size="sm" />
-                            </span>
-                            <span className="hidden shrink-0 sm:inline-flex">
-                              <BrandLogoMark brand={brandName} />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs font-semibold text-[#0A0A0A] group-hover:text-[#DC2626] sm:text-base">
-                                {brandName}
-                              </span>
-                              <span className="block truncate text-[11px] text-[#52525B] sm:text-xs">
-                                {liveBrand?.origin || meta.tagline}
-                              </span>
-                            </span>
-                            <ArrowRight
-                              className="ml-auto hidden h-4 w-4 shrink-0 text-[#A1A1AA] group-hover:text-[#DC2626] sm:block"
-                              aria-hidden="true"
-                            />
-                          </span>
-                          <span className="mt-2 flex items-center gap-1 truncate text-[10.5px] tabular-nums text-[#52525B] sm:mt-3 sm:gap-1.5 sm:text-xs">
-                            <PackageSearch className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                            <span className="truncate">
-                              {categoryCount} danh mục · {items.length} SP
-                            </span>
-                          </span>
-                        </a>
-                      );
-                    })}
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
+                    {(brandSections.get(letter) ?? []).map((brandName) => (
+                      <a
+                        key={brandName}
+                        href={getBrandUrl(brandName)}
+                        aria-label={brandName}
+                        title={brandName}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onSelectBrand(brandName);
+                        }}
+                        className="group flex h-20 items-center justify-center rounded-xl border border-[#E4E4E7] bg-white p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#DC2626] hover:shadow-md sm:h-24 sm:p-4"
+                      >
+                        <BrandTileGraphic brand={brandName} />
+                      </a>
+                    ))}
                   </div>
                 </section>
               ))}
@@ -559,388 +313,227 @@ export const BrandCatalogLanding: React.FC<BrandCatalogLandingProps> = ({
   }
 
   return (
-    <section className="mx-auto min-h-[60vh] max-w-[1360px] px-3 py-4 pb-14 sm:px-6 sm:py-8 md:pb-10 lg:px-8">
-      <div className="rounded-2xl border border-[#E4E4E7] bg-white p-3.5 sm:p-7">
-        <a
-          href="/mua-sam-theo-thuong-hieu"
-          onClick={(e) => {
-            e.preventDefault();
-            onSelectBrand('all');
-          }}
-          className="mb-3 sm:mb-4 inline-block text-xs font-semibold text-[#DC2626] hover:underline"
+    <section className="w-full bg-white pb-16 pt-4 sm:pt-6">
+      <div className="mx-auto max-w-[1360px] px-3 sm:px-6 lg:px-8">
+        {/* Breadcrumb gọn gàng giống mẫu ảnh 4 */}
+        <nav
+          aria-label="Đường dẫn thương hiệu"
+          className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-[#71717A]"
         >
-          ← Tất cả thương hiệu
-        </a>
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              window.history.pushState(null, '', '/');
+              window.dispatchEvent(new PopStateEvent('popstate'));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="hover:text-[#DC2626] transition-colors"
+          >
+            Trang chủ
+          </a>
+          <span aria-hidden="true">›</span>
+          <a
+            href="/mua-sam-theo-thuong-hieu"
+            onClick={(e) => {
+              e.preventDefault();
+              onSelectBrand('all');
+            }}
+            className="hover:text-[#DC2626] transition-colors"
+          >
+            Mua sắm theo thương hiệu
+          </a>
+          <span aria-hidden="true">›</span>
+          <span className="font-semibold text-[#18181B]">{brand}</span>
+        </nav>
 
-        {safeBannerUrl && (
-          <div className="mb-4 sm:mb-5 overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#18181B]">
-            <img
-              src={safeBannerUrl}
-              alt={`Banner thương hiệu ${brand}`}
-              className="h-32 w-full object-cover sm:h-56"
-              loading="eager"
-              referrerPolicy="no-referrer"
-            />
-          </div>
-        )}
-
-        <div className="flex flex-col gap-3 sm:gap-4 border-b border-[#E4E4E7] pb-4 sm:pb-6 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-start gap-3 sm:gap-3.5 sm:items-center min-w-0">
+        {/* Tiêu đề thương hiệu lớn rõ ràng */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 sm:pb-4">
+          <div className="flex items-center gap-3">
             <BrandLogoMark brand={brand} size="md" />
-            <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#52525B]">
-                Thương hiệu chính hãng
-              </p>
-              <h1 className="text-xl font-bold tracking-tight text-[#0A0A0A] sm:text-3xl">
+            <div>
+              <h1 className="text-2xl font-black tracking-tight text-[#0A0A0A] sm:text-4xl">
                 {brand}
               </h1>
-              <p className="mt-1 sm:mt-1.5 max-w-2xl text-xs sm:text-sm leading-relaxed text-[#52525B]">
-                {brandDescription}
+              <p className="text-xs font-medium text-[#52525B] sm:text-[13px]">
+                {brandTagline} · {brandCategories.length} danh mục · {brandProducts.length} sản phẩm
               </p>
-              {brandCollections.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {brandCollections.map((col) => (
-                    <span
-                      key={col}
-                      className="rounded border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-0.5 text-[11px] font-medium text-[#3F3F46]"
-                    >
-                      {col}
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
           </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <span className="rounded-lg bg-[#F4F4F5] px-3 py-1.5 text-xs font-medium text-[#27272A]">
-              {brandTagline}
-            </span>
-            <span className="rounded-lg bg-[#ECFDF5] px-3 py-1.5 text-xs font-semibold tabular-nums text-[#15803D]">
-              {brandCategories.length} danh mục · {brandProducts.length} sản phẩm
-            </span>
-          </div>
+          {brandCollections.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {brandCollections.map((col) => (
+                <span
+                  key={col}
+                  className="rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-0.5 text-[11px] font-medium text-[#3F3F46]"
+                >
+                  {col}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Sản phẩm đề xuất từ thương hiệu (Merchandising Zone hoặc Brand Config) */}
-        {recommendedBrandProducts.length > 0 && (
-          <div className="mt-6 border-b border-[#E4E4E7] pb-6">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-[#DC2626]" aria-hidden="true" />
-                <h2 className="text-lg font-bold text-[#0A0A0A] sm:text-xl">
-                  Sản phẩm đề xuất từ {brand}
-                </h2>
-              </div>
-              <span className="text-xs font-medium text-[#52525B]">
-                Chọn lọc theo hiệu năng & nhu cầu thợ
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-              {recommendedBrandProducts.map((product) => {
-                const baseViews = product.viewCount ?? product.reviewCount * 16 + 340;
-                const liveViews = baseViews + (extraViewsById[product.id] ?? 0);
-                return (
-                  <div key={`rec-${product.id}`} className="min-w-0">
-                    <ProductCard
-                      product={product}
-                      isCompared={compareIds.includes(product.id)}
-                      isFavorite={favoriteIds.includes(product.id)}
-                      viewCount={liveViews}
-                      onViewDetail={onSelectProduct}
-                      onAddToCart={(item, qty) =>
-                        onAddToCart ? onAddToCart(item, qty) : onSelectProduct(item)
-                      }
-                      onBuyNow={(item, qty) =>
-                        onBuyNow ? onBuyNow(item, qty) : onSelectProduct(item)
-                      }
-                      onToggleCompare={onToggleCompare ?? (() => {})}
-                      onToggleFavorite={onToggleFavorite ?? (() => {})}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        {/* Nhiều banner nhỏ xếp chồng nổi bật (tương tự ảnh mẫu 4) */}
+        <div className="space-y-2.5">
+          <BrandPromoBanner
+            brand={brand}
+            products={brandProducts}
+            customBannerUrl={safeBannerUrl}
+            onExploreCategories={() => {
+              document
+                .getElementById('brand-categories-grid')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            onSelectProduct={onSelectProduct}
+          />
 
-        <div className="mt-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <LayoutGrid className="h-5 w-5 text-[#DC2626]" aria-hidden="true" />
-              <h2 className="text-lg font-bold text-[#0A0A0A] sm:text-xl">
-                Danh mục sản phẩm {brand}
-              </h2>
-            </div>
-            <span className="text-xs font-medium text-[#52525B]">
-              Chọn danh mục để lọc nhanh sản phẩm của hãng {brand}
-            </span>
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            <a
+              href="/uu-dai"
+              onClick={(e) => {
+                e.preventDefault();
+                window.history.pushState(null, '', '/uu-dai');
+                window.dispatchEvent(new PopStateEvent('popstate'));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="group relative flex min-h-[88px] items-center justify-between gap-4 overflow-hidden rounded-xl bg-gradient-to-r from-[#8F0A0A] via-[#C81E1E] to-[#DC2626] px-4 py-3 text-white shadow-xs transition-opacity hover:opacity-95 sm:min-h-[98px] sm:px-6"
+            >
+              <div className="relative z-10 min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#FEE2E2]">
+                  Ưu đãi &amp; Combo {brand}
+                </p>
+                <p className="mt-0.5 font-['Barlow_Condensed','Plus_Jakarta_Sans',sans-serif] text-xl font-extrabold uppercase leading-tight tracking-wide text-white sm:text-2xl">
+                  Giảm sâu khi mua trọn bộ máy &amp; pin sạc
+                </p>
+                <p className="mt-0.5 text-[11px] text-white/90 sm:text-xs">
+                  Áp dụng chiết khấu trực tiếp cho xưởng và đội thi công
+                </p>
+              </div>
+              <span className="relative z-10 shrink-0 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wide text-[#B91C1C] transition-transform group-hover:scale-105">
+                Xem ưu đãi
+              </span>
+            </a>
+
+            <a
+              href="/bao-gia"
+              onClick={(e) => {
+                e.preventDefault();
+                window.history.pushState(null, '', '/bao-gia');
+                window.dispatchEvent(new PopStateEvent('popstate'));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="group relative flex min-h-[88px] items-center justify-between gap-4 overflow-hidden rounded-xl bg-gradient-to-r from-[#111113] via-[#27272A] to-[#18181B] px-4 py-3 text-white shadow-xs transition-opacity hover:opacity-95 sm:min-h-[98px] sm:px-6"
+            >
+              <div className="relative z-10 min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#FDE047]">
+                  Hỗ trợ nhà máy &amp; xuất VAT
+                </p>
+                <p className="mt-0.5 font-['Barlow_Condensed','Plus_Jakarta_Sans',sans-serif] text-xl font-extrabold uppercase leading-tight tracking-wide text-white sm:text-2xl">
+                  Báo giá sỉ {brand} nhanh qua Email &amp; Zalo
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#D4D4D8] sm:text-xs">
+                  Xuất hóa đơn VAT đầy đủ · Giao hàng nhanh toàn quốc
+                </p>
+              </div>
+              <span className="relative z-10 shrink-0 rounded-full bg-[#DC2626] px-3.5 py-1.5 text-[11px] font-black uppercase tracking-wide text-white transition-transform group-hover:scale-105">
+                Nhận báo giá
+              </span>
+            </a>
           </div>
+
+          <a
+            href="/catalogue"
+            onClick={(e) => {
+              e.preventDefault();
+              window.history.pushState(null, '', '/catalogue');
+              window.dispatchEvent(new PopStateEvent('popstate'));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="group flex flex-col justify-between gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#0F172A] px-4 py-3 text-white sm:flex-row sm:items-center sm:px-6 sm:py-3.5"
+          >
+            <div className="min-w-0">
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#FCA5A5]">
+                Catalogue kỹ thuật · 100% chính hãng
+              </span>
+              <p className="mt-0.5 text-sm font-bold text-white sm:text-base">
+                Tra cứu thông số, phụ kiện và vật tư thay thế chính hãng của {brand}
+              </p>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-xs font-bold text-white transition-colors group-hover:bg-white group-hover:text-[#0A0A0A] sm:self-auto">
+              <span>Mở Catalogue</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </a>
+        </div>
+
+        {/* Bài viết ngắn giới thiệu về thương hiệu ngay dưới cụm banner (tương tự ảnh mẫu 4) */}
+        <div className="mt-5 max-w-5xl space-y-2.5 text-[14.5px] leading-relaxed text-[#27272A] sm:mt-6 sm:text-[15px]">
+          <p>{brandDescription}</p>
+          <p>
+            Tại <strong>GPA (Gia Phúc Ân) Tools</strong>, toàn bộ thiết bị và phụ kiện{' '}
+            <strong>{brand}</strong> đều cam kết 100% chính hãng, đầy đủ tem bảo hành, hỗ trợ xuất
+            hóa đơn VAT cho công ty và nhà máy, đồng thời tư vấn chọn đúng công suất phù hợp với
+            nhu cầu thi công thực tế.
+          </p>
+        </div>
+
+        {/* Danh mục sản phẩm của hãng — BỎ hoàn toàn ô vuông bao quanh, hòa vào nền web (tương tự ảnh mẫu 3) */}
+        <div id="brand-categories-grid" className="mt-10 scroll-mt-24 sm:mt-12">
+          <SectionHeadingBar
+            title={`Danh mục sản phẩm ${brand}`}
+            showRule={false}
+            className="mb-6 sm:mb-8"
+          />
 
           {brandCategories.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-8 text-center text-sm text-[#52525B]">
+            <div className="py-10 text-center text-sm text-[#52525B]">
               Hiện chưa có danh mục sản phẩm nào cho thương hiệu {brand}.
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 xl:grid-cols-8">
               {brandCategories.map(
-                ({ subCategory, productCount, representativeProduct, visualKind, thumbnailUrl }) => {
-                  const parentCategory = representativeProduct?.categoryId
-                    ? findMergedCategoryBySegment(
-                        representativeProduct.categoryId,
-                        liveCategories,
-                        liveCatalogLoaded
-                      )?.name
-                    : undefined;
-                  return (
-                    <a
-                      key={subCategory}
-                      href={getBrandUrl(brand, subCategory)}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onSelectBrandCategory?.(brand, subCategory);
-                      }}
-                      className="group flex min-w-0 flex-col rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-2.5 sm:p-3.5 text-left transition-all hover:border-[#DC2626] hover:bg-white hover:shadow-sm"
-                    >
-                      <div className="aspect-[4/3] w-full overflow-hidden rounded-lg border border-[#F4F4F5] bg-white p-2">
-                        <ProductImage
-                          src={thumbnailUrl ?? representativeProduct?.imageUrl}
-                          alt={`${brand} ${subCategory}`}
-                          visualKind={representativeProduct?.visualKind ?? visualKind ?? 'drill'}
-                          brand={brand}
-                          loading="lazy"
-                          className="h-full w-full transition-transform duration-200 group-hover:scale-105"
-                        />
-                      </div>
-                      {parentCategory && (
-                        <span className="mt-2.5 truncate text-[11px] font-medium text-[#71717A]">
-                          {parentCategory}
-                        </span>
-                      )}
-                      <span className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-[#0A0A0A] group-hover:text-[#DC2626]">
-                        {subCategory}
-                      </span>
-                      <div className="mt-auto flex items-center justify-between gap-2 pt-2.5 text-xs">
-                        <span className="font-medium tabular-nums text-[#52525B]">
-                          {productCount} sản phẩm
-                        </span>
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#DC2626]">
-                          <span>Xem</span>
-                          <ArrowRight
-                            className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </div>
-                    </a>
-                  );
-                }
+                ({ subCategory, productCount, representativeProduct, visualKind, thumbnailUrl }) => (
+                  <a
+                    key={subCategory}
+                    href={getBrandUrl(brand, subCategory)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onSelectBrandCategory?.(brand, subCategory);
+                    }}
+                    className="group flex min-w-0 flex-col items-center text-center"
+                  >
+                    <div className="flex aspect-square w-full max-w-[132px] items-center justify-center bg-transparent p-1">
+                      <ProductImage
+                        src={thumbnailUrl ?? representativeProduct?.imageUrl}
+                        alt={`${brand} ${subCategory}`}
+                        visualKind={representativeProduct?.visualKind ?? visualKind ?? 'drill'}
+                        surface="transparent"
+                        loading="lazy"
+                        compact
+                        className="h-full w-full transition-transform duration-200 group-hover:scale-105"
+                      />
+                    </div>
+                    <span className="mt-2 line-clamp-2 text-[12.5px] font-semibold leading-snug text-[#18181B] transition-colors group-hover:text-[#DC2626] sm:text-[13px]">
+                      {subCategory} <span className="font-normal text-[#71717A] tabular-nums">({productCount})</span>
+                    </span>
+                  </a>
+                )
               )}
             </div>
           )}
         </div>
 
-        {/* Toàn bộ sản phẩm liên kết thương hiệu từ Product Master duy nhất */}
-        {brandProducts.length > 0 && (
-          <div className="mt-8 border-t border-[#E4E4E7] pt-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Package className="h-5 w-5 text-[#DC2626]" aria-hidden="true" />
-                <h2 className="text-lg font-bold text-[#0A0A0A] sm:text-xl">
-                  Tất cả sản phẩm {brand}{' '}
-                  <span className="font-mono text-sm font-semibold tabular-nums text-[#52525B]">
-                    ({effectiveTotalBrandProducts})
-                  </span>
-                </h2>
-              </div>
-
-              {(() => {
-                const activeBrandFilterCount = countActiveFilterCriteria(brandFilters, {
-                  ignoreSingleBrand: true,
-                  maxPriceLimit: CATALOG_MAX_PRICE,
-                });
-                const selectedBrandSubs = getActiveSubCategoriesList(brandFilters, false);
-                const selectedBrandSpecs = getActiveSpecsList(brandFilters);
-                const singleSubSelectValue =
-                  selectedBrandSubs.length === 1 ? selectedBrandSubs[0] : 'all';
-                const singleSpecSelectValue =
-                  selectedBrandSpecs.length === 1 ? selectedBrandSpecs[0] : '';
-
-                return (
-                  <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-                    {brandCategories.length > 1 && (
-                      <select
-                        aria-label={`Lọc danh mục của ${brand}`}
-                        value={singleSubSelectValue}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setBrandFilters((prev) => ({
-                            ...prev,
-                            subCategory: val === 'all' ? '' : val,
-                            selectedSubCategories: val === 'all' ? [] : [val],
-                          }));
-                        }}
-                        className="h-9 w-full min-w-0 sm:w-auto rounded-lg border border-[#D4D4D8] bg-white px-2.5 text-xs font-semibold text-[#18181B] focus:border-[#DC2626] focus:outline-none"
-                      >
-                        <option value="all">Tất cả danh mục</option>
-                        {brandCategories.map((c) => (
-                          <option key={c.subCategory} value={c.subCategory}>
-                            {c.subCategory} ({c.productCount})
-                          </option>
-                        ))}
-                      </select>
-                    )}
-
-                    <select
-                      aria-label="Lọc khoảng giá"
-                      value={brandFilters.priceRange === 'custom' ? 'all' : brandFilters.priceRange}
-                      onChange={(e) => {
-                        const val = e.target.value as FilterState['priceRange'];
-                        const bounds = getPriceBoundsForRange(val);
-                        setBrandFilters((prev) => ({
-                          ...prev,
-                          priceRange: val,
-                          minPrice: bounds.minPrice,
-                          maxPrice: bounds.maxPrice,
-                        }));
-                      }}
-                      className="h-9 w-full min-w-0 sm:w-auto rounded-lg border border-[#D4D4D8] bg-white px-2.5 text-xs font-semibold text-[#18181B] focus:border-[#DC2626] focus:outline-none"
-                    >
-                      <option value="all">Tất cả mức giá</option>
-                      <option value="under-1m">Dưới 1 triệu</option>
-                      <option value="1m-3m">1 – 3 triệu</option>
-                      <option value="3m-6m">3 – 6 triệu</option>
-                      <option value="over-6m">Trên 6 triệu</option>
-                    </select>
-
-                    {(serverBrandPage?.facets.specs?.length || brandSpecGroups.length) > 0 && (
-                      <select
-                        aria-label="Lọc thông số kỹ thuật"
-                        value={singleSpecSelectValue}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setBrandFilters((prev) => ({
-                            ...prev,
-                            specFilter: val,
-                            selectedSpecs: val ? [val] : [],
-                          }));
-                        }}
-                        className="h-9 w-full min-w-0 sm:w-auto sm:max-w-[210px] rounded-lg border border-[#D4D4D8] bg-white px-2.5 text-xs font-semibold text-[#18181B] focus:border-[#DC2626] focus:outline-none"
-                      >
-                        <option value="">Thông số kỹ thuật: Tất cả</option>
-                        {(serverBrandPage?.facets.specs?.length
-                          ? serverBrandPage.facets.specs
-                          : brandSpecGroups
-                        ).map((group) => (
-                          <optgroup key={group.label} label={group.label}>
-                            {group.values.map((item) => {
-                              const token = `${group.label}:${item.value}`;
-                              return (
-                                <option key={token} value={token}>
-                                  {group.label}: {item.value} ({item.count})
-                                </option>
-                              );
-                            })}
-                          </optgroup>
-                        ))}
-                      </select>
-                    )}
-
-                    {/* Sắp xếp sản phẩm */}
-                    <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-                      <select
-                        id="brand-sort"
-                        aria-label="Sắp xếp sản phẩm"
-                        value={brandFilters.sortBy}
-                        onChange={(e) => {
-                          const nextSort = e.target.value as FilterState['sortBy'];
-                          setBrandFilters((prev) => ({ ...prev, sortBy: nextSort }));
-                        }}
-                        className="h-9 min-w-0 flex-1 sm:flex-initial rounded-lg border border-[#D4D4D8] bg-white px-2.5 text-xs font-semibold text-[#18181B] focus:border-[#DC2626] focus:outline-none"
-                      >
-                        <option value="featured">Sắp xếp: Nổi bật</option>
-                        <option value="price-asc">Giá thấp đến cao</option>
-                        <option value="price-desc">Giá cao đến thấp</option>
-                        <option value="rating">Đánh giá cao nhất</option>
-                      </select>
-                    </div>
-
-                    {activeBrandFilterCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setBrandFilters(createBrandInitialFilters(brand))}
-                        className="h-9 w-full sm:w-auto whitespace-nowrap rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 text-xs font-semibold text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
-                      >
-                        Xóa lọc
-                      </button>
-                    )}
-                  </div>
-                );
-              })()}
-            </div>
-
-            {pagedBrandProducts.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FAFAFA] p-8 text-center text-sm text-[#52525B]">
-                Chưa có sản phẩm {brand} khớp với điều kiện lọc hiện tại.
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-              {pagedBrandProducts.map((product) => {
-                const baseViews = product.viewCount ?? product.reviewCount * 16 + 340;
-                const liveViews = baseViews + (extraViewsById[product.id] ?? 0);
-                return (
-                  <div key={product.id} className="min-w-0">
-                    <ProductCard
-                      product={product}
-                      isCompared={compareIds.includes(product.id)}
-                      isFavorite={favoriteIds.includes(product.id)}
-                      viewCount={liveViews}
-                      onViewDetail={onSelectProduct}
-                      onAddToCart={(item, qty) =>
-                        onAddToCart ? onAddToCart(item, qty) : onSelectProduct(item)
-                      }
-                      onBuyNow={(item, qty) =>
-                        onBuyNow ? onBuyNow(item, qty) : onSelectProduct(item)
-                      }
-                      onToggleCompare={onToggleCompare ?? (() => {})}
-                      onToggleFavorite={onToggleFavorite ?? (() => {})}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-            )}
-
-            {totalPages > 1 && (
-              <nav
-                aria-label={`Phân trang sản phẩm ${brand}`}
-                className="mt-6 flex items-center justify-center gap-2"
-              >
-                <button
-                  type="button"
-                  onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                  disabled={safePage <= 1}
-                  aria-label="Trang trước"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#DC2626] hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <span className="px-2 font-mono text-xs font-semibold tabular-nums text-[#3F3F46]">
-                  Trang {safePage} / {totalPages}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
-                  disabled={safePage >= totalPages}
-                  aria-label="Trang tiếp theo"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#DC2626] hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </nav>
-            )}
-          </div>
-        )}
+        {/* Bài viết dài chuẩn SEO + FAQ + JSON-LD Schema bên dưới danh mục sản phẩm của hãng */}
+        <BrandSeoArticle
+          brand={brand}
+          brandOrigin={brandTagline}
+          categories={brandCategories.map((c) => ({
+            subCategory: c.subCategory,
+            productCount: c.productCount,
+          }))}
+          onSelectBrandCategory={onSelectBrandCategory}
+        />
       </div>
     </section>
   );

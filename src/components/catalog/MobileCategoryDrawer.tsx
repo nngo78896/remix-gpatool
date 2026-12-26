@@ -379,7 +379,7 @@ export const MobileCategoryDrawer: React.FC<MobileCategoryDrawerProps> = ({
                       </>
                     )}
 
-                    <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-white/85 p-1 shadow-2xs">
+                    <span className="flex h-10 w-10 items-center justify-center overflow-hidden bg-transparent p-0.5">
                       {category.id === 'mua-sam-theo-thuong-hieu' ? (
                         <GpaLogoMark logoSrc={liveSettings?.logoUrl} className="h-7 w-7" />
                       ) : thumbUrl ? (
@@ -387,7 +387,7 @@ export const MobileCategoryDrawer: React.FC<MobileCategoryDrawerProps> = ({
                           src={thumbUrl}
                           alt=""
                           visualKind={category.visualKind}
-                          surface="white"
+                          surface="transparent"
                           compact
                           className="h-full w-full"
                         />
@@ -655,12 +655,12 @@ export const MobileCategoryDrawer: React.FC<MobileCategoryDrawerProps> = ({
                             </span>
                           )}
                           {itemImageUrl && (
-                            <span className="h-6 w-6 shrink-0 overflow-hidden rounded border border-[#E4E4E7] bg-[#FAFAFA] p-0.5">
+                            <span className="h-6 w-6 shrink-0 overflow-hidden bg-transparent">
                               <ProductImage
                                 src={itemImageUrl}
                                 alt=""
                                 visualKind={item.visualKind ?? activeCategory.visualKind}
-                                surface="white"
+                                surface="transparent"
                                 compact
                                 className="h-full w-full"
                               />

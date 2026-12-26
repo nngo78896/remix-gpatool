@@ -109,6 +109,74 @@ export const StatusBadge: React.FC<{
   </span>
 );
 
+export const ToggleSwitch: React.FC<{
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  disabled?: boolean;
+  size?: 'sm' | 'md';
+  label?: string;
+  ariaLabel?: string;
+  title?: string;
+  className?: string;
+}> = ({
+  checked,
+  onChange,
+  disabled = false,
+  size = 'sm',
+  label,
+  ariaLabel,
+  title,
+  className = '',
+}) => {
+  const trackCls = size === 'sm' ? 'h-5 w-9' : 'h-6 w-11';
+  const knobCls = size === 'sm' ? 'h-3.5 w-3.5' : 'h-4.5 w-4.5';
+  const translateCls =
+    size === 'sm'
+      ? checked
+        ? 'translate-x-[18px]'
+        : 'translate-x-[3px]'
+      : checked
+        ? 'translate-x-[22px]'
+        : 'translate-x-[3px]';
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel || label || (checked ? 'Đang bật hiển thị' : 'Đang tắt hiển thị')}
+      title={title || (checked ? 'Nhấn để tắt' : 'Nhấn để bật')}
+      disabled={disabled}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!disabled) onChange(!checked);
+      }}
+      className={`inline-flex items-center gap-2 shrink-0 select-none ${
+        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+      } ${className}`}
+    >
+      <span
+        className={`relative inline-flex shrink-0 items-center rounded-full transition-colors duration-200 ${trackCls} ${
+          checked ? 'bg-[#16A34A]' : 'bg-[#CBD5E1]'
+        }`}
+      >
+        <span
+          className={`inline-block transform rounded-full bg-white shadow-xs transition-transform duration-200 ${knobCls} ${translateCls}`}
+        />
+      </span>
+      {label && (
+        <span
+          className={`text-[11px] font-semibold whitespace-nowrap ${
+            checked ? 'text-[#15803D]' : 'text-[#64748B]'
+          }`}
+        >
+          {label}
+        </span>
+      )}
+    </button>
+  );
+};
+
 export const FormField: React.FC<{
   label: string;
   required?: boolean;

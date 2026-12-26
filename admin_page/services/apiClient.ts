@@ -95,6 +95,64 @@ export async function adminFetch<T>(
   return data as T;
 }
 
+export async function adminUploadBinary<T>(
+  endpoint: string,
+  file: File,
+  options: {
+    mimeType: string;
+    onProgress?: (percent: number) => void;
+  }
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `/api/admin${endpoint}`, true);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('Content-Type', options.mimeType);
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    xhr.setRequestHeader('X-Upload-Filename', encodeURIComponent(file.name));
+    if (inMemoryAuthToken) {
+      xhr.setRequestHeader('Authorization', `Bearer ${inMemoryAuthToken}`);
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && options.onProgress) {
+        const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
+        options.onProgress(pct);
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new ApiRequestError('Lỗi kết nối khi tải tệp lên máy chủ.', 0));
+    };
+
+    xhr.onload = () => {
+      let data: unknown = {};
+      try {
+        data = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+      } catch {
+        data = {};
+      }
+
+      if (xhr.status < 200 || xhr.status >= 300) {
+        const msg =
+          typeof data === 'object' &&
+          data !== null &&
+          'error' in data &&
+          typeof (data as { error: unknown }).error === 'string'
+            ? (data as { error: string }).error
+            : `Lỗi máy chủ (${xhr.status})`;
+        reject(new ApiRequestError(msg, xhr.status));
+        return;
+      }
+
+      broadcastCatalogSync();
+      resolve(data as T);
+    };
+
+    xhr.send(file);
+  });
+}
+
 export async function adminV1Fetch<T, M = Record<string, unknown>>(
   endpoint: string,
   options: {

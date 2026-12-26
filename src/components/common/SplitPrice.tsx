@@ -32,9 +32,9 @@ const SIZE_STYLES: Record<SplitPriceSize, { main: string; sup: string; unit: str
     unit: 'ml-[2px] text-base font-extrabold leading-none sm:text-[18px]',
   },
   lg: {
-    main: 'text-[17px] font-extrabold leading-none tracking-tight sm:text-[21px]',
-    sup: 'ml-0.5 pt-[1px] text-[10.5px] font-bold leading-none sm:pt-[2px] sm:text-[11.5px]',
-    unit: 'ml-[2px] text-[17px] font-extrabold leading-none sm:text-[21px]',
+    main: 'text-[20px] font-extrabold leading-none tracking-tight sm:text-[24px]',
+    sup: 'ml-0.5 pt-[1px] text-[11px] font-bold leading-none sm:pt-[2px] sm:text-[12.5px]',
+    unit: 'ml-[2px] text-[20px] font-extrabold leading-none sm:text-[24px]',
   },
   pdp: {
     main: 'text-[28px] font-extrabold leading-none tracking-tight sm:text-[32px] lg:text-[34px]',

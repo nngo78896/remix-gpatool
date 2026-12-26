@@ -14,23 +14,27 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
-  BellRing,
+  BookOpen,
+  Building2,
+  ChevronRight,
+  Clock,
+  FileCheck2,
   Flame,
-  GitCompareArrows,
-  Heart,
+  Home,
   Layers,
   LayoutGrid,
+  Mail,
   MapPin,
   Menu,
+  Newspaper,
   PackageSearch,
+  Phone,
   PhoneCall,
+  PlayCircle,
   Search,
   ShieldCheck,
   ShoppingCart,
   Store,
-  ThumbsUp,
-  Truck,
   X,
 } from 'lucide-react';
 import { FEATURED_8_BRANDS } from '../../data/categories';
@@ -53,8 +57,6 @@ import { SplitPrice } from '../common/SplitPrice';
 interface HeaderProps {
   totalCartItems: number;
   cartSubtotal: number;
-  compareCount: number;
-  favoriteCount: number;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onSearchSubmit: (q: string) => void;
@@ -62,12 +64,12 @@ interface HeaderProps {
   onSelectCategory: (categoryId: string) => void;
   onSelectBrand: (brand: string) => void;
   onOpenCart: () => void;
-  onOpenOrderLookup: () => void;
   onGoHome: () => void;
-  onOpenCompare: () => void;
-  onOpenFavorites: () => void;
+  onOpenGuides: () => void;
   onOpenAdvisor: () => void;
-  onOpenWarranty: () => void;
+  onOpenCatalogue: () => void;
+  onOpenStoreLocations: () => void;
+  onOpenNews: () => void;
   onNavigateSection: (sectionId: string) => void;
   onQuickDeals: () => void;
 }
@@ -202,8 +204,6 @@ export const GpaHeaderWordmark: React.FC<{ className?: string }> = ({
 export const Header: React.FC<HeaderProps> = ({
   totalCartItems,
   cartSubtotal,
-  compareCount,
-  favoriteCount,
   searchQuery,
   onSearchChange,
   onSearchSubmit,
@@ -211,12 +211,12 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectCategory,
   onSelectBrand,
   onOpenCart,
-  onOpenOrderLookup,
   onGoHome,
-  onOpenCompare,
-  onOpenFavorites,
+  onOpenGuides,
   onOpenAdvisor,
-  onOpenWarranty,
+  onOpenCatalogue,
+  onOpenStoreLocations,
+  onOpenNews,
   onNavigateSection,
   onQuickDeals,
 }) => {
@@ -224,15 +224,14 @@ export const Header: React.FC<HeaderProps> = ({
     products: liveProducts,
     categories: liveCategories,
     brands: liveBrands,
-    contentBlocks: liveContentBlocks,
-    settings: liveSettings,
     loaded: liveCatalogLoaded,
   } = useLiveCatalog();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [showPromoStrip, setShowPromoStrip] = useState(true);
+  const [hotlineOpen, setHotlineOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
 
   const searchWrapperRef = useRef<HTMLDivElement | null>(null);
+  const hotlineWrapperRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -442,10 +441,17 @@ export const Header: React.FC<HeaderProps> = ({
       ) {
         setSearchFocused(false);
       }
+      if (
+        hotlineWrapperRef.current &&
+        !hotlineWrapperRef.current.contains(event.target as Node)
+      ) {
+        setHotlineOpen(false);
+      }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setSearchFocused(false);
+        setHotlineOpen(false);
       }
     };
 
@@ -468,109 +474,16 @@ export const Header: React.FC<HeaderProps> = ({
     onSearchSubmit(searchQuery);
   };
 
-  const headerBlock = liveContentBlocks.find((b) => b.type === 'header');
-  const shouldShowPromoStrip =
-    showPromoStrip && (!liveCatalogLoaded || Boolean(headerBlock));
-  const hotlineDisplay = liveSettings?.hotline || liveSettings?.phone || '1800-6868';
-  const freeShipText = liveSettings?.freeShippingThreshold
-    ? formatVND(liveSettings.freeShippingThreshold)
-    : '1.500.000₫';
-
   return (
     <>
-      {/* 0. Thanh Promo Banner thông báo nhỏ gọn phía trên Header */}
-      {shouldShowPromoStrip && (
-        <div
-          role="region"
-          aria-label="Khuyến mãi chớp nhoáng và miễn phí vận chuyển"
-          className="border-b border-[#FECACA] bg-[#FEF2F2] text-[#7F1D1D]"
-        >
-          <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-2 px-3 py-1 text-[11px] sm:px-6 sm:py-1.5 sm:text-xs lg:px-8">
-            <div className="flex flex-1 flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center font-medium sm:gap-x-3">
-              <span className="inline-flex items-center gap-1 font-bold text-[#DC2626] sm:gap-1.5">
-                <Flame className="h-3 w-3 shrink-0 fill-[#DC2626] text-[#DC2626] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                <span>{headerBlock?.title && headerBlock.title !== 'Thanh thông báo Flash Sale đầu trang' ? headerBlock.title : 'FLASH SALE HÔM NAY:'}</span>
-              </span>
-              <span>
-                {headerBlock?.bodyText ? (
-                  headerBlock.bodyText
-                ) : (
-                  <>
-                    Giảm đến <strong className="font-bold text-[#0A0A0A]">20%</strong> bộ máy dùng Pin &
-                    <strong className="ml-1 font-bold text-[#0A0A0A]">Miễn phí vận chuyển</strong> toàn quốc đơn từ {freeShipText}
-                  </>
-                )}
-              </span>
-              <button
-                type="button"
-                onClick={onQuickDeals}
-                className="inline-flex items-center gap-1 rounded bg-[#DC2626] px-2 py-0.5 text-[10px] font-bold text-white hover:bg-[#B91C1C] transition-colors cursor-pointer sm:text-[11px]"
-              >
-                <span>{headerBlock?.ctaLabel || 'Xem ưu đãi'}</span>
-                <ArrowRight className="h-3 w-3" aria-hidden="true" />
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowPromoStrip(false)}
-              aria-label="Đóng thanh thông báo khuyến mãi"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#991B1B] hover:bg-[#FEE2E2] cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
+      {/* 1. Dải nền đỏ trơn trên cùng */}
+      <div aria-hidden="true" className="h-2.5 bg-[#CC0000] sm:h-3" />
 
-      {/* 1. Thanh thông báo cam kết trên cùng (nền đen #141414, icon nét trắng + chữ trắng căn giữa) */}
-      <div className="bg-[#141414] text-white border-b border-[#27272A]">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-start lg:justify-center gap-4 sm:gap-6 xl:gap-9 overflow-x-auto px-3 py-1.5 text-[11px] font-semibold sm:px-6 sm:py-2 sm:text-xs lg:px-8 no-scrollbar">
-          <div className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
-            <ShieldCheck className="h-4 w-4 text-white" strokeWidth={1.8} aria-hidden="true" />
-            <span>100% Chính hãng GPA Tools</span>
-          </div>
-
-          <div className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
-            <Truck className="h-4 w-4 text-white" strokeWidth={1.8} aria-hidden="true" />
-            <span>Giao hàng toàn quốc</span>
-          </div>
-
-          <div className="hidden sm:inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
-            <Store className="h-4 w-4 text-white" strokeWidth={1.8} aria-hidden="true" />
-            <span>Bảo hành 63 tỉnh thành</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onNavigateSection('showrooms')}
-            aria-label="Tìm cửa hàng gần bạn"
-            className="hidden md:inline-flex shrink-0 items-center gap-2 whitespace-nowrap hover:text-[#FCA5A5] transition-colors cursor-pointer"
-          >
-            <MapPin className="h-4 w-4 text-white" strokeWidth={1.8} aria-hidden="true" />
-            <span>Cửa hàng gần bạn</span>
-          </button>
-
-          <div className="hidden lg:inline-flex shrink-0 items-center gap-2 whitespace-nowrap">
-            <ThumbsUp className="h-4 w-4 text-white" strokeWidth={1.8} aria-hidden="true" />
-            <span>Giá tốt mỗi ngày</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={onOpenWarranty}
-            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap hover:text-[#FCA5A5] transition-colors cursor-pointer"
-          >
-            <BellRing className="h-4 w-4 text-white" strokeWidth={1.8} aria-hidden="true" />
-            <span>Tra cứu bảo hành</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Thanh Header chính màu đỏ (#CC0000) + Thanh menu đen phía dưới (cố định khi cuộn) */}
+      {/* 2. Thanh Header chính màu đỏ (#CC0000) + Thanh điều hướng phụ phía dưới (cố định khi cuộn) */}
       <header className="sticky top-0 z-40 shadow-md">
         <div className="bg-[#CC0000] text-white">
-          <div className="mx-auto flex min-h-[58px] max-w-[1360px] flex-wrap items-center justify-between gap-x-1.5 gap-y-1.5 px-2.5 py-1.5 sm:gap-3 sm:px-6 lg:min-h-[88px] lg:flex-nowrap lg:gap-5 lg:px-8">
-            {/* Trái: Logo tròn bánh răng không nền trắng cỡ lớn sắc nét + tiêu đề chính GPA TOOLS® và tiêu đề phụ GIA PHÚC ÂN */}
+          <div className="mx-auto flex min-h-[58px] max-w-[1360px] flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-2.5 py-1.5 sm:gap-3 sm:px-6 lg:min-h-[80px] lg:flex-nowrap lg:gap-5 lg:px-8">
+            {/* Trái: Tên thương hiệu GPA TOOLS® (đã ẩn logo tròn) */}
             <a
               href="#top"
               onClick={(e) => {
@@ -578,13 +491,8 @@ export const Header: React.FC<HeaderProps> = ({
                 onGoHome();
               }}
               aria-label="Trang chủ GPA Tools — Gia Phúc Ân"
-              className="group inline-flex shrink-0 items-center gap-1.5 min-[420px]:gap-2 sm:gap-2.5"
+              className="group inline-flex shrink-0 items-center transition-opacity hover:opacity-90"
             >
-              <GpaLogoMark
-                variant="onRed"
-                logoSrc={liveSettings?.logoUrl}
-                className="h-10 w-10 shrink-0 transition-transform duration-200 group-hover:scale-[1.03] min-[420px]:h-12 min-[420px]:w-12 sm:h-[70px] sm:w-[70px] lg:h-[84px] lg:w-[84px]"
-              />
               <GpaHeaderWordmark />
             </a>
 
@@ -802,9 +710,9 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </div>
 
-            {/* Phải: Giỏ hàng (xe đẩy trên, tổng tiền dưới) + Tra cứu đơn hàng + Menu di động */}
-            <div className="order-2 flex shrink-0 items-center gap-0.5 sm:gap-3 lg:order-3">
-              {/* Nút Giỏ hàng kiểu stacked icon + tổng tiền giống ảnh mẫu */}
+            {/* Phải: Giỏ hàng + Hotline (hover/click hiện thông tin) + Menu di động */}
+            <div className="order-2 flex shrink-0 items-center gap-1 sm:gap-3 lg:order-3">
+              {/* Nút Giỏ hàng kiểu stacked icon + tổng tiền */}
               <button
                 type="button"
                 onClick={onOpenCart}
@@ -824,162 +732,250 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => handleLinkClick(onOpenOrderLookup)}
-                aria-label="Tra cứu đơn hàng"
-                title="Tra cứu đơn hàng"
-                className="inline-flex min-h-[36px] min-w-[32px] flex-col items-center justify-center rounded px-1 py-1 text-white transition-colors hover:bg-black/15 cursor-pointer sm:min-h-[44px] sm:min-w-[44px] sm:px-2.5 lg:flex-row lg:gap-1.5"
+              {/* Hotline kế bên giỏ hàng — trỏ chuột hoặc chạm để xem khung thông tin liên hệ */}
+              <div
+                ref={hotlineWrapperRef}
+                onMouseEnter={() => setHotlineOpen(true)}
+                onMouseLeave={() => setHotlineOpen(false)}
+                className="relative"
               >
-                <PackageSearch className="h-4.5 w-4.5 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
-                <span className="hidden text-[11px] font-semibold leading-none lg:inline">Tra cứu đơn hàng</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setHotlineOpen((prev) => !prev)}
+                  aria-expanded={hotlineOpen}
+                  aria-label="Xem thông tin Hotline liên hệ GPA Tools"
+                  className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded px-1.5 py-1 text-white transition-colors hover:bg-black/15 cursor-pointer sm:min-h-[44px] sm:px-2.5"
+                >
+                  <PhoneCall className="h-4.5 w-4.5 shrink-0 fill-white/15 sm:h-5 sm:w-5" aria-hidden="true" />
+                  <span className="hidden text-sm font-semibold sm:inline">Hotline</span>
+                </button>
 
-              {/* Nút Menu trên Mobile / Tablet */}
+                {hotlineOpen && (
+                  <div className="absolute right-0 top-full z-50 w-[min(300px,88vw)] pt-2">
+                    <div className="rounded-lg border border-[#D4D4D8] bg-[#F4F4F5] p-3.5 text-[#18181B] shadow-[0_14px_34px_rgba(10,10,10,0.22)]">
+                      <ul className="space-y-2.5 text-[13.5px]">
+                        <li className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 font-medium text-[#27272A]">
+                            <Phone className="h-4 w-4 shrink-0 fill-[#3F3F46] text-[#3F3F46]" aria-hidden="true" />
+                            <span>Hotline 1:</span>
+                          </span>
+                          <a
+                            href="tel:0898666618"
+                            className="font-mono font-extrabold text-[#B91C1C] hover:underline tabular-nums"
+                          >
+                            0898.6666.18
+                          </a>
+                        </li>
+                        <li className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 font-medium text-[#27272A]">
+                            <Phone className="h-4 w-4 shrink-0 fill-[#3F3F46] text-[#3F3F46]" aria-hidden="true" />
+                            <span>Hotline 2:</span>
+                          </span>
+                          <a
+                            href="tel:0977446556"
+                            className="font-mono font-extrabold text-[#B91C1C] hover:underline tabular-nums"
+                          >
+                            0977446556
+                          </a>
+                        </li>
+                        <li className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 font-medium text-[#27272A]">
+                            <Clock className="h-4 w-4 shrink-0 text-[#3F3F46]" aria-hidden="true" />
+                            <span>Thời gian:</span>
+                          </span>
+                          <span className="font-semibold text-[#18181B] tabular-nums">
+                            7h30 - 17h00
+                          </span>
+                        </li>
+                        <li className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 font-medium text-[#27272A]">
+                            <Mail className="h-4 w-4 shrink-0 text-[#3F3F46]" aria-hidden="true" />
+                            <span>Email:</span>
+                          </span>
+                          <a
+                            href="mailto:gpatools@gmail.com"
+                            className="font-semibold text-[#18181B] hover:text-[#B91C1C] hover:underline"
+                          >
+                            gpatools@gmail.com
+                          </a>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Nút hamburger menu (Mobile / Tablet) */}
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
                 aria-expanded={mobileMenuOpen}
-                aria-controls="mobile-navigation"
-                aria-label={mobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+                aria-controls="mobile-navigation-drawer"
+                aria-label={mobileMenuOpen ? 'Đóng menu Danh mục' : 'Mở menu Danh mục'}
                 className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded border border-white/30 bg-black/15 text-white hover:bg-black/30 sm:min-h-[44px] sm:min-w-[44px] lg:hidden cursor-pointer"
               >
-                {mobileMenuOpen ? <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" /> : <Menu className="h-4.5 w-4.5 sm:h-5 sm:w-5" />}
+                {mobileMenuOpen ? (
+                  <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true" />
+                ) : (
+                  <Menu className="h-4.5 w-4.5 sm:h-5 sm:w-5" aria-hidden="true" />
+                )}
               </button>
             </div>
           </div>
         </div>
 
-        {/* 3. Dải thanh điều hướng đen ngay bên dưới dải đỏ (Desktop) */}
+        {/* 3. Dải thanh điều hướng ngay bên dưới header đỏ (Desktop) */}
         <div className="hidden lg:block bg-[#0A0A0A] text-[#E4E4E7] border-b border-[#27272A]">
-          <div className="mx-auto flex h-10 max-w-[1360px] items-center justify-between gap-4 px-8 text-[13px] font-semibold">
-            <nav aria-label="Điều hướng danh mục nhanh" className="flex items-center gap-6">
+          <div className="mx-auto flex h-10 max-w-[1360px] items-center justify-center px-8 text-[13px] font-semibold">
+            <nav aria-label="Điều hướng chính" className="flex items-center gap-7">
               <button
                 type="button"
-                onClick={() => onNavigateSection('danh-muc')}
+                onClick={onGoHome}
+                className="inline-flex items-center gap-1.5 py-1.5 text-white hover:text-[#FCA5A5] transition-colors cursor-pointer"
+              >
+                <Home className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
+                <span>Trang chủ</span>
+              </button>
+
+              <span className="inline-flex items-center gap-1.5 py-1.5 text-[#E4E4E7] select-none">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
+                <span>100% Chính hãng</span>
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 py-1.5 text-[#E4E4E7] select-none">
+                <FileCheck2 className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
+                <span>Xuất VAT đầy đủ</span>
+              </span>
+
+              <button
+                type="button"
+                onClick={onOpenCatalogue}
                 className="inline-flex items-center gap-1.5 py-1.5 hover:text-white transition-colors cursor-pointer"
               >
-                <LayoutGrid className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
-                <span>Danh mục sản phẩm</span>
+                <BookOpen className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
+                <span>Catalogue</span>
               </button>
-              <button
-                type="button"
-                onClick={() => onSelectBrand('all')}
-                className="py-1.5 hover:text-white transition-colors cursor-pointer"
-              >
-                Thương hiệu chính hãng
-              </button>
+
               <button
                 type="button"
                 onClick={onQuickDeals}
-                className="py-1.5 text-[#FCA5A5] hover:text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 py-1.5 text-[#FCA5A5] hover:text-white transition-colors cursor-pointer"
               >
-                Ưu đãi nổi bật
+                <Flame className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
+                <span>Ưu đãi nổi bật</span>
               </button>
+
               <button
                 type="button"
-                onClick={onOpenAdvisor}
-                className="py-1.5 hover:text-white transition-colors cursor-pointer"
-              >
-                Tư vấn chọn máy
-              </button>
-              <button
-                type="button"
-                onClick={onOpenCompare}
+                onClick={onOpenGuides}
                 className="inline-flex items-center gap-1.5 py-1.5 hover:text-white transition-colors cursor-pointer"
               >
-                <GitCompareArrows className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
-                <span>So sánh ({compareCount}/3)</span>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenFavorites}
-                className="inline-flex items-center gap-1.5 py-1.5 hover:text-white transition-colors cursor-pointer"
-              >
-                <Heart
-                  className={`h-3.5 w-3.5 ${
-                    favoriteCount > 0 ? 'fill-[#EF4444] text-[#EF4444]' : 'text-[#EF4444]'
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>Yêu thích ({favoriteCount})</span>
+                <PlayCircle className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
+                <span>Hướng dẫn sử dụng</span>
               </button>
             </nav>
-
-            <div className="flex items-center gap-5 text-xs">
-              <span>Liên hệ kỹ thuật</span>
-              <span className="inline-flex items-center gap-1.5 font-mono font-bold text-white">
-                <PhoneCall className="h-3.5 w-3.5 text-[#EF4444]" aria-hidden="true" />
-                <span>{hotlineDisplay}</span>
-              </span>
-            </div>
           </div>
         </div>
-
-        {/* Menu mở rộng cho Mobile & Tablet */}
-        {mobileMenuOpen && (
-          <div id="mobile-navigation" className="max-h-[72dvh] overflow-y-auto border-t border-[#27272A] bg-[#0A0A0A] px-3 py-2.5 text-white lg:hidden">
-            <nav aria-label="Điều hướng di động" className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => handleLinkClick(() => onNavigateSection('danh-muc'))}
-                className="min-h-[40px] rounded-lg px-2.5 text-left text-[13px] font-semibold text-white hover:bg-white/10"
-              >
-                Danh mục sản phẩm
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLinkClick(() => onSelectBrand('all'))}
-                className="min-h-[40px] rounded-lg px-2.5 text-left text-[13px] font-semibold text-white hover:bg-white/10"
-              >
-                Thương hiệu chính hãng
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLinkClick(onQuickDeals)}
-                className="min-h-[40px] rounded-lg px-2.5 text-left text-[13px] font-semibold text-[#FCA5A5] hover:bg-white/10"
-              >
-                Ưu đãi nổi bật hôm nay
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLinkClick(onOpenCompare)}
-                className="min-h-[40px] rounded-lg px-2.5 text-left text-[13px] font-medium text-white hover:bg-white/10"
-              >
-                So sánh thông số ({compareCount}/3)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLinkClick(onOpenFavorites)}
-                className="min-h-[40px] rounded-lg px-2.5 text-left text-[13px] font-medium text-white hover:bg-white/10"
-              >
-                Mục yêu thích ({favoriteCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLinkClick(() => onNavigateSection('showrooms'))}
-                className="min-h-[40px] rounded-lg px-2.5 text-left text-[13px] font-medium text-white hover:bg-white/10"
-              >
-                Cửa hàng gần bạn
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLinkClick(onOpenAdvisor)}
-                className="min-h-[40px] rounded-lg px-2.5 text-left text-[13px] font-medium text-white hover:bg-white/10"
-              >
-                Tư vấn kỹ thuật chọn máy
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLinkClick(onOpenWarranty)}
-                className="min-h-[40px] rounded-lg px-2.5 text-left text-[13px] font-medium text-white hover:bg-white/10"
-              >
-                Tra cứu đơn hàng & Bảo hành
-              </button>
-            </nav>
-          </div>
-        )}
       </header>
+
+      {/* Ngăn kéo menu "Danh mục" trượt từ trái sang phải (tương tự ảnh mẫu) */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Danh mục"
+        >
+          <button
+            type="button"
+            aria-label="Đóng menu Danh mục"
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 bg-black/45 backdrop-blur-[1px] cursor-pointer"
+          />
+          <aside
+            id="mobile-navigation-drawer"
+            className="relative z-10 flex h-full w-[min(272px,76vw)] flex-col overflow-hidden bg-white text-[#18181B] shadow-2xl sm:w-[300px]"
+          >
+            {/* Thanh tiêu đề đỏ gọn gàng với chữ Danh mục và nút X */}
+            <div className="flex h-12 shrink-0 items-center justify-between bg-[#CC0000] px-3.5 text-white">
+              <span className="text-[15px] font-extrabold tracking-tight">Danh mục</span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Đóng menu"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white transition-colors hover:bg-white/15 cursor-pointer"
+              >
+                <X className="h-4.5 w-4.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Danh sách các mục điều hướng chiếm trọn chiều cao màn hình */}
+            <nav
+              aria-label="Điều hướng Danh mục"
+              className="flex-1 overflow-y-auto divide-y divide-[#E4E4E7]"
+            >
+              {[
+                {
+                  label: 'Trang chủ',
+                  Icon: Home,
+                  onClick: onGoHome,
+                },
+                {
+                  label: 'Catalogue',
+                  Icon: BookOpen,
+                  onClick: onOpenCatalogue,
+                },
+                {
+                  label: 'Ưu đãi nổi bật',
+                  Icon: Flame,
+                  highlight: true,
+                  onClick: onQuickDeals,
+                },
+                {
+                  label: 'Hướng dẫn sử dụng',
+                  Icon: PlayCircle,
+                  onClick: onOpenGuides,
+                },
+                {
+                  label: 'Vị trí cửa hàng',
+                  Icon: MapPin,
+                  onClick: onOpenStoreLocations,
+                },
+                {
+                  label: 'Tin tức',
+                  Icon: Newspaper,
+                  onClick: onOpenNews,
+                },
+                {
+                  label: 'Về công ty',
+                  Icon: Building2,
+                  onClick: () => onNavigateSection('about'),
+                },
+              ].map(({ label, Icon, highlight, onClick }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => handleLinkClick(onClick)}
+                  className="flex min-h-[44px] w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left text-[14px] font-semibold transition-colors hover:bg-[#FEF2F2] hover:text-[#DC2626] active:bg-[#FEE2E2] cursor-pointer"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        highlight ? 'text-[#DC2626]' : 'text-[#52525B]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className={`truncate ${highlight ? 'text-[#DC2626]' : 'text-[#18181B]'}`}>
+                      {label}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                </button>
+              ))}
+            </nav>
+          </aside>
+        </div>
+      )}
     </>
   );
 };

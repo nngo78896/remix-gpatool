@@ -26,6 +26,7 @@ import {
   FormField,
   LoadingState,
   StatusBadge,
+  ToggleSwitch,
   UnsavedChangesDialog,
   useBeforeUnloadWarning,
 } from '../../components/common/AdminUi';
@@ -343,6 +344,25 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
     }
   };
 
+  const handleToggleVisible = async (cat: AdminCategory) => {
+    const nextVisible = !cat.isVisible;
+    try {
+      await adminFetch(`/categories/${cat.id}`, {
+        method: 'PUT',
+        body: { isVisible: nextVisible },
+      });
+      setCategories((prev) =>
+        prev.map((c) => (c.id === cat.id ? { ...c, isVisible: nextVisible } : c))
+      );
+      onToast(
+        'success',
+        nextVisible ? `Đã bật hiển thị "${cat.name}".` : `Đã tắt hiển thị "${cat.name}".`
+      );
+    } catch (err) {
+      onToast('error', err instanceof Error ? err.message : 'Không thể đổi trạng thái hiển thị.');
+    }
+  };
+
   const handleBulkVisibility = async (isVisible: boolean) => {
     if (selectedIds.length === 0) return;
     setBulkProcessing(true);
@@ -501,14 +521,22 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
     },
     {
       key: 'status',
-      header: 'Trạng thái',
+      header: 'Hiển thị',
       align: 'center',
-      render: (cat) => (
-        <StatusBadge
-          tone={cat.isVisible ? 'active' : 'hidden'}
-          label={cat.isVisible ? 'Đang hoạt động' : 'Đang ẩn'}
-        />
-      ),
+      render: (cat) =>
+        can('categories', 'edit') ? (
+          <ToggleSwitch
+            checked={cat.isVisible}
+            onChange={() => void handleToggleVisible(cat)}
+            label={cat.isVisible ? 'Bật' : 'Tắt'}
+            title={cat.isVisible ? 'Tắt hiển thị danh mục' : 'Bật hiển thị danh mục'}
+          />
+        ) : (
+          <StatusBadge
+            tone={cat.isVisible ? 'active' : 'hidden'}
+            label={cat.isVisible ? 'Đang hoạt động' : 'Đang ẩn'}
+          />
+        ),
     },
     {
       key: 'actions',
@@ -733,10 +761,18 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
                       <span className="font-semibold text-xs text-[#0F172A] truncate">
                         {cat.name} (Cấp {cat.level})
                       </span>
-                      <StatusBadge
-                        tone={cat.isVisible ? 'active' : 'hidden'}
-                        label={cat.isVisible ? 'Hoạt động' : 'Đang ẩn'}
-                      />
+                      {can('categories', 'edit') ? (
+                        <ToggleSwitch
+                          checked={cat.isVisible}
+                          onChange={() => void handleToggleVisible(cat)}
+                          label={cat.isVisible ? 'Bật' : 'Tắt'}
+                        />
+                      ) : (
+                        <StatusBadge
+                          tone={cat.isVisible ? 'active' : 'hidden'}
+                          label={cat.isVisible ? 'Hoạt động' : 'Đang ẩn'}
+                        />
+                      )}
                     </div>
                     <div className="mt-0.5 font-mono text-[11px] text-[#64748B] truncate">
                       /{cat.slug} · {linkedCount} SP

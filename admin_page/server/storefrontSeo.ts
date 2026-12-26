@@ -238,7 +238,7 @@ function buildNoscriptCatalogHtml(heading: string, summary: string): string {
     )
     .join('');
 
-  return `<noscript id="gpa-seo-noscript"><main><h1>${escapeHtmlText(heading)}</h1><p>${escapeHtmlText(summary)}</p><section><h2>Danh mục sản phẩm chính</h2><ul>${categoryLinks}</ul></section><section><h2>Nhóm thiết bị nổi bật</h2><ul><li><a href="/deal-hoi-hom-nay">Deal hời mỗi ngày</a></li><li><a href="/combo-gia-tot">Combo giá tốt</a></li>${featuredLinks}</ul></section><section><h2>Thương hiệu ủy quyền</h2><ul><li><a href="/mua-sam-theo-thuong-hieu">Tất cả thương hiệu</a></li>${brandLinks}</ul></section><section><h2>Sản phẩm tiêu biểu</h2><ul>${productLinks}</ul></section><section><h2>Kiến thức & Tin tức kỹ thuật</h2><ul>${articleLinks}</ul></section></main></noscript>`;
+  return `<noscript id="gpa-seo-noscript"><main><h1>${escapeHtmlText(heading)}</h1><p>${escapeHtmlText(summary)}</p><section><h2>Danh mục sản phẩm chính</h2><ul><li><a href="/danh-muc">Tất cả danh mục</a></li>${categoryLinks}</ul></section><section><h2>Tiện ích &amp; Ưu đãi</h2><ul><li><a href="/deal-hoi-hom-nay">Ưu đãi nổi bật</a></li><li><a href="/combo-gia-tot">Combo giá tốt</a></li><li><a href="/catalogue">Catalogue</a></li><li><a href="/vi-tri-cua-hang">Vị trí cửa hàng</a></li>${featuredLinks}</ul></section><section><h2>Thương hiệu ủy quyền</h2><ul><li><a href="/mua-sam-theo-thuong-hieu">Tất cả thương hiệu</a></li>${brandLinks}</ul></section><section><h2>Sản phẩm tiêu biểu</h2><ul>${productLinks}</ul></section><section><h2>Kiến thức & Tin tức kỹ thuật</h2><ul>${articleLinks}</ul></section></main></noscript>`;
 }
 
 function buildOrganizationObject(origin: string, db: AdminDatabaseSchema) {

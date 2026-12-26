@@ -101,6 +101,34 @@
   animation: brandMarqueeRTL 24s linear infinite;
 }
 
+.brand-marquee-wrapper:hover .brand-marquee-track,
+.brand-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Thanh thông báo khuyến mãi trên cùng tự động chạy ngang, dừng khi trỏ chuột */
+@keyframes announcementMarqueeRTL {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.announcement-marquee-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  will-change: transform;
+  animation: announcementMarqueeRTL 22s linear infinite;
+}
+
+.announcement-marquee-wrapper:hover .announcement-marquee-track,
+.announcement-marquee-track:hover {
+  animation-play-state: paused;
+}
+
 /* Hiệu ứng ánh sáng lướt & viền nhấp nháy thu hút cho các banner ngăn cách giữa các mục */
 @keyframes promoBannerSweep {
   0% {
@@ -199,3 +227,37 @@
 .gpa-admin-shell ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* Chế độ in ấn trực tiếp Phiếu báo giá A4 */
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #gpa-quote-print-sheet,
+  #gpa-quote-print-sheet * {
+    visibility: visible !important;
+  }
+
+  #gpa-quote-print-sheet {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+}
+

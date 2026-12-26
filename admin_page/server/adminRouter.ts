@@ -6,6 +6,7 @@
 
 import crypto from 'crypto';
 import { Request, Response, Router } from 'express';
+import { createReadStream } from 'fs';
 import fs from 'fs/promises';
 import path from 'path';
 import {
@@ -86,7 +87,14 @@ const MEDIA_MIME_EXT: Record<string, { ext: string; mime: string }> = {
   'image/gif': { ext: 'gif', mime: 'image/gif' },
 };
 
+const VIDEO_MIME_EXT: Record<string, { ext: string; mime: string }> = {
+  'video/mp4': { ext: 'mp4', mime: 'video/mp4' },
+  'video/webm': { ext: 'webm', mime: 'video/webm' },
+  'video/quicktime': { ext: 'mov', mime: 'video/quicktime' },
+};
+
 const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
+const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 function matchesImageMagicBytes(buf: Buffer, mimeType: string): boolean {
   if (buf.length < 12) return false;
@@ -106,6 +114,28 @@ function matchesImageMagicBytes(buf: Buffer, mimeType: string): boolean {
     );
   }
   return false;
+}
+
+function matchesVideoMagicBytes(buf: Buffer, mimeType: string): boolean {
+  if (buf.length < 12) return false;
+  if (mimeType === 'video/mp4' || mimeType === 'video/quicktime') {
+    return buf.subarray(4, 8).toString('ascii') === 'ftyp';
+  }
+  if (mimeType === 'video/webm') {
+    return buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
+  }
+  return false;
+}
+
+function sanitizeDisplayFilename(raw?: string): string {
+  if (!raw) return '';
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    decoded = raw;
+  }
+  return path.basename(decoded).replace(/[^\w.\- ()\u00C0-\u1EF9]/g, '').slice(0, 80);
 }
 
 function containsUnsafeScript(value?: string): boolean {
@@ -613,9 +643,142 @@ export function createAdminRouter(): Router {
     }
   );
 
+  router.post(
+    '/media/upload-video',
+    requireAdminAuth,
+    async (req: AdminAuthedRequest, res: Response) => {
+      const actor = req.adminUser!;
+      const canUpload =
+        hasPermission(actor.effectivePermissions, 'video_reviews', 'create') ||
+        hasPermission(actor.effectivePermissions, 'video_reviews', 'edit') ||
+        hasPermission(actor.effectivePermissions, 'products', 'create') ||
+        hasPermission(actor.effectivePermissions, 'products', 'edit') ||
+        hasPermission(actor.effectivePermissions, 'content', 'create') ||
+        hasPermission(actor.effectivePermissions, 'content', 'edit') ||
+        hasPermission(actor.effectivePermissions, 'articles', 'create') ||
+        hasPermission(actor.effectivePermissions, 'articles', 'edit') ||
+        hasPermission(actor.effectivePermissions, 'banners', 'create') ||
+        hasPermission(actor.effectivePermissions, 'banners', 'edit') ||
+        hasPermission(actor.effectivePermissions, 'settings', 'edit');
+
+      if (!canUpload) {
+        res.status(403).json({ error: 'Bạn không có quyền tải video lên hệ thống.' });
+        return;
+      }
+
+      const rawContentType = String(req.headers['content-type'] || '')
+        .split(';')[0]
+        .trim()
+        .toLowerCase();
+      const spec = VIDEO_MIME_EXT[rawContentType];
+      if (!spec) {
+        res.status(400).json({
+          error: 'Chỉ hỗ trợ tải video định dạng MP4, WEBM hoặc MOV.',
+        });
+        return;
+      }
+
+      const contentLengthHeader = Number(req.headers['content-length'] || 0);
+      if (Number.isFinite(contentLengthHeader) && contentLengthHeader > MAX_VIDEO_UPLOAD_BYTES) {
+        res.status(413).json({ error: 'Dung lượng video tối đa là 50MB.' });
+        return;
+      }
+
+      let buffer: Buffer;
+      try {
+        buffer = await new Promise<Buffer>((resolve, reject) => {
+          const chunks: Buffer[] = [];
+          let totalBytes = 0;
+          let aborted = false;
+
+          req.on('data', (chunk: Buffer | string) => {
+            if (aborted) return;
+            const buf = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
+            totalBytes += buf.length;
+            if (totalBytes > MAX_VIDEO_UPLOAD_BYTES) {
+              aborted = true;
+              reject(new Error('VIDEO_TOO_LARGE'));
+              req.destroy();
+              return;
+            }
+            chunks.push(buf);
+          });
+
+          req.on('end', () => {
+            if (!aborted) {
+              resolve(Buffer.concat(chunks));
+            }
+          });
+
+          req.on('error', (err) => {
+            if (!aborted) {
+              aborted = true;
+              reject(err);
+            }
+          });
+        });
+      } catch (err) {
+        if (err instanceof Error && err.message === 'VIDEO_TOO_LARGE') {
+          res.status(413).json({ error: 'Dung lượng video tối đa là 50MB.' });
+          return;
+        }
+        res.status(400).json({ error: 'Không thể đọc dữ liệu video tải lên.' });
+        return;
+      }
+
+      if (buffer.length === 0 || buffer.length > MAX_VIDEO_UPLOAD_BYTES) {
+        res.status(400).json({ error: 'Dung lượng video không hợp lệ (tối đa 50MB).' });
+        return;
+      }
+
+      if (!matchesVideoMagicBytes(buffer, spec.mime)) {
+        res.status(400).json({ error: 'Nội dung tệp video không khớp định dạng khai báo.' });
+        return;
+      }
+
+      try {
+        const resolvedBase = path.resolve(UPLOADS_DIR);
+        await fs.mkdir(resolvedBase, { recursive: true });
+        const storedName = `vid-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${spec.ext}`;
+        const resolvedFile = path.resolve(resolvedBase, storedName);
+        if (!resolvedFile.startsWith(resolvedBase + path.sep)) {
+          res.status(400).json({ error: 'Đường dẫn lưu tệp không hợp lệ.' });
+          return;
+        }
+        await fs.writeFile(resolvedFile, buffer);
+
+        const displayName =
+          sanitizeDisplayFilename(String(req.headers['x-upload-filename'] || '')) || storedName;
+
+        await mutateDb((db) => {
+          appendActivityLog(db, {
+            actorId: actor.id,
+            actorName: actor.name,
+            actorRole: actor.roleId,
+            action: 'UPLOAD_MEDIA',
+            module: 'video_reviews',
+            targetLabel: storedName,
+            detail: `Tải video lên từ máy (${displayName}, ${(buffer.length / (1024 * 1024)).toFixed(2)} MB).`,
+          });
+        });
+
+        res.status(201).json({
+          url: `/api/admin/media/${storedName}`,
+          filename: storedName,
+          mimeType: spec.mime,
+          sizeBytes: buffer.length,
+        });
+      } catch {
+        res.status(500).json({ error: 'Không thể lưu tệp video lên máy chủ.' });
+      }
+    }
+  );
+
   router.get('/media/:filename', async (req: Request, res: Response) => {
     const filename = String(req.params.filename || '');
-    if (!/^img-\d+-[a-f0-9]+\.(png|jpg|webp|gif)$/.test(filename)) {
+    const isImage = /^img-\d+-[a-f0-9]+\.(png|jpg|webp|gif)$/.test(filename);
+    const isVideo = /^vid-\d+-[a-f0-9]+\.(mp4|webm|mov)$/.test(filename);
+    if (!isImage && !isVideo) {
       res.status(404).end();
       return;
     }
@@ -626,14 +789,76 @@ export function createAdminRouter(): Router {
       jpg: 'image/jpeg',
       webp: 'image/webp',
       gif: 'image/gif',
+      mp4: 'video/mp4',
+      webm: 'video/webm',
+      mov: 'video/quicktime',
     };
-    const filePath = path.join(UPLOADS_DIR, filename);
+    const resolvedBase = path.resolve(UPLOADS_DIR);
+    const filePath = path.resolve(resolvedBase, filename);
+    if (!filePath.startsWith(resolvedBase + path.sep)) {
+      res.status(404).end();
+      return;
+    }
 
     try {
-      const content = await fs.readFile(filePath);
-      res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
+      const stat = await fs.stat(filePath);
+      if (!stat.isFile()) {
+        res.status(404).end();
+        return;
+      }
+
+      const contentType = mimeMap[ext] || 'application/octet-stream';
+      res.setHeader('Content-Type', contentType);
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+      if (isVideo) {
+        const totalSize = stat.size;
+        const rangeHeader = req.headers.range;
+        res.setHeader('Accept-Ranges', 'bytes');
+
+        if (rangeHeader && /^bytes=\d*-\d*$/.test(rangeHeader.trim())) {
+          const [startStr, endStr] = rangeHeader.trim().replace(/^bytes=/, '').split('-');
+          let start = 0;
+          let end = totalSize - 1;
+          if (!startStr && endStr) {
+            const suffixLength = Number.parseInt(endStr, 10);
+            if (!Number.isNaN(suffixLength) && suffixLength > 0) {
+              start = Math.max(0, totalSize - suffixLength);
+            }
+          } else {
+            start = startStr ? Number.parseInt(startStr, 10) : 0;
+            end = endStr ? Math.min(Number.parseInt(endStr, 10), totalSize - 1) : totalSize - 1;
+          }
+          if (Number.isNaN(start) || Number.isNaN(end) || start < 0 || start > end || start >= totalSize) {
+            res.setHeader('Content-Range', `bytes */${totalSize}`);
+            res.status(416).end();
+            return;
+          }
+          const chunkSize = end - start + 1;
+          res.status(206);
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${totalSize}`);
+          res.setHeader('Content-Length', String(chunkSize));
+          const stream = createReadStream(filePath, { start, end });
+          stream.on('error', () => {
+            if (!res.headersSent) res.status(404).end();
+            else res.end();
+          });
+          stream.pipe(res);
+          return;
+        }
+
+        res.setHeader('Content-Length', String(totalSize));
+        const stream = createReadStream(filePath);
+        stream.on('error', () => {
+          if (!res.headersSent) res.status(404).end();
+          else res.end();
+        });
+        stream.pipe(res);
+        return;
+      }
+
+      const content = await fs.readFile(filePath);
       res.send(content);
     } catch {
       res.status(404).end();
@@ -789,16 +1014,19 @@ export function createAdminRouter(): Router {
         hasPermission(actor.effectivePermissions, 'products', 'edit') ||
         hasPermission(actor.effectivePermissions, 'banners', 'delete') ||
         hasPermission(actor.effectivePermissions, 'articles', 'delete') ||
+        hasPermission(actor.effectivePermissions, 'video_reviews', 'delete') ||
         hasPermission(actor.effectivePermissions, 'settings', 'edit');
 
       if (!canDeleteMedia) {
-        res.status(403).json({ error: 'Bạn không có quyền xóa tệp ảnh trong thư viện.' });
+        res.status(403).json({ error: 'Bạn không có quyền xóa tệp trong thư viện.' });
         return;
       }
 
       const filename = String(req.params.filename || '');
-      if (!/^img-\d+-[a-f0-9]+\.(png|jpg|webp|gif)$/.test(filename)) {
-        res.status(400).json({ error: 'Tên tệp ảnh không hợp lệ.' });
+      const validImage = /^img-\d+-[a-f0-9]+\.(png|jpg|webp|gif)$/.test(filename);
+      const validVideo = /^vid-\d+-[a-f0-9]+\.(mp4|webm|mov)$/.test(filename);
+      if (!validImage && !validVideo) {
+        res.status(400).json({ error: 'Tên tệp không hợp lệ.' });
         return;
       }
 
@@ -2438,7 +2666,6 @@ export function createAdminRouter(): Router {
       const db = await getDb();
       res.json({
         products: db.products,
-        suppliers: db.suppliers,
         slips: db.inventorySlips,
       });
     }
@@ -2449,12 +2676,11 @@ export function createAdminRouter(): Router {
     requireAdminAuth,
     requirePermission('inventory', 'create'),
     async (req: AdminAuthedRequest, res: Response) => {
-      const { type, productId, quantity, unitCost, supplierId, reason } = (req.body || {}) as {
+      const { type, productId, quantity, unitCost, reason } = (req.body || {}) as {
         type?: InventoryMovementType;
         productId?: string;
         quantity?: number;
         unitCost?: number | null;
-        supplierId?: string;
         reason?: string;
       };
 
@@ -2496,7 +2722,6 @@ export function createAdminRouter(): Router {
           }
           product.updatedAt = new Date().toISOString();
 
-          const supplier = supplierId ? db.suppliers.find((s) => s.id === supplierId) : undefined;
           const prefix =
             type === 'stock_in' ? 'PN' : type === 'stock_out' ? 'PX' : type === 'stocktake' ? 'KK' : 'DC';
 
@@ -2511,8 +2736,6 @@ export function createAdminRouter(): Router {
             previousStock,
             newStock,
             unitCost: typeof unitCost === 'number' ? unitCost : product.costPrice,
-            supplierId: supplier?.id,
-            supplierName: supplier?.name,
             reason: reason.trim(),
             performedBy: req.adminUser!.name,
             performedAt: new Date().toISOString(),
@@ -2539,40 +2762,6 @@ export function createAdminRouter(): Router {
       } catch {
         res.status(404).json({ error: 'Không tìm thấy sản phẩm trong kho.' });
       }
-    }
-  );
-
-  router.post(
-    '/inventory/suppliers',
-    requireAdminAuth,
-    requirePermission('inventory', 'create'),
-    async (req: AdminAuthedRequest, res: Response) => {
-      const { name, contactName, phone, email, address, note } = (req.body || {}) as {
-        name?: string;
-        contactName?: string;
-        phone?: string;
-        email?: string;
-        address?: string;
-        note?: string;
-      };
-      if (!name?.trim() || !phone?.trim()) {
-        res.status(400).json({ error: 'Tên nhà cung cấp và số điện thoại là bắt buộc.' });
-        return;
-      }
-      const created = await mutateDb((db) => {
-        const sup = {
-          id: `sup-${Date.now()}`,
-          name: name.trim(),
-          contactName: contactName?.trim() || name.trim(),
-          phone: phone.trim(),
-          email: email?.trim(),
-          address: address?.trim() || '',
-          note: note?.trim(),
-        };
-        db.suppliers.unshift(sup);
-        return sup;
-      });
-      res.status(201).json({ item: created });
     }
   );
 

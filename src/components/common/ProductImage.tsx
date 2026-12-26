@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from 'react';
+import { resolveCutoutImageUrl } from '../../data/imageAssets';
 import { VisualKind } from '../../types/store';
 
 /**
@@ -22,7 +23,7 @@ interface ProductImageProps {
   objectPosition?: string;
   imageScale?: number;
   compact?: boolean;
-  surface?: 'default' | 'white';
+  surface?: 'default' | 'white' | 'transparent';
   loading?: 'lazy' | 'eager';
   className?: string;
 }
@@ -43,19 +44,21 @@ function TechnicalSchematicSVG({
   brand?: string;
   accentColor?: string;
   compact?: boolean;
-  surface?: 'default' | 'white';
+  surface?: 'default' | 'white' | 'transparent';
 }) {
-  const isWhiteSurface = surface === 'white';
+  const isCleanSurface = surface === 'white' || surface === 'transparent';
+  const svgBg =
+    surface === 'transparent' ? 'bg-transparent' : surface === 'white' ? 'bg-white' : 'bg-[#F4F4F5]';
   return (
     <div
-      className={`relative flex h-full w-full flex-col items-center justify-center ${
-        isWhiteSurface ? 'bg-white' : 'bg-[#F4F4F5]'
-      } ${compact ? 'p-0' : 'p-4'} select-none`}
+      className={`relative flex h-full w-full flex-col items-center justify-center ${svgBg} ${
+        compact ? 'p-0' : 'p-4'
+      } select-none`}
     >
-      {/* Chức năng: Lưới chấm kỹ thuật làm nền studio (ẩn đi khi dùng nền trắng tối giản cho icon tròn). */}
+      {/* Chức năng: Lưới chấm kỹ thuật làm nền studio (ẩn đi khi dùng nền trắng/trong suốt tối giản). */}
       {/* Liên quan: `surface` trong `TechnicalSchematicSVG`. */}
       {/* Vị trí: frontend/src/components/common/ProductImage.tsx */}
-      {!isWhiteSurface && (
+      {!isCleanSurface && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-45"
@@ -271,9 +274,14 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   className = '',
 }) => {
   const [hasError, setHasError] = useState(false);
-  const bgClass = surface === 'white' ? 'bg-white' : 'bg-[#F1F5F9]';
+  const resolvedSrc = surface === 'transparent' ? resolveCutoutImageUrl(src) : src;
+  const isTransparentPng = Boolean(
+    resolvedSrc && /\.png(\?|#|$)/i.test(resolvedSrc)
+  );
+  const bgClass =
+    surface === 'transparent' ? 'bg-transparent' : surface === 'white' ? 'bg-white' : 'bg-[#F1F5F9]';
 
-  if (!src || hasError) {
+  if (!resolvedSrc || hasError) {
     return (
       <div className={`overflow-hidden ${bgClass} ${className}`}>
         <div className="h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.05]">
@@ -292,7 +300,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   return (
     <div className={`overflow-hidden ${bgClass} ${className}`}>
       <img
-        src={src}
+        src={resolvedSrc}
         alt={alt}
         loading={loading}
         decoding="async"
@@ -303,7 +311,13 @@ export const ProductImage: React.FC<ProductImageProps> = ({
         }}
         onError={() => setHasError(true)}
         className={`h-full w-full object-center transition-transform duration-300 ease-out group-hover:scale-[1.07] ${
-          surface === 'white' ? 'object-contain' : 'object-cover'
+          surface === 'white'
+            ? 'object-contain'
+            : surface === 'transparent'
+              ? isTransparentPng
+                ? 'object-contain'
+                : 'object-contain mix-blend-multiply'
+              : 'object-cover'
         }`}
       />
     </div>

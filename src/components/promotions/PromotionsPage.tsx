@@ -17,7 +17,6 @@ import {
   ChevronUp,
   Copy,
   Flame,
-  Percent,
   Sparkles,
   Tag,
   TicketPercent,
@@ -31,25 +30,17 @@ import {
   PublicPromotionsPayload,
 } from '../../types/promotions';
 import { FilterState, Product, ProductVariant, VisualKind } from '../../types/store';
-import {
-  findMergedCategoryBySegment,
-  hasCategoryMembership,
-} from '../../utils/categoryHierarchy';
+import { hasCategoryMembership } from '../../utils/categoryHierarchy';
 import { formatVND } from '../../utils/formatters';
-import {
-  getActiveBrandsList,
-  matchesMultiCriteriaFilters,
-} from '../../utils/productFiltering';
+import { matchesMultiCriteriaFilters } from '../../utils/productFiltering';
 import { ProductCard } from '../catalog/ProductCard';
 
 interface PromotionsPageProps {
-  compareIds: string[];
   favoriteIds: string[];
   extraViewsById: Record<string, number>;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (product: Product, variant: ProductVariant, quantity: number) => void;
   onBuyNow: (product: Product, variant: ProductVariant, quantity: number) => void;
-  onToggleCompare: (productId: string) => void;
   onToggleFavorite: (productId: string) => void;
   onSelectCategory?: (categoryId: string) => void;
   onSelectBrand?: (brand: string) => void;
@@ -252,13 +243,11 @@ function toStoreProduct(
 }
 
 export const PromotionsPage: React.FC<PromotionsPageProps> = ({
-  compareIds,
   favoriteIds,
   extraViewsById,
   onSelectProduct,
   onAddToCart,
   onBuyNow,
-  onToggleCompare,
   onToggleFavorite,
   onSelectCategory,
   onSelectBrand,
@@ -266,7 +255,6 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
   const {
     products: liveProducts,
     categories: liveCategories,
-    loaded: liveCatalogLoaded,
     version: liveCatalogVersion,
   } = useLiveCatalog();
   const [payload, setPayload] = useState<PublicPromotionsPayload | null>(null);
@@ -277,9 +265,7 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
   const [promoDrawerFilters, setPromoDrawerFilters] = useState<FilterState>(() =>
     createPromoInitialDrawerFilters()
   );
-  const [sortBy, setSortBy] = useState<'discount-desc' | 'savings-desc' | 'price-asc' | 'popular'>(
-    'discount-desc'
-  );
+  const sortBy = 'discount-desc' as const;
   const [currentPage, setCurrentPage] = useState(1);
   const promoGridRef = useRef<HTMLElement>(null);
 
@@ -321,34 +307,6 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
     );
   }, [liveProducts, payload]);
 
-  const availableCategories = useMemo(() => {
-    const counts = new Map<string, number>();
-    promoProducts.forEach((p) => {
-      const catIds = Array.from(new Set([p.categoryId, ...(p.categoryIds ?? [])].filter(Boolean)));
-      catIds.forEach((catId) => {
-        counts.set(catId, (counts.get(catId) ?? 0) + 1);
-      });
-    });
-    return Array.from(counts.entries()).map(([catId, count]) => {
-      const liveCat = liveCategories.find((c) => c.id === catId || c.slug === catId);
-      const mergedCat = findMergedCategoryBySegment(catId, liveCategories, liveCatalogLoaded);
-      return {
-        id: catId,
-        name: liveCat?.name || mergedCat?.shortName || mergedCat?.name || catId,
-        count,
-      };
-    });
-  }, [liveCatalogLoaded, liveCategories, promoProducts]);
-
-  const availableBrands = useMemo(() => {
-    return Array.from(new Set(promoProducts.map((p) => p.brand))).sort((a, b) =>
-      a.localeCompare(b, 'vi')
-    );
-  }, [promoProducts]);
-
-  const activeDrawerBrands = getActiveBrandsList(promoDrawerFilters);
-  const singleSelectedBrand = activeDrawerBrands.length === 1 ? activeDrawerBrands[0] : 'all';
-
   const filteredProducts = useMemo(() => {
     const list = promoProducts.filter((p) => {
       if (
@@ -367,30 +325,12 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
       return orig > price ? ((orig - price) / orig) * 100 : 0;
     };
 
-    const getSavings = (p: Product) => {
-      const v = p.variants[0];
-      const price = v?.price ?? p.price;
-      const orig = v?.originalPrice ?? p.originalPrice ?? price;
-      return Math.max(0, orig - price);
-    };
-
-    return list.slice().sort((a, b) => {
-      if (sortBy === 'discount-desc') {
-        return getDiscountPct(b) - getDiscountPct(a);
-      }
-      if (sortBy === 'savings-desc') {
-        return getSavings(b) - getSavings(a);
-      }
-      if (sortBy === 'price-asc') {
-        return (a.variants[0]?.price ?? a.price) - (b.variants[0]?.price ?? b.price);
-      }
-      return b.reviewCount - a.reviewCount || b.rating - a.rating;
-    });
-  }, [liveCategories, promoDrawerFilters, promoProducts, selectedCategoryId, sortBy]);
+    return list.slice().sort((a, b) => getDiscountPct(b) - getDiscountPct(a));
+  }, [liveCategories, promoDrawerFilters, promoProducts, selectedCategoryId]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [promoDrawerFilters, selectedCategoryId, sortBy]);
+  }, [promoDrawerFilters, selectedCategoryId]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PROMO_ITEMS_PER_PAGE));
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
@@ -454,48 +394,82 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
 
   return (
     <div className="mx-auto max-w-[1360px] space-y-5 px-3 py-4 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
-      {/* 1. Banner tiêu đề Trang Ưu đãi nổi bật */}
-      <section className="relative overflow-hidden rounded-2xl border border-[#7F1D1D]/30 bg-gradient-to-br from-[#0A0A0A] via-[#2A0808] to-[#B91C1C] p-4 text-white shadow-sm sm:p-8">
-        <div className="relative z-10 flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl space-y-2 sm:space-y-2.5">
-            <div className="inline-flex items-center gap-1.5 rounded-md bg-[#FACC15] px-2 py-0.5 text-[10px] font-black tracking-wider text-[#450A0A] uppercase sm:px-2.5 sm:py-1 sm:text-[11px]">
-              <Flame className="h-3 w-3 shrink-0 fill-[#B91C1C] text-[#B91C1C] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-              <span>TRUNG TÂM KHUYẾN MÃI GPA TOOLS</span>
+      {/* 1. Banner tiêu đề Trang Ưu đãi nổi bật kiểu công nghiệp tương phản cao */}
+      <section className="relative overflow-hidden rounded-2xl border border-[#27272A] bg-[#101012] p-5 text-white shadow-lg sm:p-8 lg:p-9">
+        <img
+          src={PUBLIC_IMAGES.bannerPagePromotions}
+          alt="Chương trình khuyến mãi và ưu đãi thiết bị GPA Tools"
+          referrerPolicy="no-referrer"
+          loading="eager"
+          className="absolute inset-0 h-full w-full object-cover object-right"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#101012] via-[#101012]/92 via-48% to-[#101012]/25 sm:via-[#101012]/90 sm:via-50% sm:to-[#101012]/15"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101012]/75 via-transparent to-[#101012]/20"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-[#DC2626] via-[#FBBF24] to-transparent"
+        />
+
+        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-2.5">
+            <div className="inline-flex items-center gap-2">
+              <Flame className="h-4 w-4 shrink-0 fill-[#FBBF24] text-[#FBBF24]" aria-hidden="true" />
+              <span className="text-[11px] font-extrabold tracking-[0.14em] text-[#FBBF24] uppercase sm:text-xs">
+                Trung tâm khuyến mãi GPA Tools
+              </span>
             </div>
-            <h1
-              className="text-xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl"
-              style={{ textWrap: 'balance' }}
-            >
-              Ưu đãi nổi bật &amp; Chương trình khuyến mãi
-            </h1>
-            <p className="text-xs leading-relaxed text-[#F4F4F5] sm:text-[15px]">
+
+            <div className="relative inline-block py-1 pr-4">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 h-3 w-3 border-t-2 border-l-2 border-white/65 sm:h-4 sm:w-4"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r-2 border-b-2 border-[#DC2626] sm:h-4 sm:w-4"
+              />
+              <h1
+                className="pl-2.5 text-2xl font-black uppercase leading-[1.08] tracking-tight text-white sm:pl-3 sm:text-3xl lg:text-4xl"
+                style={{ textWrap: 'balance' }}
+              >
+                Ưu đãi nổi bật &amp; khuyến mãi
+              </h1>
+            </div>
+
+            <p className="max-w-lg text-xs font-medium leading-relaxed text-[#E4E4E7] sm:text-[15px]">
               Tổng hợp toàn bộ chiến dịch giảm giá, mã voucher và các thiết bị đang có mức giá ưu đãi tốt nhất tại GPA Tools — Gia Phúc Ân.
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:shrink-0">
-            <div className="rounded-xl border border-white/15 bg-black/35 px-2 py-2.5 text-center backdrop-blur-xs sm:px-3.5 sm:py-3">
-              <div className="font-mono text-lg font-black text-[#FDE047] tabular-nums sm:text-2xl">
+            <div className="rounded-xl border border-white/20 bg-black/55 px-2.5 py-2.5 text-center backdrop-blur-sm sm:px-4 sm:py-3">
+              <div className="font-mono text-xl font-black text-[#FDE047] tabular-nums sm:text-2xl">
                 {campaigns.length + promoBanners.length}
               </div>
-              <div className="mt-0.5 text-[10px] font-semibold leading-tight text-white/85 sm:text-[11px]">
+              <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-white/85 sm:text-[11px]">
                 Chương trình
               </div>
             </div>
-            <div className="rounded-xl border border-white/15 bg-black/35 px-2 py-2.5 text-center backdrop-blur-xs sm:px-3.5 sm:py-3">
-              <div className="font-mono text-lg font-black text-[#FDE047] tabular-nums sm:text-2xl">
+            <div className="rounded-xl border border-white/20 bg-black/55 px-2.5 py-2.5 text-center backdrop-blur-sm sm:px-4 sm:py-3">
+              <div className="font-mono text-xl font-black text-[#FDE047] tabular-nums sm:text-2xl">
                 {coupons.length}
               </div>
-              <div className="mt-0.5 text-[10px] font-semibold leading-tight text-white/85 sm:text-[11px]">
+              <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-white/85 sm:text-[11px]">
                 Mã giảm giá
               </div>
             </div>
-            <div className="rounded-xl border border-white/15 bg-black/35 px-2 py-2.5 text-center backdrop-blur-xs sm:px-3.5 sm:py-3">
-              <div className="font-mono text-lg font-black text-[#FDE047] tabular-nums sm:text-2xl">
+            <div className="rounded-xl border border-[#DC2626]/55 bg-black/55 px-2.5 py-2.5 text-center backdrop-blur-sm sm:px-4 sm:py-3">
+              <div className="font-mono text-xl font-black text-white tabular-nums sm:text-2xl">
                 {promoProducts.length}
               </div>
-              <div className="mt-0.5 text-[10px] font-semibold leading-tight text-white/85 sm:text-[11px]">
-                Sản phẩm ưu đãi
+              <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[#FCA5A5] sm:text-[11px]">
+                SP ưu đãi
               </div>
             </div>
           </div>
@@ -900,114 +874,9 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
       <section
         id="promo-products-grid"
         ref={promoGridRef}
-        aria-labelledby="promo-products-heading"
+        aria-label="Sản phẩm đang được ưu đãi và khuyến mãi"
         className="scroll-mt-24 space-y-4"
       >
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#E4E4E7] bg-white p-3 sm:p-5">
-          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#DC2626] uppercase sm:text-xs">
-                <Percent className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Giá ưu đãi chính hãng</span>
-              </p>
-              <h2
-                id="promo-products-heading"
-                className="mt-0.5 text-lg font-bold tracking-tight text-[#0A0A0A] sm:text-2xl"
-              >
-                Sản phẩm đang được ưu đãi &amp; khuyến mãi ({filteredProducts.length})
-              </h2>
-              {filteredProducts.length > 0 && (
-                <p className="mt-0.5 text-[11px] font-medium text-[#52525B] sm:text-xs">
-                  Trang <strong className="font-mono text-[#0A0A0A]">{safeCurrentPage}</strong>/
-                  <strong className="font-mono text-[#0A0A0A]">{totalPages}</strong> · Hiển thị{' '}
-                  {paginatedProducts.length} / {filteredProducts.length} sản phẩm
-                </p>
-              )}
-            </div>
-
-            <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-              <label className="sr-only" htmlFor="promo-brand-select">
-                Lọc theo thương hiệu
-              </label>
-              <select
-                id="promo-brand-select"
-                value={singleSelectedBrand}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setPromoDrawerFilters((prev) => ({
-                    ...prev,
-                    brand: val,
-                    selectedBrands: val === 'all' ? [] : [val],
-                  }));
-                }}
-                className="h-9 w-full min-w-0 rounded-lg border border-[#D4D4D8] bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] focus:border-[#DC2626] focus:outline-none sm:w-auto"
-              >
-                <option value="all">Tất cả thương hiệu ({availableBrands.length})</option>
-                {availableBrands.map((brand) => (
-                  <option key={brand} value={brand}>
-                    {brand}
-                  </option>
-                ))}
-              </select>
-
-              {/* Sắp xếp sản phẩm ưu đãi */}
-              <div className="flex min-w-0 items-center gap-2">
-                <label className="sr-only" htmlFor="promo-sort-select">
-                  Sắp xếp sản phẩm ưu đãi
-                </label>
-                <select
-                  id="promo-sort-select"
-                  value={sortBy}
-                  onChange={(e) =>
-                    setSortBy(
-                      e.target.value as
-                        | 'discount-desc'
-                        | 'savings-desc'
-                        | 'price-asc'
-                        | 'popular'
-                    )
-                  }
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-[#D4D4D8] bg-white px-2.5 text-xs font-semibold text-[#0A0A0A] focus:border-[#DC2626] focus:outline-none sm:flex-none"
-                >
-                  <option value="discount-desc">Giảm % sâu nhất</option>
-                  <option value="savings-desc">Tiết kiệm nhiều tiền nhất</option>
-                  <option value="price-asc">Giá ưu đãi thấp đến cao</option>
-                  <option value="popular">Được quan tâm nhiều</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Bộ lọc theo danh mục sản phẩm đang có khuyến mãi */}
-          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-[#F4F4F5] pt-2.5 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pt-3">
-            <button
-              type="button"
-              onClick={() => setSelectedCategoryId('all')}
-              className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer sm:px-3 sm:text-xs ${
-                selectedCategoryId === 'all'
-                  ? 'border-[#DC2626] bg-[#DC2626] text-white'
-                  : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#27272A] hover:border-[#DC2626] hover:text-[#DC2626]'
-              }`}
-            >
-              Tất cả ({promoProducts.length})
-            </button>
-            {availableCategories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategoryId(cat.id)}
-                className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer sm:px-3 sm:text-xs ${
-                  selectedCategoryId === cat.id
-                    ? 'border-[#DC2626] bg-[#DC2626] text-white'
-                    : 'border-[#E4E4E7] bg-[#FAFAFA] text-[#27272A] hover:border-[#DC2626] hover:text-[#DC2626]'
-                }`}
-              >
-                {cat.name} ({cat.count})
-              </button>
-            ))}
-          </div>
-        </div>
-
         {filteredProducts.length > 0 ? (
           <>
             <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
@@ -1018,13 +887,11 @@ export const PromotionsPage: React.FC<PromotionsPageProps> = ({
                   <ProductCard
                     key={product.id}
                     product={product}
-                    isCompared={compareIds.includes(product.id)}
                     isFavorite={favoriteIds.includes(product.id)}
                     viewCount={liveViews}
                     onViewDetail={onSelectProduct}
                     onAddToCart={(item, qty) => onAddToCart(item, item.variants[0], qty)}
                     onBuyNow={(item, qty) => onBuyNow(item, item.variants[0], qty)}
-                    onToggleCompare={onToggleCompare}
                     onToggleFavorite={onToggleFavorite}
                   />
                 );

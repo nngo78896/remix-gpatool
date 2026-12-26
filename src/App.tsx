@@ -12,7 +12,7 @@
 */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BookOpen, CheckCircle2, Compass, PhoneCall, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle2 } from 'lucide-react';
 import { TechnicalAdvisorModal } from './components/advisor/TechnicalAdvisorModal';
 import { CartDrawer } from './components/cart/CartDrawer';
 import {
@@ -25,15 +25,11 @@ import {
 import { BrandCatalogLanding } from './components/catalog/BrandCatalogLanding';
 import { CommunityMediaSection } from './components/catalog/CommunityMediaSection';
 import { DailyDealsCarousel } from './components/catalog/DailyDealsCarousel';
-import { FeaturedCategoryGrid } from './components/catalog/FeaturedCategoryGrid';
 import { HeroShowcase } from './components/catalog/HeroShowcase';
-import { MemberPrivilegeBanner } from './components/catalog/MemberPrivilegeBanner';
 import { MobileCategoryDrawer } from './components/catalog/MobileCategoryDrawer';
 import { ProductDetailModal } from './components/catalog/ProductDetailModal';
 import { ProductShowcaseSections } from './components/catalog/ProductShowcaseSections';
 import { ProductImage } from './components/common/ProductImage';
-import { CompareDrawer } from './components/compare/CompareDrawer';
-import { CompareSelectionBar } from './components/compare/CompareSelectionBar';
 import { FavoritesDrawer } from './components/favorites/FavoritesDrawer';
 import { Footer } from './components/layout/Footer';
 import { BreadcrumbItem, Breadcrumbs } from './components/layout/Breadcrumbs';
@@ -44,14 +40,17 @@ import { WarrantyLookupModal } from './components/warranty/WarrantyLookupModal';
 import { PromoPopupModal } from './components/promotions/PromoPopupModal';
 import { PromotionsPage } from './components/promotions/PromotionsPage';
 import { NewsListingPage } from './components/catalog/NewsListingPage';
-import { OrderDetailPage } from './components/orders/OrderDetailPage';
-import { OrderLookupPage } from './components/orders/OrderLookupPage';
+import { CataloguePage } from './components/catalog/CataloguePage';
+import { AllCategoriesPage } from './components/catalog/AllCategoriesPage';
+import { StoreLocationPage } from './components/store/StoreLocationPage';
+import { QuoteRequestPage } from './components/quote/QuoteRequestPage';
+import { VideoGuidesPage } from './components/guides/VideoGuidesPage';
 import { FEATURED_8_BRANDS } from './data/categories';
 import { useLiveCatalog } from './data/liveCatalog';
 import { FEATURED_CATEGORIES_16, FEATURED_NEWS, KNOWLEDGE_GUIDES } from './data/storeShowcase';
 import { ActiveSeoArticle, useStorefrontSeo } from './hooks/useStorefrontSeo';
 import { useStoreState } from './hooks/useStoreState';
-import { FeaturedCategoryItem, FilterState, NewsArticleItem, OrderRecord, Product } from './types/store';
+import { FeaturedCategoryItem, FilterState, NewsArticleItem, Product } from './types/store';
 import {
   buildMergedFeaturedCategories,
   findMergedCategoryBySegment,
@@ -99,10 +98,6 @@ export default function App() {
     removeFromCart,
     placeOrder,
     orders,
-    compareIds,
-    compareProducts,
-    toggleCompare,
-    clearCompare,
     favoriteIds,
     favoriteProducts,
     toggleFavorite,
@@ -125,10 +120,12 @@ export default function App() {
     useState<FeaturedCategoryItem | null>(null);
   const [newsArchiveOpen, setNewsArchiveOpen] = useState(false);
   const [promotionsPageOpen, setPromotionsPageOpen] = useState(false);
-  const [orderLookupOpen, setOrderLookupOpen] = useState(false);
-  const [activeOrderCode, setActiveOrderCode] = useState<string | null>(null);
-  const [verifiedOrderCode, setVerifiedOrderCode] = useState<string | null>(null);
-  const [orderLookupPhone, setOrderLookupPhone] = useState('');
+  const [cataloguePageOpen, setCataloguePageOpen] = useState(false);
+  const [allCategoriesPageOpen, setAllCategoriesPageOpen] = useState(false);
+  const [storeLocationPageOpen, setStoreLocationPageOpen] = useState(false);
+  const [quoteRequestPageOpen, setQuoteRequestPageOpen] = useState(false);
+  const [videoGuidesPageOpen, setVideoGuidesPageOpen] = useState(false);
+  const [quoteBrandContext, setQuoteBrandContext] = useState<string | undefined>(undefined);
   const [activeBrandPage, setActiveBrandPage] = useState<string | null>(null);
   const [activeBrandCategory, setActiveBrandCategory] = useState<string | null>(null);
   const [activeArticle, setActiveArticle] = useState<
@@ -143,7 +140,6 @@ export default function App() {
     Partial<FilterState> | undefined
   >(undefined);
   const [cartOpen, setCartOpen] = useState(false);
-  const [compareOpen, setCompareOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [advisorOpen, setAdvisorOpen] = useState(false);
   const [warrantyOpen, setWarrantyOpen] = useState(false);
@@ -185,10 +181,6 @@ export default function App() {
       }));
   }, [liveArticles, liveCatalogLoaded]);
 
-  const selectedOrder =
-    activeOrderCode && verifiedOrderCode === activeOrderCode
-      ? orders.find((order) => order.orderCode === activeOrderCode) ?? null
-      : null;
   const activeArticleIsNews = activeArticle
     ? mergedNewsArticles.some((news) => toSeoSlug(news.title) === activeArticle.slug) ||
       liveArticles.some(
@@ -250,8 +242,11 @@ export default function App() {
     setActiveArticle(null);
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setOrderLookupOpen(false);
-    setActiveOrderCode(null);
+    setCataloguePageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
@@ -310,11 +305,120 @@ export default function App() {
     setActiveFeaturedCategory(null);
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setOrderLookupOpen(false);
-    setActiveOrderCode(null);
-    setVerifiedOrderCode(null);
+    setCataloguePageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
     setExplorerInitialFilters(undefined);
     setCartOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenAllCategoriesPage = () => {
+    setMobileCategoryOpen(false);
+    productReturnPathRef.current = null;
+    updatePath('/danh-muc');
+    setCartOpen(false);
+    setSelectedProduct(null);
+    setActiveArticle(null);
+    setActiveBrandPage(null);
+    setActiveBrandCategory(null);
+    setActiveFeaturedCategory(null);
+    setExplorerInitialFilters(undefined);
+    setNewsArchiveOpen(false);
+    setPromotionsPageOpen(false);
+    setCataloguePageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
+    setAllCategoriesPageOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenCataloguePage = () => {
+    setMobileCategoryOpen(false);
+    productReturnPathRef.current = null;
+    updatePath('/catalogue');
+    setCartOpen(false);
+    setSelectedProduct(null);
+    setActiveArticle(null);
+    setActiveBrandPage(null);
+    setActiveBrandCategory(null);
+    setActiveFeaturedCategory(null);
+    setExplorerInitialFilters(undefined);
+    setNewsArchiveOpen(false);
+    setPromotionsPageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
+    setCataloguePageOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenStoreLocationsPage = () => {
+    setMobileCategoryOpen(false);
+    productReturnPathRef.current = null;
+    updatePath('/vi-tri-cua-hang');
+    setCartOpen(false);
+    setSelectedProduct(null);
+    setActiveArticle(null);
+    setActiveBrandPage(null);
+    setActiveBrandCategory(null);
+    setActiveFeaturedCategory(null);
+    setExplorerInitialFilters(undefined);
+    setNewsArchiveOpen(false);
+    setPromotionsPageOpen(false);
+    setCataloguePageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
+    setStoreLocationPageOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenQuoteRequestPage = (brand?: string) => {
+    setMobileCategoryOpen(false);
+    productReturnPathRef.current = null;
+    const trimmedBrand = brand?.trim();
+    updatePath(trimmedBrand ? `/bao-gia?brand=${encodeURIComponent(trimmedBrand)}` : '/bao-gia');
+    setCartOpen(false);
+    setSelectedProduct(null);
+    setActiveArticle(null);
+    setActiveBrandPage(null);
+    setActiveBrandCategory(null);
+    setActiveFeaturedCategory(null);
+    setExplorerInitialFilters(undefined);
+    setNewsArchiveOpen(false);
+    setPromotionsPageOpen(false);
+    setCataloguePageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setStoreLocationPageOpen(false);
+    setVideoGuidesPageOpen(false);
+    setQuoteBrandContext(trimmedBrand || undefined);
+    setQuoteRequestPageOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenVideoGuidesPage = () => {
+    setMobileCategoryOpen(false);
+    productReturnPathRef.current = null;
+    updatePath('/huong-dan-su-dung');
+    setCartOpen(false);
+    setSelectedProduct(null);
+    setActiveArticle(null);
+    setActiveBrandPage(null);
+    setActiveBrandCategory(null);
+    setActiveFeaturedCategory(null);
+    setExplorerInitialFilters(undefined);
+    setNewsArchiveOpen(false);
+    setPromotionsPageOpen(false);
+    setCataloguePageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -330,8 +434,11 @@ export default function App() {
     setActiveFeaturedCategory(null);
     setExplorerInitialFilters(undefined);
     setNewsArchiveOpen(false);
-    setOrderLookupOpen(false);
-    setActiveOrderCode(null);
+    setCataloguePageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
     setPromotionsPageOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -346,9 +453,12 @@ export default function App() {
     setActiveBrandCategory(null);
     setActiveFeaturedCategory(null);
     setExplorerInitialFilters(undefined);
-    setOrderLookupOpen(false);
-    setActiveOrderCode(null);
     setPromotionsPageOpen(false);
+    setCataloguePageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
     setNewsArchiveOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -364,8 +474,11 @@ export default function App() {
     setExplorerInitialFilters(undefined);
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setOrderLookupOpen(false);
-    setActiveOrderCode(null);
+    setCataloguePageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
     setActiveArticle({
       title: news.title,
       slug,
@@ -380,31 +493,37 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenOrderLookup = () => {
+  const handleSelectGuide = (guide: {
+    title: string;
+    tag: string;
+    readTime: string;
+    summary: string;
+    bulletPoints: string[];
+    imageUrl?: string;
+  }) => {
+    const slug = toSeoSlug(guide.title);
     productReturnPathRef.current = null;
-    updatePath('/tra-cuu-don-hang');
-    setCartOpen(false);
+    updatePath(getArticleUrl(slug));
     setSelectedProduct(null);
-    setActiveArticle(null);
     setActiveBrandPage(null);
     setActiveBrandCategory(null);
     setActiveFeaturedCategory(null);
     setExplorerInitialFilters(undefined);
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setOrderLookupOpen(true);
-    setActiveOrderCode(null);
-    setVerifiedOrderCode(null);
-    setOrderLookupPhone('');
-    setWarrantyOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleSelectOrder = (order: OrderRecord) => {
-    setVerifiedOrderCode(order.orderCode);
-    setActiveOrderCode(order.orderCode);
-    setOrderLookupOpen(true);
-    updatePath(`/tra-cuu-don-hang/${encodeURIComponent(order.orderCode)}`);
+    setCataloguePageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
+    setActiveArticle({
+      title: guide.title,
+      slug,
+      categoryLabel: `${guide.tag} · ${guide.readTime}`,
+      summary: guide.summary,
+      content: guide.bulletPoints,
+      imageUrl: guide.imageUrl,
+    });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -415,8 +534,11 @@ export default function App() {
     productReturnPathRef.current = null;
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setOrderLookupOpen(false);
-    setActiveOrderCode(null);
+    setCataloguePageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
     setActiveBrandPage(null);
     setActiveBrandCategory(null);
     setActiveArticle(null);
@@ -445,8 +567,10 @@ export default function App() {
     productReturnPathRef.current = null;
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setOrderLookupOpen(false);
-    setActiveOrderCode(null);
+    setCataloguePageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
     setSelectedProduct(null);
     setActiveArticle(null);
 
@@ -533,9 +657,28 @@ export default function App() {
       ) {
         setPromotionsPageOpen(false);
       }
-      if (firstSegment !== 'tra-cuu-don-hang') {
-        setOrderLookupOpen(false);
-        setActiveOrderCode(null);
+      if (firstSegment !== 'catalogue' && firstSegment !== 'bang-gia') {
+        setCataloguePageOpen(false);
+      }
+      if (firstSegment !== 'danh-muc') {
+        setAllCategoriesPageOpen(false);
+      }
+      if (firstSegment !== 'vi-tri-cua-hang' && firstSegment !== 'cua-hang') {
+        setStoreLocationPageOpen(false);
+      }
+      if (
+        firstSegment !== 'bao-gia' &&
+        firstSegment !== 'phieu-bao-gia' &&
+        firstSegment !== 'yeu-cau-bao-gia'
+      ) {
+        setQuoteRequestPageOpen(false);
+      }
+      if (
+        firstSegment !== 'huong-dan-su-dung' &&
+        firstSegment !== 'video-huong-dan' &&
+        firstSegment !== 'guides'
+      ) {
+        setVideoGuidesPageOpen(false);
       }
       if (firstSegment !== 'mua-sam-theo-thuong-hieu' && firstSegment !== 'brands') {
         setActiveBrandPage(null);
@@ -544,6 +687,112 @@ export default function App() {
 
       if (firstSegment === 'tai-khoan') {
         updatePath('/', true);
+        return;
+      }
+
+      if (firstSegment === 'danh-muc' && segments.length === 1) {
+        productReturnPathRef.current = null;
+        setCartOpen(false);
+        setSelectedProduct(null);
+        setActiveArticle(null);
+        setActiveBrandPage(null);
+        setActiveBrandCategory(null);
+        setActiveFeaturedCategory(null);
+        setExplorerInitialFilters(undefined);
+        setNewsArchiveOpen(false);
+        setPromotionsPageOpen(false);
+        setCataloguePageOpen(false);
+        setStoreLocationPageOpen(false);
+        setAllCategoriesPageOpen(true);
+        return;
+      }
+
+      if (firstSegment === 'catalogue' || firstSegment === 'bang-gia') {
+        if (firstSegment === 'bang-gia') updatePath('/catalogue', true);
+        productReturnPathRef.current = null;
+        setCartOpen(false);
+        setSelectedProduct(null);
+        setActiveArticle(null);
+        setActiveBrandPage(null);
+        setActiveBrandCategory(null);
+        setActiveFeaturedCategory(null);
+        setExplorerInitialFilters(undefined);
+        setNewsArchiveOpen(false);
+        setPromotionsPageOpen(false);
+        setAllCategoriesPageOpen(false);
+        setStoreLocationPageOpen(false);
+        setCataloguePageOpen(true);
+        return;
+      }
+
+      if (firstSegment === 'vi-tri-cua-hang' || firstSegment === 'cua-hang') {
+        if (firstSegment === 'cua-hang') updatePath('/vi-tri-cua-hang', true);
+        productReturnPathRef.current = null;
+        setCartOpen(false);
+        setSelectedProduct(null);
+        setActiveArticle(null);
+        setActiveBrandPage(null);
+        setActiveBrandCategory(null);
+        setActiveFeaturedCategory(null);
+        setExplorerInitialFilters(undefined);
+        setNewsArchiveOpen(false);
+        setPromotionsPageOpen(false);
+        setCataloguePageOpen(false);
+        setAllCategoriesPageOpen(false);
+        setStoreLocationPageOpen(true);
+        return;
+      }
+
+      if (
+        firstSegment === 'bao-gia' ||
+        firstSegment === 'phieu-bao-gia' ||
+        firstSegment === 'yeu-cau-bao-gia'
+      ) {
+        const brandParam = new URLSearchParams(window.location.search).get('brand')?.trim() || undefined;
+        if (firstSegment !== 'bao-gia') {
+          updatePath(brandParam ? `/bao-gia?brand=${encodeURIComponent(brandParam)}` : '/bao-gia', true);
+        }
+        productReturnPathRef.current = null;
+        setCartOpen(false);
+        setSelectedProduct(null);
+        setActiveArticle(null);
+        setActiveBrandPage(null);
+        setActiveBrandCategory(null);
+        setActiveFeaturedCategory(null);
+        setExplorerInitialFilters(undefined);
+        setNewsArchiveOpen(false);
+        setPromotionsPageOpen(false);
+        setCataloguePageOpen(false);
+        setAllCategoriesPageOpen(false);
+        setStoreLocationPageOpen(false);
+        setQuoteBrandContext(brandParam);
+        setQuoteRequestPageOpen(true);
+        return;
+      }
+
+      if (
+        firstSegment === 'huong-dan-su-dung' ||
+        firstSegment === 'video-huong-dan' ||
+        firstSegment === 'guides'
+      ) {
+        if (firstSegment !== 'huong-dan-su-dung') {
+          updatePath('/huong-dan-su-dung', true);
+        }
+        productReturnPathRef.current = null;
+        setCartOpen(false);
+        setSelectedProduct(null);
+        setActiveArticle(null);
+        setActiveBrandPage(null);
+        setActiveBrandCategory(null);
+        setActiveFeaturedCategory(null);
+        setExplorerInitialFilters(undefined);
+        setNewsArchiveOpen(false);
+        setPromotionsPageOpen(false);
+        setCataloguePageOpen(false);
+        setAllCategoriesPageOpen(false);
+        setStoreLocationPageOpen(false);
+        setQuoteRequestPageOpen(false);
+        setVideoGuidesPageOpen(true);
         return;
       }
 
@@ -560,7 +809,6 @@ export default function App() {
         setActiveBrandCategory(null);
         setActiveFeaturedCategory(null);
         setExplorerInitialFilters(undefined);
-        setOrderLookupOpen(false);
         setNewsArchiveOpen(false);
         setPromotionsPageOpen(true);
         return;
@@ -575,24 +823,8 @@ export default function App() {
         setActiveBrandCategory(null);
         setActiveFeaturedCategory(null);
         setExplorerInitialFilters(undefined);
-        setOrderLookupOpen(false);
         setPromotionsPageOpen(false);
         setNewsArchiveOpen(true);
-        return;
-      }
-
-      if (firstSegment === 'tra-cuu-don-hang') {
-        productReturnPathRef.current = null;
-        setCartOpen(false);
-        setSelectedProduct(null);
-        setActiveArticle(null);
-        setActiveBrandPage(null);
-        setActiveBrandCategory(null);
-        setActiveFeaturedCategory(null);
-        setExplorerInitialFilters(undefined);
-        setNewsArchiveOpen(false);
-        setOrderLookupOpen(true);
-        setActiveOrderCode(segments[1] ?? null);
         return;
       }
 
@@ -977,8 +1209,6 @@ export default function App() {
     productReturnPathRef.current = null;
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setOrderLookupOpen(false);
-    setActiveOrderCode(null);
     setSuppressCategoryHover(true);
     applyQuickFilter({ categoryId: 'all', subCategory: '', brand: 'all' });
     updatePath('/');
@@ -987,22 +1217,24 @@ export default function App() {
     setActiveBrandCategory(null);
     setActiveFeaturedCategory(null);
     window.setTimeout(() => {
-      smoothScrollToElement('kham-pha-danh-muc');
+      smoothScrollToElement('danh-muc');
     }, 40);
   };
 
   const handleNavigateSection = (sectionId: string) => {
     if (sectionId === 'danh-muc' && window.innerWidth < 768) {
-      setCartOpen(false);
-      setMobileCategoryOpen(true);
+      handleOpenAllCategoriesPage();
       return;
     }
     setMobileCategoryOpen(false);
     productReturnPathRef.current = null;
     setNewsArchiveOpen(false);
     setPromotionsPageOpen(false);
-    setOrderLookupOpen(false);
-    setActiveOrderCode(null);
+    setCataloguePageOpen(false);
+    setAllCategoriesPageOpen(false);
+    setStoreLocationPageOpen(false);
+    setQuoteRequestPageOpen(false);
+    setVideoGuidesPageOpen(false);
     setSuppressCategoryHover(true);
     applyQuickFilter({ categoryId: 'all', subCategory: '', brand: 'all' });
     updatePath('/');
@@ -1012,7 +1244,7 @@ export default function App() {
     setActiveFeaturedCategory(null);
     window.setTimeout(() => {
       if (sectionId === 'danh-muc') {
-        smoothScrollToElement('kham-pha-danh-muc');
+        smoothScrollToElement('danh-muc');
         return;
       }
       if (sectionId === 'thuong-hieu') {
@@ -1023,22 +1255,31 @@ export default function App() {
         smoothScrollToElement('showrooms');
         return;
       }
+      if (sectionId === 'about') {
+        smoothScrollToElement('doi-net-ve-gpa-tools');
+        return;
+      }
       if (sectionId === 'san-pham') {
-        smoothScrollToElement('kham-pha-danh-muc');
+        smoothScrollToElement('danh-muc');
       }
     }, 40);
   };
 
   const breadcrumbItems: BreadcrumbItem[] = [{ label: 'Trang chủ', href: '/' }];
-  if (promotionsPageOpen) {
+  if (allCategoriesPageOpen) {
+    breadcrumbItems.push({ label: 'Danh mục' });
+  } else if (cataloguePageOpen) {
+    breadcrumbItems.push({ label: 'Catalogue' });
+  } else if (storeLocationPageOpen) {
+    breadcrumbItems.push({ label: 'Vị trí cửa hàng' });
+  } else if (quoteRequestPageOpen) {
+    breadcrumbItems.push({ label: 'Phiếu báo giá' });
+  } else if (videoGuidesPageOpen) {
+    breadcrumbItems.push({ label: 'Hướng dẫn sử dụng' });
+  } else if (promotionsPageOpen) {
     breadcrumbItems.push({ label: 'Ưu đãi nổi bật & Khuyến mãi' });
   } else if (newsArchiveOpen) {
     breadcrumbItems.push({ label: 'Tin tức' });
-  } else if (orderLookupOpen) {
-    breadcrumbItems.push({ label: 'Tra cứu đơn hàng', href: '/tra-cuu-don-hang' });
-    if (selectedOrder) {
-      breadcrumbItems.push({ label: 'Chi tiết đơn hàng' });
-    }
   } else if (selectedProduct) {
     const liveCatsById = new Map(liveCategories.map((c) => [c.id, c]));
     const primaryCatId = selectedProduct.primaryCategoryId || selectedProduct.categoryId;
@@ -1132,8 +1373,6 @@ export default function App() {
       <Header
         totalCartItems={totalCartItems}
         cartSubtotal={cartSubtotal}
-        compareCount={compareIds.length}
-        favoriteCount={favoriteIds.length}
         searchQuery={filters.searchQuery}
         onSearchChange={(q) => setFilters((prev) => ({ ...prev, searchQuery: q }))}
         onSearchSubmit={(q) => {
@@ -1158,12 +1397,12 @@ export default function App() {
           handleOpenBrandPage(brand);
         }}
         onOpenCart={() => setCartOpen(true)}
-        onOpenOrderLookup={handleOpenOrderLookup}
         onGoHome={handleGoHome}
-        onOpenCompare={() => setCompareOpen(true)}
-        onOpenFavorites={() => setFavoritesOpen(true)}
+        onOpenGuides={handleOpenVideoGuidesPage}
         onOpenAdvisor={() => setAdvisorOpen(true)}
-        onOpenWarranty={() => setWarrantyOpen(true)}
+        onOpenCatalogue={handleOpenCataloguePage}
+        onOpenStoreLocations={handleOpenStoreLocationsPage}
+        onOpenNews={handleOpenNewsArchive}
         onNavigateSection={handleNavigateSection}
         onQuickDeals={handleOpenPromotionsPage}
       />
@@ -1183,6 +1422,7 @@ export default function App() {
           onUpdateQuantity={updateCartQuantity}
           onRemoveItem={removeFromCart}
           onPlaceOrder={placeOrder}
+          onOpenQuoteRequest={() => handleOpenQuoteRequestPage()}
         />
       ) : selectedProduct ? (
         <ProductDetailModal
@@ -1202,9 +1442,30 @@ export default function App() {
         />
       ) : (
       <main className="min-w-0 w-full flex-1">
-        {promotionsPageOpen ? (
+        {allCategoriesPageOpen ? (
+          <AllCategoriesPage onSelectCategory={handleOpenFeaturedCategory} />
+        ) : cataloguePageOpen ? (
+          <CataloguePage onSelectBrand={handleOpenBrandPage} />
+        ) : storeLocationPageOpen ? (
+          <StoreLocationPage />
+        ) : quoteRequestPageOpen ? (
+          <QuoteRequestPage
+            cartItems={cartItems}
+            brandContext={quoteBrandContext}
+            onBrowseProducts={handleOpenAllCategoriesPage}
+            onGoHome={handleGoHome}
+          />
+        ) : videoGuidesPageOpen ? (
+          <VideoGuidesPage
+            onSelectProduct={handleOpenProduct}
+            onSelectGuide={handleSelectGuide}
+            onAddToCart={(product) => {
+              addToCart(product, product.variants[0], 1);
+              setCartOpen(true);
+            }}
+          />
+        ) : promotionsPageOpen ? (
           <PromotionsPage
-            compareIds={compareIds}
             favoriteIds={favoriteIds}
             extraViewsById={extraViewsById}
             onSelectProduct={handleOpenProduct}
@@ -1213,47 +1474,32 @@ export default function App() {
               addToCart(product, variant, qty);
               setCartOpen(true);
             }}
-            onToggleCompare={toggleCompare}
             onToggleFavorite={toggleFavorite}
             onSelectCategory={(catId) => handleExploreGroupById(catId)}
             onSelectBrand={handleOpenBrandPage}
           />
         ) : newsArchiveOpen ? (
           <NewsListingPage articles={mergedNewsArticles} onSelectNews={handleSelectNews} />
-        ) : orderLookupOpen ? (
-          selectedOrder ? (
-            <OrderDetailPage order={selectedOrder} />
-          ) : (
-            <OrderLookupPage
-              orders={orders}
-              initialPhone={orderLookupPhone}
-              verificationMessage={
-                activeOrderCode
-                  ? 'Để bảo vệ thông tin đơn hàng, vui lòng tra cứu bằng số điện thoại đã dùng khi đặt hàng.'
-                  : undefined
-              }
-              onPhoneChange={setOrderLookupPhone}
-              onSelectOrder={handleSelectOrder}
-            />
-          )
         ) : activeArticle ? (
           <article className="mx-auto max-w-[960px] px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
             <div className="rounded-2xl border border-[#E4E4E7] bg-white p-4 sm:p-8 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#F4F4F5] pb-3 sm:pb-4">
                 <a
-                  href={activeArticleIsNews ? '/tin-tuc' : '/'}
+                  href={activeArticleIsNews ? '/tin-tuc' : '/huong-dan-su-dung'}
                   onClick={(e) => {
                     e.preventDefault();
                     if (activeArticleIsNews) {
                       handleOpenNewsArchive();
                     } else {
-                      handleGoHome();
+                      handleOpenVideoGuidesPage();
                     }
                   }}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#DC2626] hover:underline"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{activeArticleIsNews ? 'Quay lại tin tức' : 'Về trang chủ GPA Tools'}</span>
+                  <span>
+                    {activeArticleIsNews ? 'Quay lại tin tức' : 'Quay lại hướng dẫn sử dụng'}
+                  </span>
                 </a>
                 <span className="inline-flex items-center gap-1.5 rounded bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-bold text-[#DC2626] sm:text-xs">
                   <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1359,7 +1605,6 @@ export default function App() {
         ) : activeBrandPage && !activeBrandCategory ? (
           <BrandCatalogLanding
             brand={activeBrandPage === 'all' ? undefined : activeBrandPage}
-            compareIds={compareIds}
             favoriteIds={favoriteIds}
             extraViewsById={extraViewsById}
             onSelectBrand={handleOpenBrandPage}
@@ -1370,7 +1615,6 @@ export default function App() {
               addToCart(product, product.variants[0], qty);
               setCartOpen(true);
             }}
-            onToggleCompare={toggleCompare}
             onToggleFavorite={toggleFavorite}
           />
         ) : activeFeaturedCategory ? (
@@ -1379,7 +1623,6 @@ export default function App() {
               <BrandCatalogLanding
                 brand={activeBrandPage}
                 selectedCategory={activeBrandCategory}
-                compareIds={compareIds}
                 favoriteIds={favoriteIds}
                 extraViewsById={extraViewsById}
                 onSelectBrand={handleOpenBrandPage}
@@ -1390,7 +1633,6 @@ export default function App() {
                   addToCart(product, product.variants[0], qty);
                   setCartOpen(true);
                 }}
-                onToggleCompare={toggleCompare}
                 onToggleFavorite={toggleFavorite}
               />
             )}
@@ -1399,7 +1641,6 @@ export default function App() {
               key={`${activeBrandPage ?? ''}:${activeFeaturedCategory.id}:${explorerInitialFilters?.subCategory ?? ''}`}
               featuredCategory={activeFeaturedCategory}
               initialFilters={explorerInitialFilters}
-              compareIds={compareIds}
               favoriteIds={favoriteIds}
               extraViewsById={extraViewsById}
               viewMode={viewMode}
@@ -1412,7 +1653,6 @@ export default function App() {
                 addToCart(product, variant, qty);
                 setCartOpen(true);
               }}
-              onToggleCompare={toggleCompare}
               onToggleFavorite={toggleFavorite}
             />
           </>
@@ -1435,6 +1675,7 @@ export default function App() {
               }}
               onSelectProduct={handleOpenProduct}
               onOpenAdvisor={() => setAdvisorOpen(true)}
+              onOpenCatalogue={handleOpenCataloguePage}
               onScrollToCatalog={(targetCat) => {
                 if (!targetCat || targetCat === 'all') {
                   handleExploreGroupById('deal-hoi-hom-nay');
@@ -1446,7 +1687,6 @@ export default function App() {
 
             {/* 3. Khung Flash Sale 1 tab (tự hoàn giá sau 24 giờ) */}
             <DailyDealsCarousel
-              compareIds={compareIds}
               favoriteIds={favoriteIds}
               extraViewsById={extraViewsById}
               onSelectProduct={handleOpenProduct}
@@ -1455,24 +1695,14 @@ export default function App() {
                 addToCart(product, product.variants[0], qty);
                 setCartOpen(true);
               }}
-              onToggleCompare={toggleCompare}
               onToggleFavorite={toggleFavorite}
               onViewAllDeals={() => handleExploreGroupById('deal-hoi-hom-nay')}
-            />
-
-            {/* 4. Danh mục kiểu mới dạng hình tròn đặt ngay dưới Flash Sale */}
-            <FeaturedCategoryGrid onSelectFeaturedCategory={handleOpenFeaturedCategory} />
-
-            {/* 5. Banner Đặc quyền thành viên */}
-            <MemberPrivilegeBanner
-              onViewDeals={() => handleExploreGroupById('deal-hoi-hom-nay')}
             />
 
             {/* Chức năng: Chuỗi khối sản phẩm nổi bật (banner máy khoan pin ảnh 1 nằm ngay trên mục Máy siết bulong). */}
             {/* Liên quan: frontend/src/components/catalog/ProductShowcaseSections.tsx. */}
             {/* Vị trí: frontend/src/App.tsx */}
             <ProductShowcaseSections
-              compareIds={compareIds}
               favoriteIds={favoriteIds}
               extraViewsById={extraViewsById}
               onSelectProduct={handleOpenProduct}
@@ -1481,103 +1711,22 @@ export default function App() {
                 addToCart(product, product.variants[0], qty);
                 setCartOpen(true);
               }}
-              onToggleCompare={toggleCompare}
               onToggleFavorite={toggleFavorite}
               onExploreGroup={handleExploreGroupById}
             />
 
-            {/* 6. Ảnh 5 + image_d59d845d.png: Giải pháp cho người thợ -> Kiến thức & Hướng dẫn -> Review thực tế (TikTok) + Tin tức nổi bật */}
+            {/* 6. Giải pháp cho người thợ -> Kiến thức & Hướng dẫn -> Review thực tế sản phẩm -> Tin nổi bật */}
             <CommunityMediaSection
               onExploreGroup={handleExploreGroupById}
               onSelectProduct={handleOpenProduct}
               onShowAllNews={handleOpenNewsArchive}
+              onOpenGuides={handleOpenVideoGuidesPage}
+              onSelectGuide={handleSelectGuide}
               onBuyNow={(product) => {
                 addToCart(product, product.variants[0], 1);
                 setCartOpen(true);
               }}
             />
-
-            {/* 8. Khu vực Tiêu chuẩn chọn máy & Hỗ trợ sau bán hàng */}
-            <section
-              id="lien-he"
-              aria-label="Hỗ trợ chọn thiết bị và chính sách kỹ thuật"
-              className="mx-auto max-w-[1360px] px-3 py-6 sm:py-12 sm:px-6 lg:px-8"
-            >
-              <div className="grid grid-cols-1 gap-5 rounded-2xl border border-[#E4E4E7] bg-white p-4 sm:gap-8 sm:p-8 lg:grid-cols-12 lg:items-center">
-                <div className="space-y-3 sm:space-y-4 lg:col-span-7">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#DC2626] sm:text-xs">
-                    Hỗ trợ kỹ thuật tận tâm · GPA (Gia Phúc Ân) Tools
-                  </p>
-                  <h2
-                    className="text-xl font-bold tracking-tight text-[#0A0A0A] sm:text-3xl"
-                    style={{ textWrap: 'balance' }}
-                  >
-                    Chưa chắc nên chọn máy pin hay máy điện, công suất bao nhiêu là vừa tay?
-                  </h2>
-                  <p className="text-xs leading-relaxed text-[#52525B] sm:text-[15px]">
-                    Mua sai công suất vừa tốn chi phí, vừa dễ gây mỏi tay hoặc mất an toàn khi thi
-                    công. GPA (Gia Phúc Ân) Tools cung cấp bảng so sánh thông số trực quan, công cụ
-                    tư vấn kỹ thuật theo vật liệu thực tế và tổng đài hướng dẫn chi tiết cho người
-                    lớn tuổi.
-                  </p>
-                  <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setAdvisorOpen(true)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-[#DC2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B91C1C] transition-colors cursor-pointer sm:min-h-[44px] sm:px-5 sm:py-2.5 sm:text-sm"
-                    >
-                      <Compass className="h-4 w-4" aria-hidden="true" />
-                      <span>Mở công cụ tư vấn chọn máy</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setWarrantyOpen(true)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg border border-[#D4D4D8] bg-white px-4 py-2 text-xs font-semibold text-[#0A0A0A] hover:bg-[#FAFAFA] transition-colors cursor-pointer sm:min-h-[44px] sm:px-5 sm:py-2.5 sm:text-sm"
-                    >
-                      <ShieldCheck className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
-                      <span>Tra cứu đơn & Bảo hành</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:col-span-5">
-                  <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3 sm:p-4">
-                    <div className="font-mono text-xl font-bold text-[#0A0A0A] tabular-nums sm:text-2xl">
-                      100%
-                    </div>
-                    <div className="mt-1 text-xs font-semibold text-[#0A0A0A] sm:text-sm">
-                      Hàng chính hãng có tem chống giả
-                    </div>
-                    <p className="mt-1 text-[11px] text-[#52525B] sm:text-xs">
-                      Đền bù 200% giá trị nếu phát hiện hàng nhái, hàng kém chất lượng.
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3 sm:p-4">
-                    <div className="font-mono text-xl font-bold text-[#DC2626] tabular-nums sm:text-2xl">
-                      15 ngày
-                    </div>
-                    <div className="mt-1 text-xs font-semibold text-[#0A0A0A] sm:text-sm">
-                      Đổi mới tận nơi nếu lỗi kỹ thuật
-                    </div>
-                    <p className="mt-1 text-[11px] text-[#52525B] sm:text-xs">
-                      Thủ tục đơn giản theo số điện thoại, không cần giữ hộp giấy phức tạp.
-                    </p>
-                  </div>
-                  <div className="col-span-2 rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] p-3 sm:p-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#0A0A0A] sm:text-sm">
-                      <PhoneCall className="h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
-                      <span>
-                        Kỹ thuật viên trực tổng đài:{' '}
-                        {liveSettings?.hotline || liveSettings?.phone || '1800-6868'} (Miễn phí)
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-[#52525B] sm:text-xs">
-                      Hướng dẫn lắp mũi khoan, thay đá cắt và bảo quản pin đúng cách qua điện thoại.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
           </>
         )}
       </main>
@@ -1597,31 +1746,12 @@ export default function App() {
         }}
         onOpenWarranty={() => setWarrantyOpen(true)}
         onOpenAdvisor={() => setAdvisorOpen(true)}
+        onOpenStoreLocations={handleOpenStoreLocationsPage}
+        onOpenCatalogue={handleOpenCataloguePage}
+        onOpenQuoteRequest={() => handleOpenQuoteRequestPage()}
       />}
 
-      {!cartOpen && !selectedProduct && (
-        <CompareSelectionBar
-          products={compareProducts}
-          onAddProduct={(product) => toggleCompare(product.id)}
-          onRemoveProduct={toggleCompare}
-          onClearAll={clearCompare}
-          onCompare={() => setCompareOpen(true)}
-        />
-      )}
-
       {/* Các hộp thoại chức năng */}
-      <CompareDrawer
-        open={compareOpen}
-        products={compareProducts}
-        onClose={() => setCompareOpen(false)}
-        onRemoveProduct={toggleCompare}
-        onClearAll={clearCompare}
-        onAddToCart={(product) => {
-          addToCart(product, product.variants[0], 1);
-          setCartOpen(true);
-        }}
-      />
-
       <FavoritesDrawer
         open={favoritesOpen}
         products={favoriteProducts}
@@ -1685,14 +1815,14 @@ export default function App() {
       {!cartOpen && !selectedProduct && (
         <MobileQuickActions
           activeTab={
-            (mobileCategoryOpen
+            (allCategoriesPageOpen
               ? 'categories'
               : promotionsPageOpen
                 ? 'notifications'
                 : 'home') as MobileTab
           }
           onGoHome={handleGoHome}
-          onNavigateToCategories={() => setMobileCategoryOpen((prev) => !prev)}
+          onNavigateToCategories={handleOpenAllCategoriesPage}
           onOpenNotifications={handleOpenPromotionsPage}
         />
       )}
@@ -1702,7 +1832,7 @@ export default function App() {
           cartOpen ||
           Boolean(selectedProduct) ||
           promotionsPageOpen ||
-          compareOpen ||
+          quoteRequestPageOpen ||
           favoritesOpen ||
           advisorOpen ||
           warrantyOpen
@@ -1716,7 +1846,6 @@ export default function App() {
           !mobileCategoryOpen &&
           !cartOpen &&
           !selectedProduct &&
-          !compareOpen &&
           !favoritesOpen &&
           !advisorOpen &&
           !warrantyOpen &&
